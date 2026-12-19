@@ -32,13 +32,28 @@ void SpawnFart(Effects& fx, Vector2 origin, Vector2 dir) {
     }
 }
 
+void SpawnSparkles(Effects& fx, Vector2 origin) {
+    static const Color shades[] = { { 255, 220, 80, 255 }, { 255, 245, 180, 255 }, { 255, 180, 60, 255 } };
+    for (int i = 0; i < 14; i++) {
+        Vector2 d = Vector2Rotate({ 0.0f, -1.0f }, RandRange(-1.2f, 1.2f));
+        Puff p;
+        p.pos = origin;
+        p.vel = Vector2Scale(d, RandRange(120.0f, 320.0f));
+        p.radius = RandRange(2.5f, 5.0f);
+        p.growth = -2.0f;
+        p.maxLife = p.life = RandRange(0.3f, 0.6f);
+        p.color = shades[GetRandomValue(0, 2)];
+        fx.puffs.push_back(p);
+    }
+}
+
 void UpdateEffects(Effects& fx, float dt) {
     const float drag = expf(-4.0f * dt);
     for (Puff& p : fx.puffs) {
         p.pos = Vector2Add(p.pos, Vector2Scale(p.vel, dt));
         p.vel = Vector2Scale(p.vel, drag);
         p.vel.y -= 25.0f * dt;  // gas drifts upward a little
-        p.radius += p.growth * dt;
+        p.radius = fmaxf(p.radius + p.growth * dt, 0.5f);
         p.life -= dt;
     }
     fx.puffs.erase(std::remove_if(fx.puffs.begin(), fx.puffs.end(),

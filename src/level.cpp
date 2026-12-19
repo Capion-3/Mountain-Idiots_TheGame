@@ -42,6 +42,7 @@ bool ParseLevel(Level& level, const std::string& text) {
                 case 'G': out.goal = { col * TILE, row * TILE, TILE, TILE }; out.hasGoal = true; break;
                 case 'K': out.kaboomerSpawns.push_back(center); break;
                 case 'P': out.plantSpawns.push_back(center); break;
+                case 'J': out.padSpawns.push_back(center); break;
                 default: break;  // '.' and unknown characters are air
             }
         }

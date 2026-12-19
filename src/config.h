@@ -45,6 +45,10 @@ constexpr int   MAX_FARTS          = 6;
 constexpr float FART_JUMP_SPEED    = 620.0f; // the mid-air second jump
 constexpr float PLANT_REGROW_TIME  = 8.0f;   // an eaten plant grows back after this
 
+// Jump pads (pad.cpp): both players must jump from pads at the same time
+constexpr float PAD_LAUNCH_SPEED = 1300.0f;  // ~8 tiles high (the chain has to be lifted too)
+constexpr float PAD_SYNC_WINDOW  = 0.15f;    // how close together the two jumps must be
+
 // Push / grab between the players (coop.cpp)
 constexpr float INTERACT_REACH = 60.0f;   // centers this close can push/grab (touching = 40)
 constexpr float GRAB_HOLD_TIME = 0.18f;   // let go sooner than this = push, later = throw

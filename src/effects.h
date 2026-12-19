@@ -22,5 +22,8 @@ struct Effects {
 // A cloud of puffs blasting out from `origin` in direction `dir` (length 1).
 void SpawnFart(Effects& fx, Vector2 origin, Vector2 dir);
 
+// A burst of yellow sparkles flying up from `origin` (jump pad launch).
+void SpawnSparkles(Effects& fx, Vector2 origin);
+
 void UpdateEffects(Effects& fx, float dt);
 void DrawEffects(const Effects& fx);

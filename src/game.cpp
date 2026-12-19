@@ -33,6 +33,7 @@ void ResetGame(Game& g) {
     g.kaboomers.clear();
     for (Vector2 k : g.mountain.level.kaboomerSpawns) g.kaboomers.push_back(MakeKaboomer(k));
     g.plants = MakePlants(g.mountain.level.plantSpawns);
+    g.pads = MakePads(g.mountain.level.padSpawns);
     g.accumulator = 0.0f;
 }
 
@@ -50,6 +51,8 @@ void StepGame(Game& g) {
     bool taut = Vector2Distance(g.p1.body.pos, g.p2.body.pos) >= cfg::CHAIN_LENGTH * 0.97f;
     PlayerPreStep(g.p1, level, taut, dt);
     PlayerPreStep(g.p2, level, taut, dt);
+
+    UpdatePads(g.pads, g.p1, g.p2, g.effects, dt);
 
     // A fart double jump: a cloud blasts out opposite to the jump.
     for (const Player* p : { &g.p1, &g.p2 }) {
@@ -113,6 +116,7 @@ void DrawGame(const Game& g) {
 
     BeginMode2D(g.mountain.cam);
     DrawMountainWorld(g.mountain);
+    DrawPads(g.pads);
     DrawPlants(g.plants);
     DrawEffects(g.effects);
     for (const Kaboomer& k : g.kaboomers) DrawKaboomer(k);

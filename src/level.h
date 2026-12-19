@@ -1,6 +1,6 @@
 // The mountain: a grid of tiles loaded from a text file (Josefine).
 //   '#' rock   '.' air   'S' start   'C' checkpoint   'G' goal   ';' comment line
-//   'K' Kaboomer enemy spawn, 'P' cabbage plant (Bastian)
+//   'K' Kaboomer enemy spawn, 'P' cabbage plant, 'J' jump pad (Bastian)
 #pragma once
 
 #include "raylib.h"
@@ -19,6 +19,7 @@ struct Level {
     bool hasGoal = false;
     std::vector<Vector2> kaboomerSpawns;  // centers of K tiles
     std::vector<Vector2> plantSpawns;     // centers of P tiles
+    std::vector<Vector2> padSpawns;       // centers of J tiles
 };
 
 // Parses level text. Returns false (level unchanged) unless there is exactly one 'S'.

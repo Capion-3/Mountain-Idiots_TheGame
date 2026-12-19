@@ -440,3 +440,70 @@ TEST(cabbage_gives_fart_double_jump) {
     Run(g, cfg::PLANT_REGROW_TIME + 0.5f);
     CHECK(g.plants[0].regrow == 0.0f);  // grew back
 }
+
+// ---------------------------------------------------------------------------
+// Jump pads
+// ---------------------------------------------------------------------------
+// Two pads side by side at columns 9 and 10 (x = 380, 420) on a flat floor.
+static Game PadGame() {
+    std::string t;
+    for (int r = 0; r < 11; r++) t += Row(60, '.');
+    std::string last = Row(60, '.');
+    last[9] = 'J';
+    last[10] = 'J';
+    last[50] = 'S';
+    t += last + Row(60, '#') + Row(60, '#');
+    Game g = GameFor(t);
+    Place(g, { 380, 460 }, { 420, 460 });
+    Run(g, 0.3f);
+    return g;
+}
+
+static void Jump(Player& p) { SetPlayerInput(p, { 0.0f, true, false }); }
+
+TEST(pads_launch_when_jumping_together) {
+    Game g = PadGame();
+    CHECK(g.pads.pads.size() == 2);
+    Jump(g.p1);
+    Jump(g.p2);
+    StepGame(g);
+    CHECK(g.p1.body.vel.y < -1000.0f);
+    CHECK(g.p2.body.vel.y < -1000.0f);
+    float highest = 460.0f;
+    for (int i = 0; i < 90; i++) { StepGame(g); highest = fminf(highest, g.p1.body.pos.y); }
+    CHECK(460.0f - highest > 250.0f);  // way higher than a normal jump (~128 px)
+}
+
+TEST(pads_allow_a_small_timing_gap) {
+    Game g = PadGame();
+    Jump(g.p1);
+    StepGame(g);
+    Run(g, 0.08f);  // P2 is a bit late, but inside the window
+    Jump(g.p2);
+    StepGame(g);
+    CHECK(g.p1.body.vel.y < -1000.0f);  // the early jumper got topped up mid-air
+    CHECK(g.p2.body.vel.y < -1000.0f);
+}
+
+TEST(pads_alone_or_too_late_is_a_normal_jump) {
+    Game g = PadGame();
+    Jump(g.p1);
+    StepGame(g);
+    CHECK(g.p1.body.vel.y > -800.0f);  // alone: normal jump
+
+    Run(g, 0.3f);  // P2 far too late
+    Jump(g.p2);
+    StepGame(g);
+    CHECK(g.p2.body.vel.y > -800.0f);
+}
+
+TEST(pads_need_both_players_on_pads) {
+    Game g = PadGame();
+    Place(g, { 380, 460 }, { 600, 460 });  // P2 on plain floor
+    Run(g, 0.3f);
+    Jump(g.p1);
+    Jump(g.p2);
+    StepGame(g);
+    CHECK(g.p1.body.vel.y > -800.0f);
+    CHECK(g.p2.body.vel.y > -800.0f);
+}

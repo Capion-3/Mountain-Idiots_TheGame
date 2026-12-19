@@ -22,6 +22,7 @@ struct Player {
     Body     body;
     Contacts contacts;           // from the last physics step
     bool     gripping = false;
+    bool     justJumped = false;    // jumped off the ground this step (for jump pads)
     bool     justFarted = false;    // did a fart double jump this step (for the cloud)
     int      farts = 0;             // double jumps left (eat cabbage to get more)
     bool     airJumpUsed = false;   // one fart jump per time in the air
