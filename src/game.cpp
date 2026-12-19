@@ -47,8 +47,9 @@ void StepGame(Game& g) {
 
     UpdatePlants(g.plants, g.p1, g.p2, dt);
     UpdateCoop(g.p1, g.p2, dt);  // push / grab decisions
+    UpdateHaul(g.chain, g.p1, g.p2, dt);
 
-    bool taut = Vector2Distance(g.p1.body.pos, g.p2.body.pos) >= cfg::CHAIN_LENGTH * 0.97f;
+    bool taut = Vector2Distance(g.p1.body.pos, g.p2.body.pos) >= g.chain.length * 0.97f;
     PlayerPreStep(g.p1, level, taut, dt);
     PlayerPreStep(g.p2, level, taut, dt);
 
@@ -121,7 +122,7 @@ void DrawGame(const Game& g) {
     DrawEffects(g.effects);
     for (const Kaboomer& k : g.kaboomers) DrawKaboomer(k);
     DrawChain(g.chain, g.p1.body, g.p2.body);
-    DrawCoop(g.p1, g.p2);
+    DrawCoop(g.p1, g.p2, g.chain);
     DrawPlayer(g.p1);
     DrawPlayer(g.p2);
     EndMode2D();

@@ -64,6 +64,12 @@ constexpr float INTERACT_REACH = 60.0f;   // centers this close can push/grab (t
 constexpr float GRAB_HOLD_TIME = 0.18f;   // let go sooner than this = push, later = throw
 constexpr float PUSH_SPEED     = 900.0f;
 constexpr float PUSH_LIFT      = 0.8f;    // how much a push aims upward
+// Hauling: anchored (gripping or on the ground) + hold push/grab with your
+// partner out of reach = reel in the chain, pulling them up to you.
+constexpr float HAUL_SPEED          = 160.0f;  // chain shortens this fast (px/s)
+constexpr float CHAIN_PAYOUT_SPEED  = 300.0f;  // lets back out to full length after
+constexpr float CHAIN_MIN_LENGTH    = 60.0f;   // reeled in all the way: partner within grab reach
+constexpr float STAMINA_HAUL_DRAIN  = 0.15f;   // extra per second while hauling on a wall
 constexpr float CARRY_JUMP_FACTOR = 0.707f;  // jump speed with your partner on your head (half the height)
 constexpr float MAX_SEPARATION_SPEED = 150.0f;  // overlapping players drift apart, not explode
 

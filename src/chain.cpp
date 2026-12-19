@@ -5,12 +5,11 @@
 #include "config.h"
 #include "raymath.h"
 
-static constexpr float SEGMENT_LENGTH = cfg::CHAIN_LENGTH / cfg::CHAIN_SEGMENTS;
-
 void ResetChain(Chain& c, Vector2 a, Vector2 b) {
     const int interior = cfg::CHAIN_SEGMENTS - 1;
     const float invMass = interior / cfg::CHAIN_MASS;
     c.links.assign(interior, Body{});
+    c.length = cfg::CHAIN_LENGTH;
     for (int i = 0; i < interior; i++) {
         Vector2 p = Vector2Lerp(a, b, (float)(i + 1) / cfg::CHAIN_SEGMENTS);
         c.links[i] = { p, p, { 0.0f, 0.0f }, invMass };
@@ -46,18 +45,19 @@ static void SolveLink(Body& p, Body& q, float restLength, float alphaTilde) {
 void SolveChain(Chain& c, Body& a, Body& b, float h) {
     const float alphaTilde = cfg::CHAIN_COMPLIANCE / (h * h);
     const int N = cfg::CHAIN_SEGMENTS;
+    const float segment = c.length / N;
 
     for (int iter = 0; iter < cfg::CHAIN_ITERATIONS; iter++) {
         // Alternate direction so neither end is favoured.
         if (iter % 2 == 0) {
-            for (int i = 0; i < N; i++) SolveLink(At(c, a, b, i), At(c, a, b, i + 1), SEGMENT_LENGTH, alphaTilde);
+            for (int i = 0; i < N; i++) SolveLink(At(c, a, b, i), At(c, a, b, i + 1), segment, alphaTilde);
         } else {
-            for (int i = N - 1; i >= 0; i--) SolveLink(At(c, a, b, i), At(c, a, b, i + 1), SEGMENT_LENGTH, alphaTilde);
+            for (int i = N - 1; i >= 0; i--) SolveLink(At(c, a, b, i), At(c, a, b, i + 1), segment, alphaTilde);
         }
     }
 
     // Hard cap: the players can never be further apart than the max stretch.
-    SolveLink(a, b, cfg::CHAIN_LENGTH * (1.0f + cfg::CHAIN_MAX_STRETCH), 0.0f);
+    SolveLink(a, b, c.length * (1.0f + cfg::CHAIN_MAX_STRETCH), 0.0f);
 }
 
 void CollideChain(Chain& c, const Level& level) {
@@ -90,7 +90,7 @@ void UpdateChainVelocities(Chain& c, Body& a, Body& b, float h) {
     float w = a.invMass + b.invMass;
     Vector2 d = Vector2Subtract(b.pos, a.pos);
     float dist = Vector2Length(d);
-    if (w <= 0.0f || dist < cfg::CHAIN_LENGTH) return;
+    if (w <= 0.0f || dist < c.length) return;
 
     Vector2 n = Vector2Scale(d, 1.0f / dist);
     float relVel = Vector2DotProduct(Vector2Subtract(b.vel, a.vel), n);
@@ -110,7 +110,7 @@ float ChainPathLength(const Chain& c, const Body& a, const Body& b) {
 }
 
 float ChainStretch(const Chain& c, const Body& a, const Body& b) {
-    return ChainPathLength(c, a, b) / cfg::CHAIN_LENGTH;
+    return ChainPathLength(c, a, b) / c.length;
 }
 
 void DrawChain(const Chain& c, const Body& a, const Body& b) {

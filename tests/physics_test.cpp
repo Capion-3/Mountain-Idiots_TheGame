@@ -656,3 +656,59 @@ TEST(carrying_partner_halves_jump_height) {
     CHECK(fabsf(g.p1.body.pos.y - riderStart) < 1.5f);  // the rider went up with P2 and landed back on top
     CHECK(g.p1.contacts.onPartner);
 }
+
+// ---------------------------------------------------------------------------
+// Hauling your dangling partner up the chain
+// ---------------------------------------------------------------------------
+static void HoldHaul(Player& p, bool grip) { SetPlayerInput(p, { 0.0f, false, grip, true, true }); }
+
+TEST(haul_partner_up_from_a_wall_grip) {
+    Game g = ClimbGame();
+    Place(g, { 459, 300 }, { 420, 420 });  // P2 drops and dangles below P1
+    GripWall(g.p1, 0.0f);
+    Run(g, 1.0f);
+    float hangY = g.p2.body.pos.y;
+    CHECK(hangY - g.p1.body.pos.y > 180.0f);  // dangling at the end of the chain
+
+    HoldHaul(g.p1, true);
+    StepGame(g);
+    SetPlayerInput(g.p1, { 0.0f, false, true, false, true });
+    Run(g, 2.0f);
+    CHECK(Finite(g));
+    CHECK(g.p1.gripping);
+    CHECK(hangY - g.p2.body.pos.y > 120.0f);                               // hauled way up
+    CHECK(Vector2Distance(g.p1.body.pos, g.p2.body.pos) <= cfg::INTERACT_REACH + 5.0f);
+    CHECK(g.p1.grabbing);                                                  // and caught by the hand
+}
+
+TEST(haul_partner_up_over_a_ledge) {
+    Game g = LedgeGame();  // ledge top y = 320, edge x = 400
+    Place(g, { 330, 300 }, { 450, 300 });         // P2 beside the edge: drops and dangles over it
+    SetPlayerInput(g.p1, { 0.0f, false, true });  // P1 grips the ledge top as an anchor
+    Run(g, 1.0f);
+    float hangY = g.p2.body.pos.y;
+    HoldHaul(g.p1, true);
+    StepGame(g);
+    SetPlayerInput(g.p1, { 0.0f, false, true, false, true });
+    Run(g, 2.5f);
+    CHECK(Finite(g));
+    CHECK(hangY > 500.0f);                    // really was dangling below the ledge
+    CHECK(g.p2.body.pos.y < 320.0f);          // hauled up over the edge
+    CHECK(g.p2.body.pos.x < 400.0f);          // ...and onto the ledge
+}
+
+TEST(chain_pays_back_out_after_hauling) {
+    Game g = ClimbGame();
+    Place(g, { 459, 300 }, { 420, 420 });
+    GripWall(g.p1, 0.0f);
+    Run(g, 1.0f);
+    HoldHaul(g.p1, true);
+    StepGame(g);
+    SetPlayerInput(g.p1, { 0.0f, false, true, false, true });
+    Run(g, 0.6f);
+    CHECK(g.chain.length < cfg::CHAIN_LENGTH - 60.0f);
+    GripWall(g.p1, 0.0f);  // stop hauling
+    Run(g, 1.5f);
+    CHECK_NEAR(g.chain.length, cfg::CHAIN_LENGTH);
+    CHECK(Finite(g));
+}

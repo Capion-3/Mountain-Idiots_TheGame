@@ -43,6 +43,11 @@ head to boost them up. You can stand and jump on each other's heads.
 Hold grip against any surface to lock in place, so your partner can hang and
 swing below you. Jumping while gripping a wall kicks you off it.
 
+**Hauling:** anchored (gripping or standing on the ground), hold push/grab while
+your partner is out of reach to reel in the chain and pull them up to you. When
+they reach you, you grab them automatically (let go to throw). Let go earlier
+and the chain slowly pays back out.
+
 Stand still on your partner's head and you ride along when they walk. Carrying
 someone makes your jump half as high.
 
