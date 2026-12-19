@@ -459,51 +459,53 @@ static Game PadGame() {
     return g;
 }
 
-static void Jump(Player& p) { SetPlayerInput(p, { 0.0f, true, false }); }
+static float LowestVy(Game& g, Player& p, float seconds) {
+    float lowest = 0.0f;
+    for (int i = 0; i < (int)(seconds / cfg::FIXED_DT); i++) { StepGame(g); lowest = fminf(lowest, p.body.vel.y); }
+    return lowest;  // most upward speed seen
+}
 
-TEST(pads_launch_when_jumping_together) {
+TEST(pads_launch_when_landing_together) {
     Game g = PadGame();
     CHECK(g.pads.pads.size() == 2);
-    Jump(g.p1);
-    Jump(g.p2);
-    StepGame(g);
-    CHECK(g.p1.body.vel.y < -1000.0f);
-    CHECK(g.p2.body.vel.y < -1000.0f);
-    float highest = 460.0f;
-    for (int i = 0; i < 90; i++) { StepGame(g); highest = fminf(highest, g.p1.body.pos.y); }
+    Place(g, { 380, 380 }, { 420, 380 });  // both drop from the same height
+    float highest = 1e9f, lowestVy = 0.0f;
+    for (int i = 0; i < (int)(1.2f / cfg::FIXED_DT); i++) {
+        StepGame(g);
+        highest = fminf(highest, g.p1.body.pos.y);
+        lowestVy = fminf(lowestVy, g.p2.body.vel.y);
+    }
+    CHECK(lowestVy < -1000.0f);        // P2 launched too
     CHECK(460.0f - highest > 250.0f);  // way higher than a normal jump (~128 px)
 }
 
 TEST(pads_allow_a_small_timing_gap) {
     Game g = PadGame();
-    Jump(g.p1);
-    StepGame(g);
-    Run(g, 0.08f);  // P2 is a bit late, but inside the window
-    Jump(g.p2);
-    StepGame(g);
-    CHECK(g.p1.body.vel.y < -1000.0f);  // the early jumper got topped up mid-air
-    CHECK(g.p2.body.vel.y < -1000.0f);
+    Place(g, { 380, 380 }, { 420, 340 });  // P2 lands ~0.07 s later
+    float p1Vy = LowestVy(g, g.p1, 0.6f);
+    CHECK(p1Vy < -1000.0f);  // the first lander got topped up mid-bounce
 }
 
-TEST(pads_alone_or_too_late_is_a_normal_jump) {
+TEST(pads_alone_or_too_late_is_a_small_bounce) {
     Game g = PadGame();
-    Jump(g.p1);
-    StepGame(g);
-    CHECK(g.p1.body.vel.y > -800.0f);  // alone: normal jump
-
-    Run(g, 0.3f);  // P2 far too late
-    Jump(g.p2);
-    StepGame(g);
-    CHECK(g.p2.body.vel.y > -800.0f);
+    Place(g, { 380, 380 }, { 420, 160 });  // P2 lands ~0.25 s later: too late
+    float p1Vy = LowestVy(g, g.p1, 0.32f);
+    CHECK(p1Vy < -300.0f && p1Vy > -800.0f);  // P1 alone: just a little bounce
+    float p2Vy = LowestVy(g, g.p2, 0.4f);
+    CHECK(p2Vy > -800.0f);  // P2 too late: also only a bounce
 }
 
-TEST(pads_need_both_players_on_pads) {
-    Game g = PadGame();
-    Place(g, { 380, 460 }, { 600, 460 });  // P2 on plain floor
-    Run(g, 0.3f);
-    Jump(g.p1);
-    Jump(g.p2);
-    StepGame(g);
-    CHECK(g.p1.body.vel.y > -800.0f);
-    CHECK(g.p2.body.vel.y > -800.0f);
+TEST(pads_do_nothing_when_you_walk_onto_them) {
+    Game g = FlatGame();
+    std::string t;
+    for (int r = 0; r < 11; r++) t += Row(60, '.');
+    std::string last = Row(60, '.');
+    last[12] = 'J';
+    last[50] = 'S';
+    t += last + Row(60, '#') + Row(60, '#');
+    g = GameFor(t);
+    Place(g, { 380, 460 }, { 300, 460 });
+    g.p1.input.move = 1.0f;  // walk over the pad at x = 500
+    float p1Vy = LowestVy(g, g.p1, 1.0f);
+    CHECK(p1Vy > -50.0f);
 }

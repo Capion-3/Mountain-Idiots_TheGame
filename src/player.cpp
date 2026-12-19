@@ -82,7 +82,6 @@ static float Approach(float value, float target, float maxDelta) {
 void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
     const PlayerInput& in = p.input;
     p.justFarted     = false;
-    p.justJumped     = false;
     p.jumpBuffer     = fmaxf(p.jumpBuffer - dt, 0.0f);
     p.regripCooldown = fmaxf(p.regripCooldown - dt, 0.0f);
 
@@ -99,7 +98,6 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
 
     // --- Jump: from the ground, or off a grip (kicks away from walls).
     if (p.jumpBuffer > 0.0f && (p.contacts.ground || p.gripping)) {
-        p.justJumped = !p.gripping;  // only ground jumps count for jump pads
         if (p.gripping) {
             int wall = WallSide(level, p.body.pos, cfg::GRIP_REACH);
             p.gripping = false;

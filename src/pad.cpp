@@ -25,10 +25,14 @@ static int PadUnder(const Pads& pads, const Player& p) {
     return -1;
 }
 
+static void Launch(Player& p, float speed, Effects& fx) {
+    p.body.vel.y = fminf(p.body.vel.y, -speed);  // never slows down someone already going up faster
+    SpawnSparkles(fx, { p.body.pos.x, p.body.pos.y + cfg::PLAYER_SIZE * 0.5f });
+}
+
 void UpdatePads(Pads& pads, Player& p1, Player& p2, Effects& fx, float dt) {
     pads.clock += dt;
     Player* players[2] = { &p1, &p2 };
-    int padOf[2] = { -1, -1 };
 
     for (JumpPad& pad : pads.pads) {
         pad.occupied = false;
@@ -36,28 +40,38 @@ void UpdatePads(Pads& pads, Player& p1, Player& p2, Effects& fx, float dt) {
         pad.launch = fmaxf(pad.launch - dt, 0.0f);
     }
 
+    bool landedNow[2] = { false, false };
     for (int i = 0; i < 2; i++) {
-        padOf[i] = PadUnder(pads, *players[i]);
-        if (padOf[i] < 0) continue;
-        pads.pads[padOf[i]].occupied = true;
-        if (players[i]->justJumped) {
-            pads.lastPadJump[i] = pads.clock;
-            pads.pads[padOf[i]].waiting = cfg::PAD_SYNC_WINDOW;
+        Player& p = *players[i];
+        bool grounded = p.contacts.ground;
+        int pad = PadUnder(pads, p);
+        if (pad >= 0) pads.pads[pad].occupied = true;
+
+        // Just came down onto a pad (from a real fall, not by walking onto it)?
+        if (pad >= 0 && grounded && !pads.wasGrounded[i] && pads.fallSpeed[i] >= cfg::PAD_MIN_LAND_SPEED) {
+            landedNow[i] = true;
+            pads.lastLanding[i] = pads.clock;
+            pads.pads[pad].waiting = cfg::PAD_SYNC_WINDOW;
+            pads.pads[pad].launch = 0.15f;
         }
+        pads.wasGrounded[i] = grounded;
+        if (!grounded) pads.fallSpeed[i] = p.body.vel.y;
     }
+    if (!landedNow[0] && !landedNow[1]) return;
 
-    // Both jumped off pads close enough together, and one of them just now?
-    bool someoneJustNow = pads.lastPadJump[0] == pads.clock || pads.lastPadJump[1] == pads.clock;
-    if (!someoneJustNow || fabsf(pads.lastPadJump[0] - pads.lastPadJump[1]) > cfg::PAD_SYNC_WINDOW) return;
-
-    for (Player* p : players) {
-        p->body.vel.y = fminf(p->body.vel.y, -cfg::PAD_LAUNCH_SPEED);  // the first jumper gets topped up too
-        SpawnSparkles(fx, { p->body.pos.x, p->body.pos.y + cfg::PLAYER_SIZE * 0.5f });
+    if (fabsf(pads.lastLanding[0] - pads.lastLanding[1]) <= cfg::PAD_SYNC_WINDOW) {
+        // Together: both fly (the one who landed first gets topped up mid-bounce).
+        for (Player* p : players) Launch(*p, cfg::PAD_LAUNCH_SPEED, fx);
+        for (JumpPad& pad : pads.pads) {
+            if (pad.waiting > 0.0f || pad.occupied) { pad.launch = 0.3f; pad.waiting = 0.0f; }
+        }
+        pads.lastLanding[0] = pads.lastLanding[1] = -100.0f;
+        return;
     }
-    for (JumpPad& pad : pads.pads) {
-        if (pad.waiting > 0.0f || pad.occupied) { pad.launch = 0.3f; pad.waiting = 0.0f; }
+    // Alone (so far): a little bounce.
+    for (int i = 0; i < 2; i++) {
+        if (landedNow[i] && cfg::PAD_SOLO_BOUNCE > 0.0f) players[i]->body.vel.y = -cfg::PAD_SOLO_BOUNCE;
     }
-    pads.lastPadJump[0] = pads.lastPadJump[1] = -100.0f;
 }
 
 void DrawPads(const Pads& pads) {

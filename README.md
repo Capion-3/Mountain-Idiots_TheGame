@@ -51,8 +51,9 @@ The level is a text file: `levels/bjerg1.txt`. `#` rock, `.` air, `S` start,
 Eat a cabbage plant to get farts (green dots above your head). Each fart is a
 mid-air double jump.
 
-Jump pads only work as a team: both players jump off pads at the same moment
-(within 0.15 s) and both get launched high. Alone it's just a normal jump.
+Jump pads only work as a team: land on pads at the same moment as your partner
+(within 0.15 s) and both of you get launched high. Land alone and it's just a
+small bounce, so you can bounce in rhythm until your partner joins in.
 
 ## Code layout
 
@@ -64,7 +65,7 @@ Jump pads only work as a team: both players jump off pads at the same moment
 | `src/enemy.*`  | Kaboomer: strolls until it sees you, then charges and explodes (jump over it!) | Bastian |
 | `src/coop.*`   | Players vs each other: collision, push, grab | Bastian |
 | `src/plant.*`  | Cabbage plants: eat one for fart double jumps | Bastian |
-| `src/pad.*`    | Jump pads: jump together to get launched | Bastian |
+| `src/pad.*`    | Jump pads: land on them together to get launched | Bastian |
 | `src/effects.*`| Visual effects: fart clouds | Bastian |
 | `src/physics.*`| Shared physics helpers | Bastian |
 | `src/level.*`  | Loads the mountain from text, tile collision | Josefine |
