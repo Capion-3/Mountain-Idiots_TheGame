@@ -6,11 +6,13 @@
 
 #include <vector>
 
+#include "config.h"
 #include "level.h"
 #include "physics.h"
 
 struct Chain {
-    std::vector<Body> links;  // the interior links (players are the two ends)
+    std::vector<Body> links;          // the interior links (players are the two ends)
+    float length = cfg::CHAIN_LENGTH; // current rest length: shorter while someone hauls it in
 };
 
 void ResetChain(Chain& c, Vector2 a, Vector2 b);

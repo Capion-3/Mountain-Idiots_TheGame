@@ -43,6 +43,20 @@ head to boost them up. You can stand and jump on each other's heads.
 Hold grip against any surface to lock in place, so your partner can hang and
 swing below you. Jumping while gripping a wall kicks you off it.
 
+**Hauling:** anchored (gripping or standing on the ground), hold push/grab while
+your partner is out of reach to reel in the chain and pull them up to you. When
+they reach you, you grab them automatically (let go to throw). Let go earlier
+and the chain slowly pays back out.
+
+Stand still on your partner's head and you ride along when they walk. Carrying
+someone makes your jump half as high.
+
+**Climbing:** while gripping a wall, hold the direction into the wall to climb
+up it. Let go of the direction to hang still. At the top you swing up over the
+edge. Hanging and climbing cost stamina (the bar above your head), twice as
+fast with your partner hanging on the chain. When it runs out you let go.
+Standing on the ground refills it. Gripping on the ground (as an anchor) is free.
+
 ## The mountain
 
 The game opens on a main menu (Levels, Settings, Controls, Quit game). Every
@@ -66,7 +80,7 @@ or the chain yanks whoever stayed behind.
 | File | What it does | Who |
 |------|--------------|-----|
 | `src/config.h` | All tuning numbers (speeds, chain elasticity, enemy settings) | Bastian |
-| `src/player.*` | Player input, walking, jumping, gripping | Bastian |
+| `src/player.*` | Player input, walking, jumping, gripping, climbing, stamina | Bastian |
 | `src/chain.*`  | The physics chain (elastic links between the players) | Bastian |
 | `src/enemy.*`  | Kaboomer: strolls until it sees you, then charges and explodes (jump over it!) | Bastian |
 | `src/coop.*`   | Players vs each other: collision, push, grab | Bastian |

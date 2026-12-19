@@ -4,16 +4,16 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kålplanter med prut-dobbelthop og jump pads. Næste: kravling op ad klippevægge.
+Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kålplanter med prut-dobbelthop og jump pads. Kravling op ad klippevægge er færdig (på `dev`).
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
 - **Kæden:** fysikken der binder spillerne sammen, og hvordan den ser ud
-- **Kravling:** op ad klippevægge (aftalt med Josefine)
+- **Kravling:** op ad klippevægge, med udholdenhed (aftalt med Josefine)
 - **Kaboomer:** fjenden der går hen til en og eksploderer
 - **Kålplanter:** spis dem for prut-dobbelthop
 - **Jump pads:** fjederplader, der skyder en højt op, når man lander på dem
-- **Samarbejde mellem spillerne:** kollision, stå på hinandens hoveder, skub og grib
+- **Samarbejde mellem spillerne:** kollision, stå på (og blive båret på) hinandens hoveder, skub, grib og hal makkeren op
 
 ## Filer jeg arbejder i
 - `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/coop.*`, `src/plant.*`, `src/pad.*`, `src/effects.*`, `src/physics.*`, `src/config.h`
@@ -22,12 +22,13 @@ Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kå
 - `Makefile`, `vendor/raylib` (opsætning)
 
 ## Næste skridt
-- [ ] Kravling op ad klippevægge (bruger `wallLeft`/`wallRight`)
 - [ ] Prøve kæden og grebet på bjerget og justere tallene i `src/config.h`
 - [ ] Lyd til prutterne?
 - [ ] Leddet lige under hver spiller dirrer ~2 px (skjult bag firkanten): finde årsagen
 
 ## Til Josefine
+- **Nyt: man kan hale makkeren op.** Den, der står fast, holder skub/grib, og kæden kortes ind. Så dybe huller og høje afsatser, hvor kun én kan nå op, er nu en rigtig samarbejds-opgave. Kæden er stadig 240 px (6 felter) lang til at starte med.
+- **Kravling er klar!** Hold greb mod en væg, og hold retningen ind mod væggen for at kravle op. Man kan hænge i ca. 8 sekunder alene og kravle i ca. 4 sekunder, men halvt så længe, når makkeren hænger i kæden. Det fyldes op igen på jorden. Så en lodret væg på mere end ca. 10 felter kræver en afsats undervejs at puste ud på (eller at man skiftes). Tallene står i `src/config.h` under `CLIMB_` og `STAMINA_`, hvis du vil lave ruterne sværere eller nemmere. Overhæng (klippe lige over hovedet) stopper kravlingen.
 - **Menuen til at vælge baner:** `InitGame(game, "levels/....txt")` i `src/game.cpp` tager stien til banefilen, så din menu kan bare kalde den med den valgte bane (og `ResetGame` starter forfra på den). Sig til, hvis du har brug for noget andet fra spil-siden.
 - **Sammenkoblingen:** ja, gerne. Din kode er koblet på i `src/game.cpp` i stedet for `main.cpp` (main er nu kun vinduet). `UpdateGame` kalder `UpdateMountain` hver frame og `ResetGame` sætter spillerne ved `RespawnPoint`. Tegningen sker inde i `BeginMode2D(mountain.cam)`. Dine `level.*` og `mountain.*` er uændrede, bortset fra nedenstående.
 - **Ny tile `K` = Kaboomer-spawn.** Én linje i `ParseLevel` + `kaboomerSpawns` i `Level`. Jeg har sat én `K` i `levels/bjerg1.txt` på den første platform til venstre for start. Flyt den gerne.
@@ -40,7 +41,14 @@ Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kå
 - **Kaboomeren er blevet sværere:** den ser en på op til 450 px (ikke gennem klippe) og styrter mod en. Sæt den gerne et sted, hvor man har plads til at hoppe over den. Den kan også glide ud over kanter.
 
 ## Log
+### 2026-12-20
+- **Hal makkeren op:** står man fast (holder greb eller står på jorden) og holder skub/grib, mens makkeren er uden for rækkevidde, haler man kæden ind (den bliver kortere), og makkeren trækkes op. Når makkeren når op til en, går det automatisk over i et greb, og slipper man, er det et kast. Slipper man før, glider kæden langsomt ud igen til fuld længde. Det koster ekstra udholdenhed, når man haler fra en væg. Man ser to arme, der hiver i kæden på skift.
+- **Bære makkeren på hovedet:** står man stille oven på makkeren, rider man med, når makkeren går og vender. Går man selv, går man i forhold til makkeren (og kan gå af). Den, der bærer, hopper kun halvt så højt, og rytteren følger med op og lander på hovedet igen.
+- Rettede Kaboomer-testen: den målte, om P1 endte længere til højre, men skal måle, om P1 blev kastet væk fra bomben (det kan være til begge sider).
+
 ### 2026-12-19
+- **Kravling op ad klippevægge:** grib en væg (greb-knappen), og hold retningen ind mod væggen for at kravle op. Slip retningen for at hænge stille. Når man når toppen, svinger man sig op over kanten. Man kan trække makkeren op med kæden, mens man kravler.
+- **Udholdenhed:** en bar over hovedet. At hænge koster lidt, at kravle koster mere, og det går dobbelt så hurtigt, når makkeren hænger i kæden. Løber den tør, slipper man. Den fyldes op, når man står på jorden. Greb på jorden (som anker) er gratis. Efter man er løbet tør, skal man have lidt tilbage, før man kan gribe i luften igen.
 - Mergede `dev` ind i `main`.
 - **Jump pads** (`J` i banefilen, flere `J` ved siden af hinanden = én bred pad): lander man på padden, bliver man skudt ca. 8 felter op med det samme, uanset om det er én eller begge. At gå ind på den gør ingenting. Lander kun den ene, river kæden makkeren med, så det betaler sig at time hoppet og lande sammen (`src/pad.*`).
 - **Prut-mekanikken er ændret:** almindelige hop prutter ikke længere. Spiser man en kålplante (`P` i banefilen), får man 3 prutter (max 6). En prut er et dobbelthop i luften med prutsky. Ét prut-hop pr. gang man er i luften. Grønne prikker over hovedet viser, hvor mange man har. Planten gror igen efter 8 sekunder (`src/plant.*`).

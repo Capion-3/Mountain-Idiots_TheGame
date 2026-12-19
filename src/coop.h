@@ -3,10 +3,15 @@
 // your partner's head), a tap of the push/grab button shoves your partner
 // up and away, and holding it grabs them by the hand.
 
+#include "chain.h"
 #include "player.h"
 
 // Once per gameplay step, before the physics substeps: decides push / grab.
 void UpdateCoop(Player& p1, Player& p2, float dt);
+
+// Once per step, after UpdateCoop: an anchored player holding push/grab with
+// the partner out of reach reels the chain in; otherwise it pays back out.
+void UpdateHaul(Chain& chain, Player& p1, Player& p2, float dt);
 
 // Inside each substep:
 void SolveGrab(Player& p1, Player& p2);       // keeps a grabbed partner at hand distance
@@ -20,4 +25,4 @@ PlayerTouch CollidePlayers(Player& p1, Player& p2);
 // which would turn into a huge launch speed. Cap how fast they fly apart.
 void LimitPlayerSeparation(Player& p1, Player& p2, const PlayerTouch& touch);
 
-void DrawCoop(const Player& p1, const Player& p2);  // arms while grabbing
+void DrawCoop(const Player& p1, const Player& p2, const Chain& chain);  // arms while grabbing / hauling

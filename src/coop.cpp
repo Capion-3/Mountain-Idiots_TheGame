@@ -51,6 +51,28 @@ void UpdateCoop(Player& p1, Player& p2, float dt) {
     UpdateOne(p2, p1, dt);
 }
 
+static bool WantsToHaul(const Player& me, const Player& other) {
+    bool anchored = me.gripping || me.contacts.ground;
+    bool outOfReach = Vector2Distance(me.body.pos, other.body.pos) > cfg::INTERACT_REACH;
+    return anchored && me.input.interactHeld && me.interactArmed && !me.grabbing && outOfReach;
+}
+
+void UpdateHaul(Chain& chain, Player& p1, Player& p2, float dt) {
+    p1.hauling = WantsToHaul(p1, p2);
+    p2.hauling = WantsToHaul(p2, p1);
+    if (p1.hauling || p2.hauling) {
+        chain.length = fmaxf(chain.length - cfg::HAUL_SPEED * dt, cfg::CHAIN_MIN_LENGTH);
+    } else {
+        chain.length = fminf(chain.length + cfg::CHAIN_PAYOUT_SPEED * dt, cfg::CHAIN_LENGTH);
+    }
+    // Hauling while hanging on a wall is hard work.
+    for (Player* p : { &p1, &p2 }) {
+        if (p->hauling && p->gripping && !p->contacts.ground) {
+            p->stamina = fmaxf(p->stamina - cfg::STAMINA_HAUL_DRAIN * dt, 0.0f);
+        }
+    }
+}
+
 void SolveGrab(Player& a, Player& b) {
     if (!a.grabbing && !b.grabbing) return;
     float rest = (a.grabbing && b.grabbing) ? fminf(a.grabDist, b.grabDist)
@@ -93,7 +115,17 @@ PlayerTouch CollidePlayers(Player& a, Player& b) {
         top.body.pos.y    -= overlapY * wt / (wt + wb);
         bottom.body.pos.y += overlapY * wb / (wt + wb);
         top.contacts.ground = true;   // you can walk and jump on your partner's head
+        top.contacts.onPartner = true;
+        top.contacts.platformVx = bottom.body.vel.x;
         bottom.contacts.ceiling = true;
+        bottom.contacts.carrying = true;
+
+        // Standing still on your partner's head, you ride along when they walk.
+        if (top.input.move == 0.0f && !top.gripping) {
+            float bottomMoved = bottom.body.pos.x - bottom.body.prev.x;
+            float topMoved = top.body.pos.x - top.body.prev.x;
+            top.body.pos.x += bottomMoved - topMoved;
+        }
         touch = { true, { 0.0f, (d.y > 0.0f) ? 1.0f : -1.0f } };
     }
     return touch;
@@ -110,8 +142,27 @@ void LimitPlayerSeparation(Player& a, Player& b, const PlayerTouch& touch) {
     b.body.vel = Vector2Subtract(b.body.vel, Vector2Scale(touch.normal, excess * b.body.invMass / w));
 }
 
-void DrawCoop(const Player& p1, const Player& p2) {
+// Two arms pulling hand over hand on the chain.
+static void DrawHaulArms(const Player& p, Vector2 linkPos) {
+    Vector2 dir = Vector2Subtract(linkPos, p.body.pos);
+    float len = Vector2Length(dir);
+    if (len < 1.0f) return;
+    dir = Vector2Scale(dir, 1.0f / len);
+    float pump = sinf((float)GetTime() * 18.0f);  // the arms take turns
+    Color arm = ColorBrightness(p.color, -0.2f);
+    for (int i = 0; i < 2; i++) {
+        float reach = 16.0f + 8.0f * (i == 0 ? pump : -pump);
+        Vector2 side = { -dir.y * (i == 0 ? 5.0f : -5.0f), dir.x * (i == 0 ? 5.0f : -5.0f) };
+        Vector2 from = Vector2Add(p.body.pos, side);
+        DrawLineEx(from, Vector2Add(from, Vector2Scale(dir, reach)), 5.0f, arm);
+    }
+}
+
+void DrawCoop(const Player& p1, const Player& p2, const Chain& chain) {
     // An arm from whoever is grabbing to their partner.
     if (p1.grabbing) DrawLineEx(p1.body.pos, p2.body.pos, 7.0f, ColorBrightness(p1.color, -0.2f));
     if (p2.grabbing) DrawLineEx(p2.body.pos, p1.body.pos, 7.0f, ColorBrightness(p2.color, -0.2f));
+    if (chain.links.empty()) return;
+    if (p1.hauling) DrawHaulArms(p1, chain.links.front().pos);
+    if (p2.hauling) DrawHaulArms(p2, chain.links.back().pos);
 }

@@ -39,6 +39,16 @@ constexpr float CHAIN_LINK_DRAG   = 2.0f;     // air drag on the links themselve
 constexpr float CHAIN_FRICTION    = 0.03f;     // links sliding over terrain (Coulomb mu)
 constexpr float CHAIN_LINK_RADIUS = 4.0f;
 
+// Climbing rock walls (player.cpp): hold grip against a wall + push into it
+constexpr float CLIMB_SPEED         = 110.0f;
+constexpr float STAMINA_HANG_DRAIN  = 0.12f;  // per second hanging off the ground (~8 s)
+constexpr float STAMINA_CLIMB_DRAIN = 0.25f;  // per second climbing (~4 s)
+constexpr float STAMINA_LOAD_FACTOR = 2.0f;   // drains this much faster with your partner on the chain
+constexpr float STAMINA_REGEN       = 0.8f;   // per second standing on the ground
+constexpr float STAMINA_TO_REGRIP   = 0.2f;   // after running out, need this much back to grip in the air
+constexpr float MANTLE_HOP_UP       = 480.0f; // reaching the top of a wall: swing up over the edge
+constexpr float MANTLE_HOP_SIDE     = 160.0f;
+
 // Cabbage plants and fart double jumps (plant.cpp, player.cpp)
 constexpr int   CABBAGE_FARTS      = 3;      // farts you get from eating one plant
 constexpr int   MAX_FARTS          = 6;
@@ -54,6 +64,13 @@ constexpr float INTERACT_REACH = 60.0f;   // centers this close can push/grab (t
 constexpr float GRAB_HOLD_TIME = 0.18f;   // let go sooner than this = push, later = throw
 constexpr float PUSH_SPEED     = 900.0f;
 constexpr float PUSH_LIFT      = 0.8f;    // how much a push aims upward
+// Hauling: anchored (gripping or on the ground) + hold push/grab with your
+// partner out of reach = reel in the chain, pulling them up to you.
+constexpr float HAUL_SPEED          = 160.0f;  // chain shortens this fast (px/s)
+constexpr float CHAIN_PAYOUT_SPEED  = 300.0f;  // lets back out to full length after
+constexpr float CHAIN_MIN_LENGTH    = 60.0f;   // reeled in all the way: partner within grab reach
+constexpr float STAMINA_HAUL_DRAIN  = 0.15f;   // extra per second while hauling on a wall
+constexpr float CARRY_JUMP_FACTOR = 0.707f;  // jump speed with your partner on your head (half the height)
 constexpr float MAX_SEPARATION_SPEED = 150.0f;  // overlapping players drift apart, not explode
 
 // Kaboomer (exploding enemy)
