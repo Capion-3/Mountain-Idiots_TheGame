@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Bjerget går nu mod højre og opad, og der er ingen usynlige vægge (branch `bjerg-hoejre`). Næste: spille banen igennem og justere hop og kløfter.
+Banemenu er bygget (branch `menu`). Næste: lave flere baner og testbaner.
 
 ## Mit ansvar
 - **Bjerget/banen:** afsatser og klipper at klatre på (`src/level.cpp` / `src/level.h`)
@@ -12,20 +12,21 @@ Bjerget går nu mod højre og opad, og der er ingen usynlige vægge (branch `bje
 - **Mål og checkpoints:** toppen, flag undervejs og hvad der sker, når man falder
 
 ## Filer jeg arbejder i
-- `src/level.cpp`, `src/level.h`, `src/mountain.cpp`, `src/mountain.h`, `levels/bjerg1.txt`, `tests/`
+- `src/level.cpp`, `src/level.h`, `src/mountain.cpp`, `src/mountain.h`, `levels/level1.txt`, `tests/`
 - `src/main.cpp`: kun små ændringer for at koble bjerget og kameraet på. Aftales med Bastian først.
 
 ## Beslutninger
 - **Grafik:** simple farvede former nu, pixel art senere. Bjerget bygges i et gitter af tiles, så former kan skiftes ud med pixel art uden at bygge om.
-- **Bane i tekstfil:** `levels/bjerg1.txt`, `#` = klippe, `.` = luft, `S` start, `C` checkpoint, `G` mål. Rettes uden at bygge spillet om (`L` genindlæser).
+- **Bane i tekstfil:** `levels/level1.txt`, `#` = klippe, `.` = luft, `S` start, `C` checkpoint, `G` mål. Rettes uden at bygge spillet om (`L` genindlæser).
 - **Ingen usynlige vægge:** uden for banen og i kløfterne er der afgrund. Falder man ud over en kant, er det et stort fald, og man starter fra sidste checkpoint.
+- **Banemenu:** spillet starter i en menu, der viser alle `.txt`-filer i `levels/`. `levelN.txt` vises som **Level N** (sorteret efter nummer), alle andre filer som **Testbane: navn** nederst. `M` i spillet går tilbage til menuen.
 - **Retning:** bjerget går mod højre og opad. Kameraet følger med begge veje.
 - **Fald:** små fald koster bare højde. Store fald (over 8 felter) sender begge tilbage til sidste checkpoint.
 - **Design:** `docs/superpowers/specs/2026-12-19-bjerg-og-kamera-design.md`
 - **Klatring:** lidt af det hele. Man kravler op ad klippevægge, men der er også platforme at hoppe på (aftalt med Bastian). Kravlemekanikken hører til spillerne, altså Bastians del.
 
 ## Næste skridt
-- [ ] Spille `levels/bjerg1.txt` igennem og rette svære/umulige hop
+- [ ] Spille `levels/level1.txt` igennem og rette svære/umulige hop
 - [ ] Aftale med Bastian, at bjerget kobles på `main.cpp`, som det er gjort på `bjerg` (se "Til Bastian")
 - [ ] Merge `bjerg` ind i `dev`, når Bastian er med på det
 - [ ] Lave ruter, hvor man skal kravle, når Bastians kravling er klar
@@ -37,10 +38,11 @@ Bjerget går nu mod højre og opad, og der er ingen usynlige vægge (branch `bje
 
 ## Log
 ### 2026-12-19
+- Banemenu (`src/menu.*`): vælg bane med ↑/↓ eller W/S og Enter, `M` tilbage til menuen. Nye filer i `levels/` dukker selv op. Omdøbte `bjerg1.txt` → `level1.txt`. 50 tests.
 - Spillet finder nu banen, også når det åbnes ved at dobbeltklikke i Finder (leder ved siden af programfilen). 43 tests.
-- Ny `levels/bjerg1.txt`: 144×40 felter, starter nede til venstre, mål oppe til højre, med kløfter ned i afgrunden, 2 checkpoints og Bastians Kaboomer. Hovedruten kræver kun hop.
+- Ny `levels/level1.txt`: 144×40 felter, starter nede til venstre, mål oppe til højre, med kløfter ned i afgrunden, 2 checkpoints og Bastians Kaboomer. Hovedruten kræver kun hop.
 - Fjernede de usynlige vægge: uden for banen er der luft (`IsSolidTile`). Det gælder også kæden og Kaboomeren. 42 tests.
-- Byggede bjerget på branch `bjerg`: bane fra `levels/bjerg1.txt`, kollision, kamera der følger med op, checkpoints (flag), store fald sender tilbage, mål på toppen med tid. `L` genindlæser banen.
+- Byggede bjerget på branch `bjerg`: bane fra `levels/level1.txt`, kollision, kamera der følger med op, checkpoints (flag), store fald sender tilbage, mål på toppen med tid. `L` genindlæser banen.
 - Rettet efter review: at hænge i kæden under en lavere partner tæller ikke længere som stort fald; mellemrum i enden af banelinjer gør ikke banen bredere (30 tests).
 - Koblede bjerget på `src/main.cpp` (kollision, kæden over klippen, reset, kamera, tegning). Tilføjede `make test` (28 tests).
 - Besluttede: simple former først, bjerget i et tile-gitter (klar til pixel art senere).

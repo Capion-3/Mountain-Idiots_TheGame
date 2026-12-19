@@ -2,6 +2,7 @@
 
 #include "config.h"
 #include "game.h"
+#include "menu.h"
 #include "raylib.h"
 
 int main() {
@@ -9,13 +10,29 @@ int main() {
     InitWindow(cfg::SCREEN_W, cfg::SCREEN_H, "MountainIdiots");
     SetTargetFPS(144);
 
+    // Starts in the level menu; M in the game goes back to it.
+    Menu menu;
+    InitMenu(menu, "levels");
     Game game;
-    InitGame(game, "levels/bjerg1.txt");
+    bool playing = false;
 
     while (!WindowShouldClose()) {
-        UpdateGame(game, GetFrameTime());
+        if (!playing) {
+            int pick = UpdateMenu(menu);
+            if (pick >= 0) {
+                InitGame(game, menu.levels[pick].path.c_str());
+                playing = true;
+            }
+        } else if (IsKeyPressed(KEY_M)) {
+            InitMenu(menu, "levels");  // rescan, so new level files show up
+            playing = false;
+        } else {
+            UpdateGame(game, GetFrameTime());
+        }
+
         BeginDrawing();
-        DrawGame(game);
+        if (playing) DrawGame(game);
+        else DrawMenu(menu, cfg::SCREEN_W, cfg::SCREEN_H);
         EndDrawing();
     }
 

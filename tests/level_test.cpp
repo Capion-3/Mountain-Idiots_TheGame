@@ -75,7 +75,7 @@ TEST(crlf_line_endings) {
 
 TEST(real_level_parses) {
     Level l;
-    CHECK(LoadLevel(l, "levels/bjerg1.txt"));
+    CHECK(LoadLevel(l, "levels/level1.txt"));
     CHECK(l.width >= 4 * 32);                   // several screens wide: the climb goes right
     CHECK(l.checkpoints.size() == 2);
     CHECK(l.hasGoal);
@@ -97,7 +97,7 @@ TEST(finds_level_when_started_from_another_folder) {
     CHECK(getcwd(cwd, sizeof(cwd)) != nullptr);
     CHECK(chdir("/tmp") == 0);
     Level l;
-    bool ok = LoadLevel(l, "levels/bjerg1.txt");
+    bool ok = LoadLevel(l, "levels/level1.txt");
     CHECK(chdir(cwd) == 0);
     CHECK(ok);
     CHECK(l.width >= 4 * 32);

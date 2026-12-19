@@ -40,7 +40,7 @@ swing below you. Jumping while gripping a wall kicks you off it.
 
 ## The mountain
 
-The level is a text file: `levels/bjerg1.txt`. `#` rock, `.` air, `S` start,
+The level is a text file: `levels/level1.txt`. `#` rock, `.` air, `S` start,
 `C` checkpoint, `G` goal, `K` Kaboomer. Edit it and press `L` in the game.
 
 ## Code layout
