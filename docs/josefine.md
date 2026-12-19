@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Pixel art er sat ind i spillet (branch `grafik`): bjerg-tiles, flag, de to idioter, kålplante, Kaboomer-krop og baggrund. Næste: karaktervalg (kun udseende, ingen evner endnu).
+Pixel art og karaktervalg er bygget (branch `grafik`). Næste: spille det igennem sammen og rette det, der føles forkert.
 
 ## Mit ansvar
 - **Bjerget/banen:** baner i tekstfiler, kollision med klippen (`src/level.*`)
@@ -30,6 +30,7 @@ Pixel art er sat ind i spillet (branch `grafik`): bjerg-tiles, flag, de to idiot
 - **Musepil:** pixel art, vises kun i menuerne, skjult under spillet.
 - **Klatring:** man kravler op ad klippevægge, men der er også platforme at hoppe på. Kravlingen er Bastians del.
 - **Grafik i spillet:** PNG'er i `assets/`, lavet af `python3 art/pixelart.py art/preview assets`. `src/sprites.*` indlæser dem og vælger tile ud fra naboerne (sne på toppen, kanter, klippe med sten/revner, aldrig to sten ved siden af hinanden). Mangler `assets/`, tegnes de gamle former. Jump padden har stadig Bastians tegning (den er animeret).
+- **Karaktervalg:** efter man har valgt bane: "Choose your idiot". Spiller 1 vælger med A/D og W = klar, spiller 2 med ←/→ og ↑ = klar, eller klik på pilene og Ready. Banen starter, når begge er klar (eller Enter). Man kan ikke vælge samme karakter. Valget huskes til Next level / Play again. Kun udseende: Red, Blue, Anchor, Hopper, Swinger, Yanker. Evner er gemt til senere.
 - **Grafikstørrelse:** felter og spillere er 40×40 på skærmen. Pixel art tegnes i 20×20 (figurer 20×24, så hovedet stikker op) og vises 2×.
 
 ## Idéer (ikke besluttet)
@@ -47,7 +48,6 @@ Pixel art er sat ind i spillet (branch `grafik`): bjerg-tiles, flag, de to idiot
 - [ ] Sige ja/nej til art style-prøven og rette det, der ikke rammer
 - [ ] Spille `levels/level1.txt` igennem og rette hop og kløfter
 - [ ] Gemme settings, når spillet lukkes
-- [ ] Karaktervalgs-skærm (kun udseende; evner gemmes til senere)
 - [ ] Pixel art til jump pad, prutsky og flere frames til de fire karakterer
 - [ ] Ruter, hvor man skal kravle, når Bastians kravling er klar
 
@@ -59,7 +59,8 @@ Pixel art er sat ind i spillet (branch `grafik`): bjerg-tiles, flag, de to idiot
 
 ## Log
 ### 2026-12-20
-- Grafik i spillet (`src/sprites.*`, `assets/`): bjerg-tiles, flag (grønt når nået, guld ved målet), idioter med stå/gå/hop og retning, kålplante, Kaboomerens krop (Bastians ben, øje og bryn tegnes stadig ovenpå), himmel med to lag bjerge, der glider langsommere end banen. Tiden flyttet ned under styringsteksten. 101 tests.
+- Karaktervalg ("Choose your idiot") mellem banevalg og bane, med tastatur og mus. Spillernes `skin` sættes ud fra valget. 107 tests.
+- Grafik i spillet (`src/sprites.*`, `assets/`): bjerg-tiles, flag (grønt når nået, guld ved målet), idioter med stå/gå/hop og retning, kålplante, Kaboomerens krop (Bastians ben, øje og bryn tegnes stadig ovenpå), himmel med to lag bjerge, der glider langsommere end banen. Tiden flyttet ned under styringsteksten. 100 tests.
 - Merget `menu` ind i `main` (konflikter løst: banefil, `game.cpp`, README). Bastians `P` og `J` sat ind i `level1.txt`.
 
 ### 2026-12-19

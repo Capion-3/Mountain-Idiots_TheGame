@@ -1,6 +1,6 @@
 // Screens and navigation (Josefine):
 //   main menu -> levels / settings / controls
-//   levels -> playing <-> paused (-> controls), playing -> won
+//   levels -> characters -> playing <-> paused (-> controls), playing -> won
 // main.cpp just opens the window and runs the app.
 #pragma once
 
@@ -8,8 +8,9 @@
 
 #include "game.h"
 #include "menu.h"
+#include "sprites.h"
 
-enum class Screen { MainMenu, LevelSelect, Settings, Controls, Playing, Paused, Won };
+enum class Screen { MainMenu, LevelSelect, CharacterSelect, Settings, Controls, Playing, Paused, Won };
 
 struct Settings {
     bool showTimer = true;     // timer in the corner while playing
@@ -24,6 +25,9 @@ struct AppInput {
     Vector2 mouse = { 0, 0 };
     bool mouseMoved = false, clicked = false;
     float wheel = 0.0f;
+    // Character select: each player browses with their own keys.
+    bool p1Left = false, p1Right = false, p1Ready = false;  // A, D, W
+    bool p2Left = false, p2Right = false, p2Ready = false;  // Left, Right, Up
 };
 
 struct App {
@@ -33,6 +37,9 @@ struct App {
     std::string levelPath;  // level being played
     Menu mainMenu, levelSelect, settingsMenu, controls, pause, won;
     Settings settings;
+    int skins[2] = { SKIN_RED, SKIN_BLUE };  // chosen looks, kept between levels
+    bool ready[2] = { false, false };
+    std::string pendingLevel;                // chosen level, waiting for characters
     Game game;
     bool quit = false;      // main.cpp closes the window when this is set
 };
@@ -50,5 +57,9 @@ Menu* CurrentMenu(App& app);
 
 // The pixel cursor is only shown on menu screens.
 bool CursorVisible(const App& app);
+
+// Character select layout (for the mouse): player 0/1, dir -1 left arrow / +1 right arrow.
+Rectangle CharSelectArrowRect(int player, int dir);
+Rectangle CharSelectReadyRect(int player);
 
 void DrawApp(const App& app);

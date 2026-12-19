@@ -38,9 +38,14 @@ static bool Choose(App& app, const char* label) {
     return false;
 }
 
-// Main menu -> Levels -> the level with this label.
+static AppInput Enter() { AppInput in{}; in.confirm = true; return in; }
+
+// Main menu -> Levels -> the level with this label -> characters (Enter = go).
 static bool Play(App& app, const char* level) {
-    return Choose(app, "Levels") && Choose(app, level);
+    if (!(Choose(app, "Levels") && Choose(app, level))) return false;
+    if (app.screen != Screen::CharacterSelect) return false;
+    StepApp(app, Enter(), 0.0f);
+    return app.screen == Screen::Playing;
 }
 
 static bool HasItem(App& app, const char* label) {
@@ -241,4 +246,100 @@ TEST(app_last_level_has_no_next) {
     CHECK(Choose(app, "Play again"));
     CHECK(app.screen == Screen::Playing);
     CHECK(!app.game.mountain.won);
+}
+
+TEST(app_level_goes_to_character_select) {
+    App app;
+    InitApp(app, MakeLevels({ "level1.txt" }).c_str());
+    Choose(app, "Levels");
+    Choose(app, "Level 1");
+    CHECK(app.screen == Screen::CharacterSelect);
+    CHECK(CursorVisible(app));
+    CHECK(app.skins[0] == SKIN_RED);
+    CHECK(app.skins[1] == SKIN_BLUE);
+}
+
+TEST(app_character_select_cycles_and_skips_partner) {
+    App app;
+    InitApp(app, MakeLevels({ "level1.txt" }).c_str());
+    Choose(app, "Levels");
+    Choose(app, "Level 1");
+    AppInput right{}; right.p1Right = true;
+    StepApp(app, right, 0.0f);
+    CHECK(app.skins[0] == SKIN_ANCHOR);  // skips Blue, which player 2 has
+    AppInput left{}; left.p1Left = true;
+    StepApp(app, left, 0.0f);
+    StepApp(app, left, 0.0f);
+    CHECK(app.skins[0] == SKIN_YANKER);  // Red -> wraps around to the last one
+}
+
+TEST(app_both_ready_starts_with_chosen_looks) {
+    App app;
+    InitApp(app, MakeLevels({ "level1.txt" }).c_str());
+    Choose(app, "Levels");
+    Choose(app, "Level 1");
+    AppInput r1{}; r1.p1Right = true;
+    StepApp(app, r1, 0.0f);                     // P1: Anchor
+    AppInput ready1{}; ready1.p1Ready = true;
+    StepApp(app, ready1, 0.0f);
+    CHECK(app.screen == Screen::CharacterSelect);  // still waiting for player 2
+    AppInput r2{}; r2.p2Right = true; r2.p2Right = true;
+    StepApp(app, r2, 0.0f);                     // P2: Blue -> Hopper (Anchor taken)
+    AppInput ready2{}; ready2.p2Ready = true;
+    StepApp(app, ready2, 0.0f);
+    CHECK(app.screen == Screen::Playing);
+    CHECK(app.game.p1.skin == SKIN_ANCHOR);
+    CHECK(app.game.p2.skin == SKIN_HOPPER);
+}
+
+TEST(app_ready_player_cannot_change) {
+    App app;
+    InitApp(app, MakeLevels({ "level1.txt" }).c_str());
+    Choose(app, "Levels");
+    Choose(app, "Level 1");
+    AppInput ready1{}; ready1.p1Ready = true;
+    StepApp(app, ready1, 0.0f);
+    AppInput right{}; right.p1Right = true;
+    StepApp(app, right, 0.0f);
+    CHECK(app.skins[0] == SKIN_RED);
+    StepApp(app, ready1, 0.0f);  // pressing again un-readies
+    StepApp(app, right, 0.0f);
+    CHECK(app.skins[0] == SKIN_ANCHOR);
+}
+
+TEST(app_character_select_esc_back_to_levels) {
+    App app;
+    InitApp(app, MakeLevels({ "level1.txt" }).c_str());
+    Choose(app, "Levels");
+    Choose(app, "Level 1");
+    StepApp(app, Back(), 0.0f);
+    CHECK(app.screen == Screen::LevelSelect);
+}
+
+TEST(app_click_arrow_changes_character) {
+    App app;
+    InitApp(app, MakeLevels({ "level1.txt" }).c_str());
+    Choose(app, "Levels");
+    Choose(app, "Level 1");
+    Rectangle r = CharSelectArrowRect(1, +1);  // player 2's right arrow
+    AppInput click{};
+    click.mouse = { r.x + r.width / 2, r.y + r.height / 2 };
+    click.clicked = true;
+    StepApp(app, click, 0.0f);
+    CHECK(app.skins[1] == SKIN_ANCHOR);
+}
+
+TEST(app_play_again_keeps_characters) {
+    App app;
+    InitApp(app, MakeLevels({ "level1.txt", "level2.txt" }).c_str());
+    Choose(app, "Levels");
+    Choose(app, "Level 1");
+    AppInput r1{}; r1.p1Right = true;
+    StepApp(app, r1, 0.0f);
+    StepApp(app, Enter(), 0.0f);
+    app.game.mountain.won = true;
+    StepApp(app, None(), 0.0f);
+    CHECK(Choose(app, "Next level"));
+    CHECK(app.screen == Screen::Playing);  // no character select in between
+    CHECK(app.game.p1.skin == SKIN_ANCHOR);
 }

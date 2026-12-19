@@ -57,7 +57,35 @@ static void StartLevel(App& app, const std::string& path) {
     app.levelPath = path;
     InitGame(app.game, path.c_str());
     ApplySettings(app);
+    app.game.p1.skin = app.skins[0];
+    app.game.p2.skin = app.skins[1];
     app.screen = Screen::Playing;
+}
+
+static void ShowCharacterSelect(App& app, const std::string& level) {
+    app.pendingLevel = level;
+    app.ready[0] = app.ready[1] = false;
+    app.screen = Screen::CharacterSelect;
+}
+
+// Next/previous look for a player, skipping the one the other player has.
+static void CycleSkin(App& app, int player, int dir) {
+    int other = app.skins[1 - player];
+    int s = app.skins[player];
+    do { s = (s + dir + SKIN_COUNT) % SKIN_COUNT; } while (s == other);
+    app.skins[player] = s;
+}
+
+// Character select layout: two panels, player 1 left, player 2 right.
+static float PanelCenterX(int player) { return cfg::SCREEN_W * 0.5f + (player == 0 ? -300.0f : 300.0f); }
+
+Rectangle CharSelectArrowRect(int player, int dir) {
+    float cx = PanelCenterX(player) + dir * 150.0f;
+    return { cx - 28.0f, 250.0f, 56.0f, 70.0f };
+}
+
+Rectangle CharSelectReadyRect(int player) {
+    return { PanelCenterX(player) - 110.0f, 480.0f, 220.0f, 52.0f };
 }
 
 static void ShowLevelSelect(App& app) {
@@ -103,6 +131,7 @@ Menu* CurrentMenu(App& app) {
     switch (app.screen) {
         case Screen::MainMenu:    return &app.mainMenu;
         case Screen::LevelSelect: return &app.levelSelect;
+        case Screen::CharacterSelect: return nullptr;
         case Screen::Settings:    return &app.settingsMenu;
         case Screen::Controls:    return &app.controls;
         case Screen::Paused:      return &app.pause;
@@ -135,7 +164,26 @@ void StepApp(App& app, const AppInput& in, float frameTime) {
             if (in.back) { ShowMainMenu(app); break; }
             std::string v = PickFromMenu(app.levelSelect, in);
             if (v == BACK) ShowMainMenu(app);
-            else if (!v.empty()) StartLevel(app, v);
+            else if (!v.empty()) ShowCharacterSelect(app, v);
+            break;
+        }
+        case Screen::CharacterSelect: {
+            if (in.back) { ShowLevelSelect(app); break; }
+            if (in.confirm) { StartLevel(app, app.pendingLevel); break; }
+            const bool left[2]  = { in.p1Left, in.p2Left };
+            const bool right[2] = { in.p1Right, in.p2Right };
+            bool readyKey[2]    = { in.p1Ready, in.p2Ready };
+            for (int p = 0; p < 2; p++) {
+                if (in.clicked) {
+                    if (CheckCollisionPointRec(in.mouse, CharSelectArrowRect(p, -1))) { if (!app.ready[p]) CycleSkin(app, p, -1); }
+                    else if (CheckCollisionPointRec(in.mouse, CharSelectArrowRect(p, +1))) { if (!app.ready[p]) CycleSkin(app, p, +1); }
+                    else if (CheckCollisionPointRec(in.mouse, CharSelectReadyRect(p))) readyKey[p] = true;
+                }
+                if (!app.ready[p] && left[p]) CycleSkin(app, p, -1);
+                if (!app.ready[p] && right[p]) CycleSkin(app, p, +1);
+                if (readyKey[p]) app.ready[p] = !app.ready[p];
+            }
+            if (app.ready[0] && app.ready[1]) StartLevel(app, app.pendingLevel);
             break;
         }
         case Screen::Settings: {
@@ -195,6 +243,12 @@ AppInput ReadAppInput() {
     in.mouseMoved = d.x != 0.0f || d.y != 0.0f;
     in.clicked = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
     in.wheel   = GetMouseWheelMove();
+    in.p1Left  = IsKeyPressed(KEY_A);
+    in.p1Right = IsKeyPressed(KEY_D);
+    in.p1Ready = IsKeyPressed(KEY_W);
+    in.p2Left  = IsKeyPressed(KEY_LEFT);
+    in.p2Right = IsKeyPressed(KEY_RIGHT);
+    in.p2Ready = IsKeyPressed(KEY_UP);
     return in;
 }
 
@@ -204,6 +258,55 @@ static void DrawCentered(const char* text, int y, int size, Color color) {
 
 static void DrawHelp(const char* text) {
     DrawCentered(text, cfg::SCREEN_H - 50, 20, (Color){ 60, 60, 70, 255 });
+}
+
+static void DrawCharacterSelect(const App& app) {
+    const Color ink = { 50, 50, 60, 255 };
+    const Color pc[2] = { { 220, 70, 60, 255 }, { 60, 120, 220, 255 } };
+    const char* who[2] = { "Player 1", "Player 2" };
+    const char* keys[2] = { "A / D: choose   W: ready", "Left / Right: choose   Up: ready" };
+    ClearBackground({ 180, 215, 240, 255 });
+    DrawCentered("CHOOSE YOUR IDIOT", 60, 56, ink);
+    Vector2 mouse = GetMousePosition();
+    for (int p = 0; p < 2; p++) {
+        float cx = PanelCenterX(p);
+        Rectangle panel = { cx - 200.0f, 140.0f, 400.0f, 440.0f };
+        DrawRectangleRounded(panel, 0.08f, 8, Fade(WHITE, app.ready[p] ? 0.75f : 0.45f));
+        if (app.ready[p]) DrawRectangleRoundedLinesEx(panel, 0.08f, 8, 4.0f, pc[p]);
+        int tw = MeasureText(who[p], 30);
+        DrawText(who[p], (int)(cx - tw / 2), 155, 30, pc[p]);
+
+        // The character, big: 20x24 art at 7x.
+        const SpriteSet& art = Sprites();
+        Rectangle dst = { cx - 70.0f, 200.0f, 140.0f, 168.0f };
+        if (art.loaded) {
+            Texture2D t = art.skins[app.skins[p]].idle;
+            DrawTexturePro(t, { 0, 0, (float)t.width, (float)t.height }, dst, { 0, 0 }, 0.0f, WHITE);
+        } else {
+            DrawRectangleRec(dst, pc[p]);
+        }
+        const char* name = SkinName(app.skins[p]);
+        DrawText(name, (int)(cx - MeasureText(name, 36) / 2), 390, 36, ink);
+
+        if (!app.ready[p]) {
+            for (int dir = -1; dir <= 1; dir += 2) {
+                Rectangle a = CharSelectArrowRect(p, dir);
+                bool hover = CheckCollisionPointRec(mouse, a);
+                DrawRectangleRounded(a, 0.3f, 6, Fade(WHITE, hover ? 0.9f : 0.5f));
+                const char* arrow = dir < 0 ? "<" : ">";
+                DrawText(arrow, (int)(a.x + a.width / 2 - MeasureText(arrow, 44) / 2), (int)a.y + 14, 44, ink);
+            }
+        }
+        Rectangle r = CharSelectReadyRect(p);
+        bool hover = CheckCollisionPointRec(mouse, r);
+        DrawRectangleRounded(r, 0.3f, 6, app.ready[p] ? pc[p] : Fade(WHITE, hover ? 0.9f : 0.6f));
+        const char* label = app.ready[p] ? "READY!" : "Ready?";
+        DrawText(label, (int)(r.x + r.width / 2 - MeasureText(label, 30) / 2), (int)r.y + 11, 30,
+                 app.ready[p] ? WHITE : ink);
+        int kw = MeasureText(keys[p], 18);
+        DrawText(keys[p], (int)(cx - kw / 2), 545, 18, DARKGRAY);
+    }
+    DrawHelp("Both ready (or Enter): start     Esc: back to levels");
 }
 
 // Key reference: one row per action, both players side by side.
@@ -260,6 +363,9 @@ void DrawApp(const App& app) {
             if (app.levelSelect.items.size() <= 1) DrawCentered("No levels found in levels/", 200, 22, MAROON);
             DrawMenuItems(app.levelSelect, W);
             DrawHelp("Click or Enter: play     Esc: back");
+            break;
+        case Screen::CharacterSelect:
+            DrawCharacterSelect(app);
             break;
         case Screen::Settings:
             ClearBackground(sky);
