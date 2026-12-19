@@ -3,13 +3,14 @@
 #include <cmath>
 
 #include "config.h"
+#include "coop.h"
 #include "raymath.h"
 
 static void SetupPlayers(Game& g) {
     g.p1.color = { 220, 70, 60, 255 };
-    g.p1.controls = { KEY_A, KEY_D, KEY_W, KEY_LEFT_SHIFT, 0 };
+    g.p1.controls = { KEY_A, KEY_D, KEY_W, KEY_LEFT_SHIFT, KEY_S, 0 };
     g.p2.color = { 60, 120, 220, 255 };
-    g.p2.controls = { KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_RIGHT_SHIFT, 1 };
+    g.p2.controls = { KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_RIGHT_SHIFT, KEY_DOWN, 1 };
 }
 
 void InitGame(Game& g, const char* levelPath) {
@@ -42,6 +43,8 @@ void StepGame(Game& g) {
     // Enemies first, so an explosion's launch is applied this step.
     for (Kaboomer& k : g.kaboomers) UpdateKaboomer(k, g.p1, g.p2, level, dt);
 
+    UpdateCoop(g.p1, g.p2, dt);  // push / grab decisions
+
     bool taut = Vector2Distance(g.p1.body.pos, g.p2.body.pos) >= cfg::CHAIN_LENGTH * 0.97f;
     PlayerPreStep(g.p1, level, taut, dt);
     PlayerPreStep(g.p2, level, taut, dt);
@@ -49,18 +52,25 @@ void StepGame(Game& g) {
     g.p2.contacts = {};
 
     for (int s = 0; s < cfg::SUBSTEPS; s++) {
+        PlayerTouch touch;
         IntegrateBody(g.p1.body, h);
         IntegrateBody(g.p2.body, h);
         IntegrateChain(g.chain, h);
 
         SolveChain(g.chain, g.p1.body, g.p2.body, h);
+        SolveGrab(g.p1, g.p2);
 
+        // Rock, then each other, then rock again so nobody gets pushed into a wall.
+        CollidePlayer(g.p1, level);
+        CollidePlayer(g.p2, level);
+        touch = CollidePlayers(g.p1, g.p2);
         CollidePlayer(g.p1, level);
         CollidePlayer(g.p2, level);
         CollideChain(g.chain, level);
 
         UpdateBodyVelocity(g.p1.body, h);
         UpdateBodyVelocity(g.p2.body, h);
+        LimitPlayerSeparation(g.p1, g.p2, touch);
         UpdateChainVelocities(g.chain, g.p1.body, g.p2.body, h);
     }
 }
@@ -93,12 +103,13 @@ void DrawGame(const Game& g) {
     DrawMountainWorld(g.mountain);
     for (const Kaboomer& k : g.kaboomers) DrawKaboomer(k);
     DrawChain(g.chain, g.p1.body, g.p2.body);
+    DrawCoop(g.p1, g.p2);
     DrawPlayer(g.p1);
     DrawPlayer(g.p2);
     EndMode2D();
 
     DrawMountainHud(g.mountain, cfg::SCREEN_W, cfg::SCREEN_H);
-    DrawText("P1: A/D W, LShift grip    P2: arrows Up, RShift grip    R checkpoint   L reload level   F1 debug",
+    DrawText("P1: A/D W, LShift grip, S push/grab   P2: arrows Up, RShift grip, Down push/grab   R checkpoint  L reload  F1 debug",
              20, 20, 18, DARKGRAY);
     if (g.debug) {
         DrawText(TextFormat("chain stretch: %3.0f%%", (ChainStretch(g.chain, g.p1.body, g.p2.body) - 1.0f) * 100.0f),

@@ -4,16 +4,17 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-`bjerg` er merget ind i `dev`: spillerne, kæden og Kaboomeren kører nu på Josefines bjerg med kamera, checkpoints og mål. Næste: kravling op ad klippevægge.
+Skub/grib mellem spillerne og spiller-spiller-kollision er færdigt. Næste: Kaboomer der bliver sur (aggro) og styrter mod en, og prutsky når man hopper.
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
 - **Kæden:** fysikken der binder spillerne sammen, og hvordan den ser ud
 - **Kravling:** op ad klippevægge (aftalt med Josefine)
 - **Kaboomer:** fjenden der går hen til en og eksploderer
+- **Samarbejde mellem spillerne:** kollision, stå på hinandens hoveder, skub og grib
 
 ## Filer jeg arbejder i
-- `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/physics.*`, `src/config.h`
+- `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/coop.*`, `src/physics.*`, `src/config.h`
 - `src/game.*` (binder det hele sammen: kalder Josefines `Mountain` til bane, kamera, checkpoints og mål), `src/main.cpp`
 - `tests/physics_test.cpp`
 - `Makefile`, `vendor/raylib` (opsætning)
@@ -33,6 +34,9 @@
 
 ## Log
 ### 2026-12-19
+- **Skub/grib** (S for spiller 1, ↓ for spiller 2): hold knappen for at holde makkeren i hånden (sker straks, når de er inden for rækkevidde, så man kan gribe en, der falder forbi). Slip hurtigt = skub op og væk. Slip efter at have holdt = kast. Skubber man en, der står på ens hoved, er det et boost lige op.
+- **Spillerne er faste for hinanden:** man kan ikke gå igennem hinanden, og man kan stå og hoppe på makkerens hoved. Overlap skubbes langsomt fra hinanden i stedet for at skyde dem væk.
+- 47 tests grønne.
 - Mergede `bjerg` ind i `dev`: dit bjerg erstatter mit testrum. Spillere, kæde og Kaboomer bruger din tile-kollision (`CollideBox`, `IsSolidTile`). 40 tests grønne.
 - Tilføjede tile `K` (Kaboomer) til banefilen.
 - **Kaboomer:** firkant på to ben, går hen mod nærmeste spiller (går ikke ud over kanter), blinker i 1 sekund og eksploderer. Eksplosionen kaster spillere op og væk og river dem løs af et greb. `LaunchPlayer` skrev jeg selv (med hjælp).

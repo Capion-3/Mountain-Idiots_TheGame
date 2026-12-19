@@ -39,6 +39,13 @@ constexpr float CHAIN_LINK_DRAG   = 2.0f;     // air drag on the links themselve
 constexpr float CHAIN_FRICTION    = 0.03f;     // links sliding over terrain (Coulomb mu)
 constexpr float CHAIN_LINK_RADIUS = 4.0f;
 
+// Push / grab between the players (coop.cpp)
+constexpr float INTERACT_REACH = 60.0f;   // centers this close can push/grab (touching = 40)
+constexpr float GRAB_HOLD_TIME = 0.18f;   // let go sooner than this = push, later = throw
+constexpr float PUSH_SPEED     = 900.0f;
+constexpr float PUSH_LIFT      = 0.8f;    // how much a push aims upward
+constexpr float MAX_SEPARATION_SPEED = 150.0f;  // overlapping players drift apart, not explode
+
 // Kaboomer (exploding enemy)
 constexpr float KABOOMER_SIZE         = 36.0f;
 constexpr float KABOOMER_SPEED        = 90.0f;

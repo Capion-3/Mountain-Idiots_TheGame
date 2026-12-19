@@ -224,3 +224,111 @@ TEST(level_file_spawns_kaboomer) {
     CHECK(LoadLevel(level, "levels/bjerg1.txt"));
     CHECK(level.kaboomerSpawns.size() >= 1);
 }
+
+// ---------------------------------------------------------------------------
+// Player vs player: collision, push (tap) and grab (hold)
+// ---------------------------------------------------------------------------
+static void Tap(Player& p)   { SetPlayerInput(p, { 0.0f, false, false, true, true }); }
+static void Hold(Player& p)  { SetPlayerInput(p, { 0.0f, false, false, true, true }); }  // press and keep holding
+static void Release(Player& p) { SetPlayerInput(p, { 0.0f, false, false, false, false }); }
+
+TEST(players_cant_walk_through_each_other) {
+    Game g = FlatGame();
+    Place(g, { 300, 460 }, { 400, 460 });
+    g.p1.input.move = 1.0f;  // walk straight into P2
+    float minGap = 1e9f;
+    for (int i = 0; i < (int)(2.0f / cfg::FIXED_DT); i++) {
+        StepGame(g);
+        minGap = fminf(minGap, fabsf(g.p2.body.pos.x - g.p1.body.pos.x));
+    }
+    CHECK(Finite(g));
+    CHECK(minGap > cfg::PLAYER_SIZE - 1.0f);  // never overlap
+    CHECK(g.p2.body.pos.x > 410.0f);          // P1 shoves P2 along
+}
+
+TEST(stand_and_jump_on_partners_head) {
+    Game g = FlatGame();
+    Place(g, { 300, 380 }, { 300, 460 });  // P1 drops onto P2's head
+    Run(g, 1.0f);
+    CHECK(Finite(g));
+    CHECK(fabsf(g.p1.body.pos.y - (460.0f - cfg::PLAYER_SIZE)) < 1.5f);  // resting on top
+    CHECK(g.p1.contacts.ground);
+    CHECK(fabsf(g.p2.body.pos.y - 460.0f) < 1.0f);  // P2 isn't squashed into the floor
+
+    SetPlayerInput(g.p1, { 0.0f, true, false });  // jump off the head
+    StepGame(g);
+    CHECK(g.p1.body.vel.y < -300.0f);
+}
+
+TEST(tap_pushes_partner) {
+    Game g = FlatGame();
+    Place(g, { 300, 460 }, { 345, 460 });
+    Tap(g.p1);
+    StepGame(g);
+    Release(g.p1);
+    StepGame(g);
+    CHECK(!g.p1.grabbing);
+    CHECK(g.p2.body.vel.x > 200.0f);  // shoved away
+    float highest = g.p2.body.pos.y;
+    for (int i = 0; i < 60; i++) { StepGame(g); highest = fminf(highest, g.p2.body.pos.y); }
+    CHECK(460.0f - highest > 20.0f);  // and up off the ground
+}
+
+TEST(push_boosts_partner_standing_on_head) {
+    Game g = FlatGame();
+    Place(g, { 300, 380 }, { 300, 460 });
+    Run(g, 1.0f);  // P1 now stands on P2's head
+    Tap(g.p2);
+    StepGame(g);
+    Release(g.p2);
+    float highest = g.p1.body.pos.y;
+    for (int i = 0; i < 90; i++) { StepGame(g); highest = fminf(highest, g.p1.body.pos.y); }
+    CHECK(Finite(g));
+    CHECK(420.0f - highest > 100.0f);  // launched well above a normal jump from the head
+}
+
+TEST(push_out_of_reach_does_nothing) {
+    Game g = FlatGame();
+    Place(g, { 300, 460 }, { 450, 460 });
+    Tap(g.p1);
+    StepGame(g);
+    Release(g.p1);
+    StepGame(g);
+    CHECK(fabsf(g.p2.body.vel.x) < 1.0f);
+}
+
+TEST(hold_grabs_and_drags_partner) {
+    Game g = FlatGame();
+    Place(g, { 300, 460 }, { 345, 460 });
+    Hold(g.p1);
+    Run(g, 0.5f);
+    CHECK(g.p1.grabbing);
+
+    SetPlayerInput(g.p1, { -1.0f, false, false, false, true });  // walk away while holding
+    float maxDist = 0.0f;
+    for (int i = 0; i < (int)(1.5f / cfg::FIXED_DT); i++) {
+        StepGame(g);
+        maxDist = fmaxf(maxDist, Vector2Distance(g.p1.body.pos, g.p2.body.pos));
+    }
+    CHECK(Finite(g));
+    CHECK(g.p2.body.pos.x < 200.0f);                      // P2 came along
+    CHECK(maxDist < cfg::INTERACT_REACH + 3.0f);          // at hand distance, not chain length
+
+    Release(g.p1);
+    StepGame(g);
+    CHECK(!g.p1.grabbing);
+}
+
+TEST(grab_partner_while_gripping_a_wall) {
+    std::string t;
+    for (int r = 0; r < 19; r++) t += std::string(r == 5 ? "..S........." : "............") + "########\n";
+    t += Row(20, '#');
+    Game g = GameFor(t);  // wall face at x = 480
+    Place(g, { 459, 300 }, { 420, 300 });
+    g.p1.input.gripHeld = true;
+    SetPlayerInput(g.p1, { 0.0f, false, true, true, true });  // grip + hold grab
+    Run(g, 2.0f);
+    CHECK(Finite(g));
+    CHECK(g.p1.gripping && g.p1.grabbing);
+    CHECK(Vector2Distance(g.p1.body.pos, g.p2.body.pos) < cfg::INTERACT_REACH + 3.0f);  // P2 hangs from P1's hand
+}

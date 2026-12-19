@@ -26,12 +26,17 @@ The first build also compiles raylib, which takes a minute. Later builds are fas
 
 ## Controls
 
-| Player | Move | Jump | Grip (hold) |
-|--------|------|------|-------------|
-| P1 (red)  | A / D | W | Left Shift |
-| P2 (blue) | ← / → | ↑ | Right Shift |
+| Player | Move | Jump | Grip (hold) | Push / grab |
+|--------|------|------|-------------|-------------|
+| P1 (red)  | A / D | W | Left Shift | S |
+| P2 (blue) | ← / → | ↑ | Right Shift | ↓ |
 
-Gamepads work too: left stick / d-pad to move, A to jump, RB / RT / X to grip.
+Gamepads work too: left stick / d-pad to move, A to jump, RB / RT / X to grip,
+B / LB to push or grab.
+
+Push / grab: hold it to hold your partner's hand (drag, carry, catch them as
+they fall). Tap it to shove them up and away; tap it while they stand on your
+head to boost them up. You can stand and jump on each other's heads.
 
 `R` back to last checkpoint, `L` reload the level file, `F1` debug info.
 
@@ -51,6 +56,7 @@ The level is a text file: `levels/bjerg1.txt`. `#` rock, `.` air, `S` start,
 | `src/player.*` | Player input, walking, jumping, gripping | Bastian |
 | `src/chain.*`  | The physics chain (elastic links between the players) | Bastian |
 | `src/enemy.*`  | Kaboomer: walks up to you and explodes | Bastian |
+| `src/coop.*`   | Players vs each other: collision, push, grab | Bastian |
 | `src/physics.*`| Shared physics helpers | Bastian |
 | `src/level.*`  | Loads the mountain from text, tile collision | Josefine |
 | `src/mountain.*` | Camera, checkpoints, big falls, goal, timer | Josefine |

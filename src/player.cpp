@@ -28,6 +28,8 @@ PlayerInput ReadPlayerInput(const PlayerControls& c) {
     if (IsKeyDown(c.right)) in.move += 1.0f;
     in.jumpPressed = IsKeyPressed(c.jump);
     in.gripHeld    = IsKeyDown(c.grip);
+    in.interactPressed = IsKeyPressed(c.interact);
+    in.interactHeld    = IsKeyDown(c.interact);
 
     if (IsGamepadAvailable(c.gamepad)) {
         const int g = c.gamepad;
@@ -36,6 +38,10 @@ PlayerInput ReadPlayerInput(const PlayerControls& c) {
         if (IsGamepadButtonDown(g, GAMEPAD_BUTTON_LEFT_FACE_LEFT))  in.move -= 1.0f;
         if (IsGamepadButtonDown(g, GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) in.move += 1.0f;
         in.jumpPressed |= IsGamepadButtonPressed(g, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
+        in.interactPressed |= IsGamepadButtonPressed(g, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT) ||
+                              IsGamepadButtonPressed(g, GAMEPAD_BUTTON_LEFT_TRIGGER_1);
+        in.interactHeld    |= IsGamepadButtonDown(g, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT) ||
+                              IsGamepadButtonDown(g, GAMEPAD_BUTTON_LEFT_TRIGGER_1);
         in.gripHeld    |= IsGamepadButtonDown(g, GAMEPAD_BUTTON_RIGHT_TRIGGER_1) ||
                           IsGamepadButtonDown(g, GAMEPAD_BUTTON_RIGHT_TRIGGER_2) ||
                           IsGamepadButtonDown(g, GAMEPAD_BUTTON_RIGHT_FACE_LEFT);
@@ -50,13 +56,19 @@ void ResetPlayer(Player& p, Vector2 pos) {
     p.gripping = false;
     p.jumpBuffer = 0.0f;
     p.regripCooldown = 0.0f;
+    p.interactPending = false;
+    p.interactArmed = false;
+    p.interactHeldTime = 0.0f;
+    p.grabbing = false;
     p.input = {};
 }
 
 void SetPlayerInput(Player& p, const PlayerInput& in) {
     p.input.move = in.move;
     p.input.gripHeld = in.gripHeld;
+    p.input.interactHeld = in.interactHeld;
     if (in.jumpPressed) p.jumpBuffer = cfg::JUMP_BUFFER;
+    if (in.interactPressed) p.interactPending = true;
 }
 
 static float Approach(float value, float target, float maxDelta) {

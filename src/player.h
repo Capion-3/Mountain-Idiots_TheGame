@@ -9,10 +9,12 @@ struct PlayerInput {
     float move        = 0.0f;   // -1 .. 1
     bool  jumpPressed = false;  // pressed this frame
     bool  gripHeld    = false;
+    bool  interactPressed = false;  // push/grab button pressed this frame
+    bool  interactHeld    = false;
 };
 
 struct PlayerControls {
-    KeyboardKey left, right, jump, grip;
+    KeyboardKey left, right, jump, grip, interact;
     int gamepad;  // used if a gamepad with this index is connected
 };
 
@@ -23,6 +25,12 @@ struct Player {
     Vector2  gripPos  = {};
     float    jumpBuffer = 0.0f;
     float    regripCooldown = 0.0f;
+    // Push (tap) / grab (hold), see coop.cpp
+    bool     interactPending = false;  // pressed since the last step
+    bool     interactArmed = false;    // button went down and is being timed
+    float    interactHeldTime = 0.0f;
+    bool     grabbing = false;
+    float    grabDist = 0.0f;          // hand distance kept while grabbing
     PlayerInput    input;        // latest input
     PlayerControls controls;
     Color    color;
