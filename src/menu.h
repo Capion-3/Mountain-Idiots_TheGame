@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "raylib.h"
+
 struct LevelEntry {
     std::string path;  // file to load
     std::string name;  // shown in the menu
@@ -14,6 +16,7 @@ struct LevelEntry {
 struct Menu {
     std::vector<LevelEntry> levels;
     int selected = 0;
+    int scroll = 0;  // first visible row (the list scrolls only to keep the selection visible)
 };
 
 // "level12.txt" -> "Level 12"; any other file is a test level: "kloefter.txt" -> "Testbane: kloefter".
@@ -29,7 +32,14 @@ void InitMenu(Menu& m, const char* dir);
 // Pure menu logic. Returns the index of the level to play, or -1.
 int StepMenu(Menu& m, bool up, bool down, bool confirm);
 
-// Same as StepMenu, reading the keyboard (W/S or arrows, Enter).
-int UpdateMenu(Menu& m);
+// Where row i is on screen. False if it is scrolled out of view.
+bool MenuRowRect(const Menu& m, int i, int screenW, Rectangle& out);
+
+// Mouse: hovering (only when the mouse moved) selects a row, clicking a row
+// starts it, the wheel moves the selection. Returns the level to play, or -1.
+int StepMenuMouse(Menu& m, Vector2 mouse, bool mouseMoved, bool clicked, float wheel, int screenW);
+
+// Keyboard (W/S or arrows, Enter) and mouse together.
+int UpdateMenu(Menu& m, int screenW);
 
 void DrawMenu(const Menu& m, int screenW, int screenH);

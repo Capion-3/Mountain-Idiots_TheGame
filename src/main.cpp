@@ -18,7 +18,7 @@ int main() {
 
     while (!WindowShouldClose()) {
         if (!playing) {
-            int pick = UpdateMenu(menu);
+            int pick = UpdateMenu(menu, cfg::SCREEN_W);
             if (pick >= 0) {
                 InitGame(game, menu.levels[pick].path.c_str());
                 playing = true;

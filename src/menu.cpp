@@ -62,19 +62,54 @@ void InitMenu(Menu& m, const char* dir) {
         if (m.levels[i].path == previous) m.selected = i;
 }
 
+// Menu layout (shared by drawing and mouse hit-testing).
+static constexpr int ROWS = 9, ROW_H = 44, ROW_TOP = 240, ROW_W = 420;
+
+// First visible row: keeps the scroll position unless the selection is outside it.
+static int FirstVisible(const Menu& m) {
+    int count = (int)m.levels.size();
+    int first = std::clamp(m.scroll, std::max(0, m.selected - ROWS + 1), std::max(0, m.selected));
+    return std::clamp(first, 0, std::max(0, count - ROWS));
+}
+
+bool MenuRowRect(const Menu& m, int i, int screenW, Rectangle& out) {
+    int first = FirstVisible(m);
+    if (i < first || i >= std::min((int)m.levels.size(), first + ROWS)) return false;
+    out = { (float)(screenW - ROW_W) / 2, (float)(ROW_TOP + (i - first) * ROW_H - 6), (float)ROW_W, (float)ROW_H };
+    return true;
+}
+
 int StepMenu(Menu& m, bool up, bool down, bool confirm) {
     int count = (int)m.levels.size();
     if (count == 0) return -1;
     if (up)   m.selected = (m.selected + count - 1) % count;
     if (down) m.selected = (m.selected + 1) % count;
+    m.scroll = FirstVisible(m);
     return confirm ? m.selected : -1;
 }
 
-int UpdateMenu(Menu& m) {
+int StepMenuMouse(Menu& m, Vector2 mouse, bool mouseMoved, bool clicked, float wheel, int screenW) {
+    if (m.levels.empty()) return -1;
+    if (wheel != 0.0f) StepMenu(m, wheel > 0.0f, wheel < 0.0f, false);
+    int first = FirstVisible(m);
+    for (int i = first; i < std::min((int)m.levels.size(), first + ROWS); i++) {
+        Rectangle row;
+        if (!MenuRowRect(m, i, screenW, row) || !CheckCollisionPointRec(mouse, row)) continue;
+        if (mouseMoved || clicked) m.selected = i;
+        if (clicked) return i;
+    }
+    return -1;
+}
+
+int UpdateMenu(Menu& m, int screenW) {
     bool up   = IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W);
     bool down = IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S);
     bool go   = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressed(KEY_SPACE);
-    return StepMenu(m, up, down, go);
+    int pick = StepMenu(m, up, down, go);
+    if (pick >= 0) return pick;
+    Vector2 delta = GetMouseDelta();
+    return StepMenuMouse(m, GetMousePosition(), delta.x != 0.0f || delta.y != 0.0f,
+                         IsMouseButtonPressed(MOUSE_BUTTON_LEFT), GetMouseWheelMove(), screenW);
 }
 
 void DrawMenu(const Menu& m, int screenW, int screenH) {
@@ -92,19 +127,19 @@ void DrawMenu(const Menu& m, int screenW, int screenH) {
         return;
     }
 
-    // Show up to 9 rows around the selected level.
-    const int rows = 9, rowH = 44, top = 240;
-    int first = std::clamp(m.selected - rows / 2, 0, std::max(0, (int)m.levels.size() - rows));
-    int last = std::min((int)m.levels.size(), first + rows);
-    for (int i = first; i < last; i++) {
-        int y = top + (i - first) * rowH;
+    for (int i = 0; i < (int)m.levels.size(); i++) {
+        Rectangle row;
+        if (!MenuRowRect(m, i, screenW, row)) continue;
         bool sel = i == m.selected;
         const char* label = m.levels[i].name.c_str();
         int w = MeasureText(label, 32);
-        if (sel) DrawRectangle((screenW - w) / 2 - 24, y - 6, w + 48, 44, Fade(WHITE, 0.6f));
-        DrawText(label, (screenW - w) / 2, y, 32, sel ? (Color){ 220, 70, 60, 255 } : ink);
+        if (sel) DrawRectangleRounded(row, 0.3f, 6, Fade(WHITE, 0.6f));
+        DrawText(label, (screenW - w) / 2, (int)row.y + 6, 32, sel ? (Color){ 220, 70, 60, 255 } : ink);
     }
+    int first = FirstVisible(m);
+    if (first > 0) DrawText("^", screenW / 2 - 6, ROW_TOP - 34, 24, DARKGRAY);
+    if (first + ROWS < (int)m.levels.size()) DrawText("v", screenW / 2 - 6, ROW_TOP + ROWS * ROW_H, 24, DARKGRAY);
 
-    const char* help = "Op/ned eller W/S: vaelg     Enter: spil     M i spillet: tilbage hertil";
+    const char* help = "Klik eller Enter: spil     Op/ned, W/S eller scroll: vaelg     M i spillet: tilbage hertil";
     DrawText(help, (screenW - MeasureText(help, 20)) / 2, screenH - 50, 20, DARKGRAY);
 }

@@ -81,3 +81,57 @@ TEST(refresh_keeps_selected_level) {
     CHECK(m.levels[m.selected].name == "Level 3");
     fs::remove_all(dir);
 }
+
+static Menu MenuWith(int count) {
+    Menu m;
+    for (int i = 0; i < count; i++) m.levels.push_back({ "p" + std::to_string(i), "Level " + std::to_string(i + 1) });
+    return m;
+}
+static Vector2 Center(Rectangle r) { return { r.x + r.width / 2, r.y + r.height / 2 }; }
+
+TEST(clicking_a_row_starts_that_level) {
+    Menu m = MenuWith(3);
+    Rectangle row;
+    CHECK(MenuRowRect(m, 2, 1280, row));
+    CHECK(StepMenuMouse(m, Center(row), true, true, 0.0f, 1280) == 2);
+    CHECK(m.selected == 2);
+}
+
+TEST(hovering_selects_without_starting) {
+    Menu m = MenuWith(3);
+    Rectangle row;
+    MenuRowRect(m, 1, 1280, row);
+    CHECK(StepMenuMouse(m, Center(row), true, false, 0.0f, 1280) == -1);
+    CHECK(m.selected == 1);
+}
+
+TEST(resting_mouse_does_not_steal_keyboard_selection) {
+    Menu m = MenuWith(3);
+    Rectangle row;
+    MenuRowRect(m, 1, 1280, row);
+    m.selected = 2;  // chosen with the keyboard
+    StepMenuMouse(m, Center(row), false, false, 0.0f, 1280);
+    CHECK(m.selected == 2);
+}
+
+TEST(click_outside_rows_does_nothing) {
+    Menu m = MenuWith(3);
+    CHECK(StepMenuMouse(m, { 5, 5 }, true, true, 0.0f, 1280) == -1);
+    CHECK(m.selected == 0);
+}
+
+TEST(wheel_moves_selection) {
+    Menu m = MenuWith(3);
+    StepMenuMouse(m, { 5, 5 }, false, false, -1.0f, 1280);  // scroll down
+    CHECK(m.selected == 1);
+    StepMenuMouse(m, { 5, 5 }, false, false, 1.0f, 1280);   // scroll up
+    CHECK(m.selected == 0);
+}
+
+TEST(only_visible_rows_are_clickable) {
+    Menu m = MenuWith(15);
+    m.selected = 14;  // list scrolled to the bottom
+    Rectangle row;
+    CHECK(MenuRowRect(m, 14, 1280, row));
+    CHECK(!MenuRowRect(m, 0, 1280, row));
+}
