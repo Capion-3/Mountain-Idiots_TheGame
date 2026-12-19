@@ -1,0 +1,110 @@
+#include "sprites.h"
+
+#include <cmath>
+#include <string>
+
+// Scrambled per-tile choice so it looks random but is the same every frame.
+static TileArt RawInsideArt(int col, int row) {
+    unsigned h = (unsigned)col * 374761393u + (unsigned)row * 668265263u;
+    h = (h ^ (h >> 13)) * 1274126177u;
+    h ^= h >> 16;
+    switch (h % 11) {
+        case 0:  return TileArt::RockStone;
+        case 5:  return TileArt::RockCrack;
+        default: return TileArt::Rock;
+    }
+}
+
+TileArt TileArtAt(const Level& level, int col, int row) {
+    if (!IsSolidTile(level, col, row)) return TileArt::None;
+    bool top = !IsSolidTile(level, col, row - 1);
+    bool left = !IsSolidTile(level, col - 1, row);
+    bool right = !IsSolidTile(level, col + 1, row);
+    if (top && left && !right) return TileArt::SnowCornerLeft;
+    if (top && right && !left) return TileArt::SnowCornerRight;
+    if (top) return TileArt::SnowTop;
+    if (left && !right) return TileArt::RockLeft;
+    if (right && !left) return TileArt::RockRight;
+    // Inside: mostly plain rock, now and then a stone or a crack (same every frame),
+    // never two of them side by side or on top of each other.
+    TileArt here = RawInsideArt(col, row);
+    if (here != TileArt::Rock && (RawInsideArt(col - 1, row) != TileArt::Rock || RawInsideArt(col, row - 1) != TileArt::Rock))
+        return TileArt::Rock;
+    return here;
+}
+
+PlayerFrame PlayerFrameFor(bool grounded, float velX, double time) {
+    if (!grounded) return PlayerFrame::Jump;
+    if (fabsf(velX) < 20.0f) return PlayerFrame::Idle;
+    return fmod(time, 0.3) < 0.15 ? PlayerFrame::Step : PlayerFrame::Idle;  // ~7 steps a second
+}
+
+const char* SkinName(int skin) {
+    static const char* names[SKIN_COUNT] = { "Red", "Blue", "Anchor", "Hopper", "Swinger", "Yanker" };
+    return (skin >= 0 && skin < SKIN_COUNT) ? names[skin] : "?";
+}
+
+static SpriteSet g_sprites;
+
+const SpriteSet& Sprites() { return g_sprites; }
+
+// assets/ next to the working folder, or next to the game binary (Finder).
+static Texture2D LoadArt(const char* name, bool& ok) {
+    std::string path = std::string("assets/") + name + ".png";
+    if (!FileExists(path.c_str())) path = std::string(GetApplicationDirectory()) + path;
+    if (!FileExists(path.c_str())) {
+        TraceLog(LOG_WARNING, "ART: missing %s - drawing shapes instead", path.c_str());
+        ok = false;
+        return {};
+    }
+    Texture2D t = LoadTexture(path.c_str());
+    SetTextureFilter(t, TEXTURE_FILTER_POINT);  // crisp pixels
+    if (t.id == 0) ok = false;
+    return t;
+}
+
+void LoadSprites() {
+    bool ok = true;
+    SpriteSet& s = g_sprites;
+    s.tiles[(int)TileArt::SnowTop]         = LoadArt("snow_top", ok);
+    s.tiles[(int)TileArt::SnowCornerLeft]  = LoadArt("snow_corner_left", ok);
+    s.tiles[(int)TileArt::SnowCornerRight] = LoadArt("snow_corner_right", ok);
+    s.tiles[(int)TileArt::RockLeft]        = LoadArt("rock_left", ok);
+    s.tiles[(int)TileArt::RockRight]       = LoadArt("rock_right", ok);
+    s.tiles[(int)TileArt::Rock]            = LoadArt("rock", ok);
+    s.tiles[(int)TileArt::RockStone]       = LoadArt("rock_stone", ok);
+    s.tiles[(int)TileArt::RockCrack]       = LoadArt("rock_crack", ok);
+    s.flagOff = LoadArt("flag_off", ok);
+    s.flagOn = LoadArt("flag_on", ok);
+    s.cabbage = LoadArt("cabbage", ok);
+    s.kaboomerBody = LoadArt("kaboomer_body", ok);
+    s.skins[SKIN_RED]  = { LoadArt("red_idle", ok), LoadArt("red_step", ok), LoadArt("red_jump", ok) };
+    s.skins[SKIN_BLUE] = { LoadArt("blue_idle", ok), LoadArt("blue_step", ok), LoadArt("blue_jump", ok) };
+    // The cast only has a standing picture so far: it is used for every frame.
+    const char* cast[] = { "anchor", "hopper", "swinger", "yanker" };
+    for (int i = 0; i < 4; i++) {
+        Texture2D t = LoadArt(cast[i], ok);
+        s.skins[SKIN_ANCHOR + i] = { t, t, t };
+    }
+    s.loaded = ok;
+}
+
+void UnloadSprites() {
+    SpriteSet& s = g_sprites;
+    auto unload = [](Texture2D& t) { if (t.id) UnloadTexture(t); t = {}; };
+    for (Texture2D& t : s.tiles) unload(t);
+    unload(s.flagOff); unload(s.flagOn); unload(s.cabbage); unload(s.kaboomerBody);
+    for (int i = 0; i < SKIN_COUNT; i++) {
+        SkinTextures& k = s.skins[i];
+        bool shared = k.step.id == k.idle.id;
+        unload(k.idle);
+        if (shared) { k.step = {}; k.jump = {}; } else { unload(k.step); unload(k.jump); }
+    }
+    s.loaded = false;
+}
+
+void DrawArt(Texture2D tex, Vector2 topLeft, bool flipX, Color tint) {
+    Rectangle src = { 0, 0, (float)tex.width * (flipX ? -1.0f : 1.0f), (float)tex.height };
+    Rectangle dst = { roundf(topLeft.x), roundf(topLeft.y), tex.width * ART_SCALE, tex.height * ART_SCALE };
+    DrawTexturePro(tex, src, dst, { 0, 0 }, 0.0f, tint);
+}

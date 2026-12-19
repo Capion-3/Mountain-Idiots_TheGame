@@ -3,11 +3,14 @@
 #include <cmath>
 
 #include "config.h"
+#include "sprites.h"
 #include "coop.h"
 #include "raymath.h"
 
 static void SetupPlayers(Game& g) {
     g.p1.color = { 220, 70, 60, 255 };
+    g.p1.skin = SKIN_RED;
+    g.p2.skin = SKIN_BLUE;
     g.p1.controls = { KEY_A, KEY_D, KEY_W, KEY_LEFT_SHIFT, KEY_S, 0 };
     g.p2.color = { 60, 120, 220, 255 };
     g.p2.controls = { KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_RIGHT_SHIFT, KEY_DOWN, 1 };
@@ -112,7 +115,7 @@ void UpdateGame(Game& g, float frameTime) {
 }
 
 void DrawGame(const Game& g) {
-    ClearBackground({ 180, 215, 240, 255 });
+    DrawMountainBackground(g.mountain);  // sky and distant mountains (Josefine)
 
     BeginMode2D(g.mountain.cam);
     DrawMountainWorld(g.mountain);

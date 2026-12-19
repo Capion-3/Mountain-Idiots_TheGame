@@ -1,4 +1,5 @@
 #include "enemy.h"
+#include "sprites.h"
 
 #include <cmath>
 
@@ -177,8 +178,18 @@ void DrawKaboomer(const Kaboomer& k) {
         float blinkRate = 6.0f + 20.0f * (k.timer / cfg::KABOOMER_FUSE_TIME);
         if (fmodf(k.timer * blinkRate, 1.0f) < 0.5f) c = WHITE;
     }
-    DrawRectangleRec(r, c);
-    DrawRectangleLinesEx(r, 2.0f, ColorBrightness(body, -0.4f));
+    if (Sprites().loaded) {
+        // Pixel-art body (Josefine), tinted with the mood colour; 18x14 drawn 2x.
+        DrawArt(Sprites().kaboomerBody, { r.x, r.y }, false, c);
+        // Fuse on top: a little wick with a spark.
+        float fx = k.pos.x + k.facing * 4.0f;
+        DrawRectangle((int)fx, (int)r.y - 8, 2, 8, { 201, 139, 74, 255 });
+        Color spark = (fmodf((float)GetTime() * 10.0f, 1.0f) < 0.5f) ? Color{ 246, 196, 83, 255 } : Color{ 224, 71, 60, 255 };
+        DrawRectangle((int)fx - 1, (int)r.y - 12, 4, 4, spark);
+    } else {
+        DrawRectangleRec(r, c);
+        DrawRectangleLinesEx(r, 2.0f, ColorBrightness(body, -0.4f));
+    }
 
     // One big eye. It grows when angry and the pupil looks at its target.
     float eyeR = 7.0f + 4.0f * k.anger;

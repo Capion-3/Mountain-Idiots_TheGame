@@ -684,3 +684,40 @@ for k in range(3):
     paste(prop_sheet, props["pad"], 74 + k * 20, 13)
 write_png(os.path.join(OUT, "props_6x.png"), scale(prop_sheet, 6))
 print("cast ok")
+
+# ===========================================================================
+# Game assets: `python3 art/pixelart.py art/preview assets` also writes the
+# sprites the game loads into the second folder (1 pixel = 1 pixel; the game scales 2x).
+# ===========================================================================
+# Kaboomer body only, in light greys: the game tints it with Bastian's mood colour
+# (purple -> pink when angry, white blinks on the fuse) and draws legs, eye and brow on top.
+KB_GREY = {"k": (110, 110, 110, 255), "L": (235, 235, 235, 255), "W": (255, 255, 255, 255), "M": (190, 190, 190, 255)}
+KABOOMER_BODY = [
+    "kkkkkkkkkkkkkkkkkk",
+    "kWWWWLLLLLLLLLLLLk",
+    "kWWLLLLLLLLLLLLLLk",
+    "kWLLLLLLLLLLLLLLLk",
+    "kLLLLLLLLLLLLLLLLk",
+    "kLLLLLLLLLLLLLLLLk",
+    "kLLLLLLLLLLLLLLLLk",
+    "kLLLLLLLLLLLLLLLLk",
+    "kLLLLLLLLLLLLLLLLk",
+    "kLLLLLLLLLLLLLLLLk",
+    "kLLLLLLLLLLLLLLLMk",
+    "kLLLLLLLLLLLLLLMMk",
+    "kMMMMMMMMMMMMMMMMk",
+    "kkkkkkkkkkkkkkkkkk",
+]
+if len(sys.argv) > 2:
+    ADIR = sys.argv[2]
+    os.makedirs(ADIR, exist_ok=True)
+    game = {n: sprites[n] for n in ["red_idle", "red_step", "red_jump", "blue_idle", "blue_step", "blue_jump",
+                                    "rock", "rock_stone", "rock_crack", "rock_left", "rock_right",
+                                    "snow_top", "snow_corner_left", "snow_corner_right", "flag_off", "flag_on"]}
+    game["cabbage"] = props["cabbage"]
+    game["kaboomer_body"] = sprite(KABOOMER_BODY, KB_GREY)
+    for name, rows, p in cast:
+        game[name] = sprite(rows, p)
+    for n, img in game.items():
+        write_png(os.path.join(ADIR, n + ".png"), img)
+    print("assets ok", len(game))
