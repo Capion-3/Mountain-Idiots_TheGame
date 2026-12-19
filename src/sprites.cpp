@@ -33,10 +33,14 @@ TileArt TileArtAt(const Level& level, int col, int row) {
     return here;
 }
 
-PlayerFrame PlayerFrameFor(bool grounded, float velX, double time) {
-    if (!grounded) return PlayerFrame::Jump;
-    if (fabsf(velX) < 20.0f) return PlayerFrame::Idle;
-    return fmod(time, 0.3) < 0.15 ? PlayerFrame::Step : PlayerFrame::Idle;  // ~7 steps a second
+PlayerFrame PlayerFrameFor(bool grounded, float velX, float velY, double time, double blinkOffset) {
+    if (!grounded) return velY < 0.0f ? PlayerFrame::Jump : PlayerFrame::Fall;
+    if (fabsf(velX) < 20.0f) {
+        double t = fmod(time + blinkOffset, 3.3);
+        return t < 0.13 ? PlayerFrame::Blink : PlayerFrame::Idle;
+    }
+    static const PlayerFrame cycle[4] = { PlayerFrame::StepA, PlayerFrame::Idle, PlayerFrame::StepB, PlayerFrame::Idle };
+    return cycle[(int)(time / 0.1) % 4];  // 10 frames a second
 }
 
 KaboomerFace KaboomerFaceFor(float anger, bool flash) {
@@ -99,14 +103,21 @@ void LoadSprites() {
     s.kaboomer[(int)KaboomerFace::AngryFlash] = LoadArt("kaboomer_angry_flash", ok);
     s.kaboomerLegs[0] = LoadArt("kaboomer_legs_a", ok);
     s.kaboomerLegs[1] = LoadArt("kaboomer_legs_b", ok);
-    s.skins[SKIN_RUDY] = { LoadArt("rudy_idle", ok), LoadArt("rudy_step", ok), LoadArt("rudy_jump", ok) };
-    s.skins[SKIN_BO]   = { LoadArt("bo_idle", ok), LoadArt("bo_step", ok), LoadArt("bo_jump", ok) };
-    // The cast only has a standing picture so far: it is used for every frame.
-    const char* cast[] = { "bjorn", "zippy", "ace", "grumbo" };
-    for (int i = 0; i < 4; i++) {
-        Texture2D t = LoadArt(cast[i], ok);
-        s.skins[SKIN_BJORN + i] = { t, t, t };
-    }
+    s.pine = LoadArt("pine", ok);         s.bush = LoadArt("bush", ok);
+    s.boulder = LoadArt("boulder", ok);   s.sign = LoadArt("sign", ok);
+    s.snowman = LoadArt("snowman", ok);   s.goat = LoadArt("goat", ok);
+    s.summitFlag = LoadArt("summit_flag", ok);
+    s.cloud = LoadArt("cloud", ok);
+    s.bird[0] = LoadArt("bird_a", ok);    s.bird[1] = LoadArt("bird_b", ok);
+    s.gem = LoadArt("gem", ok);
+    s.fart[0] = LoadArt("fart_small", ok); s.fart[1] = LoadArt("fart_medium", ok); s.fart[2] = LoadArt("fart_large", ok);
+    s.padPixel = LoadArt("pad_pixel", ok);
+    s.ice = LoadArt("ice", ok);           s.plank = LoadArt("plank", ok);
+    static const char* names[SKIN_COUNT] = { "rudy", "bo", "bjorn", "zippy", "ace", "grumbo" };
+    static const char* frames[(int)PlayerFrame::Count] = { "idle", "blink", "step_a", "step_b", "jump", "fall" };
+    for (int i = 0; i < SKIN_COUNT; i++)
+        for (int f = 0; f < (int)PlayerFrame::Count; f++)
+            s.skins[i].frames[f] = LoadArt((std::string(names[i]) + "_" + frames[f]).c_str(), ok);
     s.loaded = ok;
 }
 
@@ -117,13 +128,26 @@ void UnloadSprites() {
     unload(s.flagOff); unload(s.flagOn); unload(s.cabbage);
     for (Texture2D& t : s.kaboomer) unload(t);
     for (Texture2D& t : s.kaboomerLegs) unload(t);
-    for (int i = 0; i < SKIN_COUNT; i++) {
-        SkinTextures& k = s.skins[i];
-        bool shared = k.step.id == k.idle.id;
-        unload(k.idle);
-        if (shared) { k.step = {}; k.jump = {}; } else { unload(k.step); unload(k.jump); }
-    }
+    for (SkinTextures& k : s.skins)
+        for (Texture2D& t : k.frames) unload(t);
+    for (Texture2D* t : { &s.pine, &s.bush, &s.boulder, &s.sign, &s.snowman, &s.goat, &s.summitFlag, &s.cloud,
+                          &s.bird[0], &s.bird[1], &s.gem, &s.fart[0], &s.fart[1], &s.fart[2], &s.padPixel,
+                          &s.ice, &s.plank })
+        unload(*t);
     s.loaded = false;
+}
+
+Texture2D DecorationArt(char kind) {
+    const SpriteSet& s = g_sprites;
+    switch (kind) {
+        case 'T': return s.pine;
+        case 'b': return s.bush;
+        case 'o': return s.boulder;
+        case '>': return s.sign;
+        case 'm': return s.snowman;
+        case 'g': return s.goat;
+        default:  return {};
+    }
 }
 
 void DrawArt(Texture2D tex, Vector2 topLeft, bool flipX, Color tint) {

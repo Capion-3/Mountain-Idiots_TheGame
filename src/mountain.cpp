@@ -154,12 +154,34 @@ static void DrawLevelTiles(const Mountain& m) {
     }
 }
 
+// Decorations stand on the ground of their tile, centred, drawn behind the players.
+// The goat looks around now and then.
+static void DrawDecorations(const Mountain& m) {
+    if (!Sprites().loaded) return;
+    for (const Decoration& d : m.level.decorations) {
+        Texture2D t = DecorationArt(d.kind);
+        if (t.id == 0) continue;
+        float w = t.width * ART_SCALE, h = t.height * ART_SCALE;
+        bool flip = d.kind == 'g' && fmodf((float)GetTime() + d.pos.x * 0.01f, 6.0f) > 3.0f;
+        DrawArt(t, { d.pos.x - w * 0.5f, d.pos.y + TILE * 0.5f - h }, flip);
+    }
+}
+
 void DrawMountainWorld(const Mountain& m) {
     DrawLevelTiles(m);
+    DrawDecorations(m);
     for (int i = 0; i < (int)m.level.checkpoints.size(); i++)
         DrawFlag(m.level.checkpoints[i], i == m.activeCheckpoint ? GREEN : WHITE, i == m.activeCheckpoint);
-    if (m.level.hasGoal)
-        DrawFlag({ m.level.goal.x + TILE * 0.5f, m.level.goal.y + TILE * 0.5f }, { 255, 205, 80, 255 }, false);
+    if (m.level.hasGoal) {
+        Vector2 g = { m.level.goal.x + TILE * 0.5f, m.level.goal.y + TILE * 0.5f };
+        if (Sprites().loaded) {
+            // Golden summit flag with a star (20x32, pole near the left, foot on the ground).
+            Texture2D t = Sprites().summitFlag;
+            DrawArt(t, { g.x - 14.0f, g.y + TILE * 0.5f - t.height * ART_SCALE + 2.0f });
+        } else {
+            DrawFlag(g, { 255, 205, 80, 255 }, false);
+        }
+    }
 }
 
 // One layer of distant mountains: a row of peaks that scrolls slower than the level.
@@ -181,6 +203,27 @@ void DrawMountainBackground(const Mountain& m) {
     DrawRectangleGradientV(0, 0, m.screenW, m.screenH, { 166, 206, 236, 255 }, { 218, 234, 246, 255 });
     DrawRidge(m, 0.15f, m.screenH * 0.70f, 190.0f, 520.0f, { 201, 220, 236, 255 });
     DrawRidge(m, 0.30f, m.screenH * 0.92f, 150.0f, 380.0f, { 180, 203, 224, 255 });
+    if (!Sprites().loaded) return;
+    const float t = (float)GetTime();
+
+    // Clouds drift slowly to the right and scroll a little with the camera.
+    const Texture2D cloud = Sprites().cloud;
+    const float span = m.screenW + 200.0f;
+    for (int i = 0; i < 5; i++) {
+        float x = fmodf(i * 347.0f + t * (6.0f + i * 2.0f) - m.cam.target.x * 0.08f, span);
+        if (x < 0) x += span;
+        float y = 110.0f + fmodf(i * 97.0f, 170.0f);  // below the controls text
+        DrawArt(cloud, { x - 100.0f, roundf(y) }, i % 2 == 1);
+    }
+
+    // Now and then a bird flaps across the sky.
+    float cycle = fmodf(t, 22.0f);
+    if (cycle < 9.0f) {
+        float bx = -40.0f + cycle / 9.0f * (m.screenW + 80.0f);
+        float by = 120.0f + sinf(t * 1.3f) * 18.0f;
+        int frame = fmodf(t, 0.4f) < 0.2f ? 0 : 1;
+        DrawArt(Sprites().bird[frame], { bx, by });
+    }
 }
 
 static const char* FormatTime(float t) {

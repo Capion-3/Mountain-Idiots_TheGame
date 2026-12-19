@@ -10,3 +10,6 @@ mountainidiots
 .idea/
 mountainidiots_tests
 .superpowers/
+
+# iCloud conflict copies ("file 2.png", "menu 2.cpp")
+* [0-9].*

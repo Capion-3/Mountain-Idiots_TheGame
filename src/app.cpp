@@ -280,7 +280,7 @@ static void DrawCharacterSelect(const App& app) {
         const SpriteSet& art = Sprites();
         Rectangle dst = { cx - 70.0f, 200.0f, 140.0f, 168.0f };
         if (art.loaded) {
-            Texture2D t = art.skins[app.skins[p]].idle;
+            Texture2D t = art.skins[app.skins[p]].frames[(int)PlayerFrameFor(true, 0, 0, GetTime(), p * 1.7)];
             DrawTexturePro(t, { 0, 0, (float)t.width, (float)t.height }, dst, { 0, 0 }, 0.0f, WHITE);
         } else {
             DrawRectangleRec(dst, pc[p]);

@@ -216,8 +216,10 @@ void DrawPlayer(const Player& p) {
     if (art.loaded && p.skin >= 0 && p.skin < SKIN_COUNT) {
         // Pixel art (Josefine): 20x24 drawn 2x, feet on the bottom of the box, head sticking up.
         const SkinTextures& sk = art.skins[p.skin];
-        PlayerFrame f = PlayerFrameFor(p.contacts.ground || p.gripping, p.body.vel.x, GetTime());
-        Texture2D tex = f == PlayerFrame::Jump ? sk.jump : (f == PlayerFrame::Step ? sk.step : sk.idle);
+        // Gripping a wall or ceiling: arms-up jump pose. Each skin blinks at its own moment.
+        PlayerFrame f = p.gripping ? PlayerFrame::Jump
+                                   : PlayerFrameFor(p.contacts.ground, p.body.vel.x, p.body.vel.y, GetTime(), p.skin * 1.37);
+        Texture2D tex = sk.frames[(int)f];
         DrawArt(tex, { r.x, r.y + r.height - tex.height * ART_SCALE }, p.facing < 0);
         r.y -= 8.0f;  // fart dots and grip marker go above the taller sprite
     } else {

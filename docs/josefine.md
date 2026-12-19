@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Alt er samlet i `main` (Bastians kravling/bære/hale op + grafik, karaktervalg, navne, ny Kaboomer). I gang med: flere tegninger (pynt, effekter, ting til senere).
+Animationer og tegninger er sat ind i spillet (branch `tegninger`, ikke pushet). Næste: spille det igennem og se, om det føles rigtigt.
 
 ## Mit ansvar
 - **Bjerget/banen:** baner i tekstfiler, kollision med klippen (`src/level.*`)
@@ -21,7 +21,7 @@ Alt er samlet i `main` (Bastians kravling/bære/hale op + grafik, karaktervalg, 
 ## Beslutninger
 - **Spillets sprog:** al tekst i spillet er på engelsk. Dokumenterne er på dansk.
 - **Banefiler:** `levels/levelN.txt` vises som **Level N** i menuen (sorteret efter nummer). Alle andre `.txt`-filer i `levels/` er testbaner og vises som **Test level: navn**. Nye filer dukker selv op.
-- **Banetegn:** `#` klippe, `.` luft, `S` start, `C` checkpoint, `G` mål (+ Bastians `K` Kaboomer, `P` kålplante, `J` jump pad). `L` genindlæser banen, mens man spiller.
+- **Banetegn:** `#` klippe, `.` luft, `S` start, `C` checkpoint, `G` mål (+ Bastians `K` Kaboomer, `P` kålplante, `J` jump pad). Pynt, som man går igennem: `T` grantræ, `b` busk, `o` kampesten, `>` skilt, `m` snemand, `g` bjerggede. `L` genindlæser banen, mens man spiller.
 - **Retning:** bjergene går mod højre og opad. Kameraet følger med begge veje.
 - **Ingen usynlige vægge:** uden for banen og i kløfterne er der afgrund.
 - **Fald:** falder man inde i banen, lander man bare, hvor man lander, og fortsætter. Kun hvis man falder ud af banen (ned i en kløft eller ud over kanten, 8 felter under bunden), starter man fra sidste checkpoint.
@@ -45,8 +45,7 @@ Alt er samlet i `main` (Bastians kravling/bære/hale op + grafik, karaktervalg, 
 - **Karaktervalgs-skærm:** mellem Levels og banen; spiller 1 vælger med A/D, spiller 2 med ←/→, banen starter, når begge er klar. Skærmen er min del, egenskaberne er Bastians.
 
 ## Næste skridt
-- [ ] Flere tegninger (i gang)
-- [ ] Pixel art til jump pad og prutsky, flere frames til Big Bjorn, Zippy, Ace og Grumbo
+- [ ] Is, planker og ædelsten er tegnet, men bruges ikke (kræver nye banetyper/mekanik)
 - [ ] Greb vises stadig som en hvid firkant om spilleren — kunne være pænere med sprites
 - [ ] Sige ja/nej til art style-prøven og rette det, der ikke rammer
 - [ ] Spille `levels/level1.txt` igennem og rette hop og kløfter
@@ -54,6 +53,7 @@ Alt er samlet i `main` (Bastians kravling/bære/hale op + grafik, karaktervalg, 
 - [ ] Ruter, hvor man skal kravle, når Bastians kravling er klar
 
 ## Til Bastian
+- **Branch `tegninger`** rører kun tegning i dine filer: `DrawEffects` (prutskyer som sprites, valgt efter `radius`, fader med `life`) og `DrawPads` (pixel-pad: pladen følger din `plateY`, fjedrene strækkes). Uden `assets/` tegnes dine gamle former.
 - **`main` har nu alt** (2026-12-20): din `dev` (kravling, bære, hale op) + min `grafik` (pixel art, karaktervalg, navne, ny Kaboomer). Eneste konflikt var styringsteksten i `DrawGame` — nu "grip/climb" + "Esc pause  M levels". 124 tests grønne. **Hent `main` ind i `dev`, før du bygger videre** (`git switch dev && git merge origin/main`).
 - **Grafik i dine filer, kun tegning:** `DrawPlayer` (sprite + `skin`/`facing` i `Player`), `DrawPlants` (kål-sprite), `DrawKaboomer` (ny pixel-Kaboomer: rolig/sur ansigt efter `anger`, blink efter lunten, pupil mod `lookAt`, ben efter `walkPhase` — din gamle tegning er reserve uden `assets/`), `DrawGame` (min baggrund). Din udholdenhedsbar og fart-prikker tegnes stadig ovenpå.
 - **Controls-skærmen** viser nu også kravling og skub/grib/hal op.
@@ -61,6 +61,9 @@ Alt er samlet i `main` (Bastians kravling/bære/hale op + grafik, karaktervalg, 
 
 ## Log
 ### 2026-12-20
+- Animationer: alle 6 figurer har 6 frames (stå, blink, gå A, gå B, hop, fald). Big Bjorn åbner øjnene i stedet for at blinke. Hop og fald har armene oppe, fald med opspilede øjne. Spillet vælger frame ud fra fart, luft/jord og tid; de to spillere blinker ikke samtidig.
+- Pynt i banefilen (`T b o > m g`), topflag i guld ved målet, skyer og en fugl på himlen, pixel-prutskyer (3 størrelser efter Bastians radius) og pixel-jump pad (pladen følger Bastians animation, fjedrene strækkes). `level1.txt` pyntet. 128 tests.
+- Ekstra tegninger i `assets/` (17 stk.): grantræ, busk, kampesten, træskilt, snemand, bjerggede, isblok, træplanke, jump pad, topflag i guld, ædelsten, sky, fugl (2 frames), prutskyer i 3 størrelser. Ikke koblet på spillet endnu.
 - Samlede Bastians `dev` og `grafik` i `main` og pushede. Controls-skærm opdateret med kravling og skub/grib/hal op. 124 tests.
 - Nye navne efter personlighed: Rudy, Bo, Big Bjorn, Zippy, Ace, Grumbo (`SKIN_*` og filerne i `assets/` omdøbt).
 - Ny Kaboomer i pixel art: lille kasse-fyr på støvler med lunte. Rolig = lilla, søvnigt øje, smil og røde kinder. Sur (fra `anger` 0.4) = rød, opspilet øje, skråt bryn, sammenbidte tænder. Blinker hvidt med mørk kant, når lunten brænder. Pupillen tegnes i koden og kigger på spilleren; benene skifter, når den går. Bastians figur-tegning er tilbage som reserve uden `assets/`. 111 tests.
