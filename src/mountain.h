@@ -37,5 +37,6 @@ bool UpdateMountain(Mountain& m, Vector2 p1, bool p1Grounded, Vector2 p2, bool p
 
 Vector2 RespawnPoint(const Mountain& m);  // active checkpoint, or S
 
+void DrawMountainBackground(const Mountain& m);                // sky + distant mountains, before BeginMode2D
 void DrawMountainWorld(const Mountain& m);                     // inside BeginMode2D
 void DrawMountainHud(const Mountain& m, int screenW, int screenH);  // after EndMode2D

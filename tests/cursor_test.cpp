@@ -34,3 +34,11 @@ TEST(cursor_is_small) {
     for (const CursorPixel& p : CursorPixels({ 0, 0 })) bottom = std::max(bottom, p.rect.y + p.rect.height);
     CHECK(bottom <= 36.0f);  // at most ~36 px tall on screen
 }
+
+TEST(cursor_shown_when_mouse_is_inside_window) {
+    CHECK(CursorInWindow({ 10, 10 }, 1280, 720));
+    CHECK(CursorInWindow({ 0, 0 }, 1280, 720));
+    CHECK(!CursorInWindow({ -5, 100 }, 1280, 720));
+    CHECK(!CursorInWindow({ 100, 720 }, 1280, 720));
+    CHECK(!CursorInWindow({ 1300, 100 }, 1280, 720));
+}

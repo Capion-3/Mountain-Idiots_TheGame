@@ -684,3 +684,115 @@ for k in range(3):
     paste(prop_sheet, props["pad"], 74 + k * 20, 13)
 write_png(os.path.join(OUT, "props_6x.png"), scale(prop_sheet, 6))
 print("cast ok")
+
+# ===========================================================================
+# Game assets: `python3 art/pixelart.py art/preview assets` also writes the
+# sprites the game loads into the second folder (1 pixel = 1 pixel; the game scales 2x).
+# ===========================================================================
+# ---------------------------------------------------------------------------
+# KABOOMER v2: a little box guy on stubby boots with a fuse like a hair tuft.
+# Calm: sleepy half-closed eye, content smile, rosy cheeks - looks harmless.
+# Angry: eye wide open, slanted brow, gritted teeth, flushed, sparking fuse.
+# The pupil is NOT drawn here: the game draws it so it can look at the player.
+# 20 x 16 face/body + separate 20 x 4 legs (two walking poses).
+# ---------------------------------------------------------------------------
+KB2_CALM_PAL = {"k": rgb("3a2a44"), "B": rgb("9a5bb5"), "L": rgb("c38ad8"), "D": rgb("6e3d86"),
+                "n": rgb("6e3d86"), "w": rgb("ffffff"), "r": rgb("f29bb2"), "m": rgb("3a2a44"),
+                "u": rgb("c98b4a"), "y": rgb("f6c453"), "o": rgb("f08a3c")}
+KB2_ANGRY_PAL = dict(KB2_CALM_PAL)
+KB2_ANGRY_PAL.update({"B": rgb("c0446e"), "L": rgb("e07a98"), "D": rgb("86274a"), "e": rgb("3a2a44"),
+                      "t": rgb("ffffff"), "T": rgb("3a2a44"), "y": rgb("fff0a0"), "o": rgb("e0473c")})
+KAB_CALM = [
+    ".........yo.........",
+    "..........u.........",
+    ".........u..........",
+    "..kkkkkkkukkkkkkkk..",
+    "..kLLLBBBBBBBBBBBk..",
+    "..kLBBBBBBBBBBBBBk..",
+    "..kBBBBwwwwwwBBBBk..",
+    "..kBBBnnnnnnnnBBBk..",
+    "..kBBBwwwwwwwwBBBk..",
+    "..kBBBBwwwwwwBBBBk..",
+    "..kBBBBBBBBBBBBBBk..",
+    "..kBBrrBmBBmBrrBBk..",
+    "..kBBBBBBmmBBBBBBk..",
+    "..kDBBBBBBBBBBBDDk..",
+    "..kDDDDDDDDDDDDDDk..",
+    "..kkkkkkkkkkkkkkkk..",
+]
+KAB_ANGRY = [
+    "........yoy.........",
+    ".........ou.........",
+    ".........u..........",
+    "..kkkkkkkukkkkkkkk..",
+    "..kLLLBBBBBBBBBBBk..",
+    "..kLBeeeBBBBBBBBBk..",
+    "..kBBBBBeeeeBBBBBk..",
+    "..kBBBwwwwwweeBBBk..",
+    "..kBBwwwwwwwwwwBBk..",
+    "..kBBwwwwwwwwwwBBk..",
+    "..kBBBwwwwwwwwBBBk..",
+    "..kBBBBBBBBBBBBBBk..",
+    "..kBBtTtTtTtTtTBBk..",
+    "..kDBBBBBBBBBBBDDk..",
+    "..kDDDDDDDDDDDDDDk..",
+    "..kkkkkkkkkkkkkkkk..",
+]
+KAB_LEG_PAL = {"k": rgb("3a2a44"), "b": rgb("86593f"), "d": rgb("4e3328")}
+KAB_LEGS_A = [
+    "....kk......kk......",
+    "....kk......kk......",
+    "...bbbb....bbbb.....",
+    "...dddd....dddd.....",
+]
+KAB_LEGS_B = [
+    ".....kk....kk.......",
+    "....kk......kk......",
+    "..bbbb......bbbb....",
+    "..dddd......dddd....",
+]
+def flash(img):
+    """Fuse blinking: the whole sprite goes almost white."""
+    # keep the dark outline, eye and mouth so it still reads against the snow
+    return [[px if not px[3] or sum(px[:3]) < 200 else
+             ((255, 255, 255, 255) if sum(px[:3]) > 500 else (240, 232, 246, 255)) for px in row] for row in img]
+
+kab = {
+    "kaboomer_calm": sprite(KAB_CALM, KB2_CALM_PAL),
+    "kaboomer_angry": sprite(KAB_ANGRY, KB2_ANGRY_PAL),
+    "kaboomer_legs_a": sprite(KAB_LEGS_A, KAB_LEG_PAL),
+    "kaboomer_legs_b": sprite(KAB_LEGS_B, KAB_LEG_PAL),
+}
+kab["kaboomer_calm_flash"] = flash(kab["kaboomer_calm"])
+kab["kaboomer_angry_flash"] = flash(kab["kaboomer_angry"])
+
+# preview: calm and angry with a pupil drawn in, on legs
+def with_pupil(img, x, y, size):
+    out = [list(r) for r in img]
+    for j in range(size):
+        for i in range(size):
+            out[y + j][x + i] = rgb("2a2230")
+    return out
+kab_sheet = blank(4 * 24, 24, rgb("efe6d8"))
+for i, (face, px, py, sz) in enumerate([("kaboomer_calm", 9, 8, 2), ("kaboomer_angry", 9, 8, 3),
+                                         ("kaboomer_calm_flash", 9, 8, 2), ("kaboomer_angry_flash", 9, 8, 3)]):
+    paste(kab_sheet, with_pupil(kab[face], px, py, sz), 2 + i * 24, 2)
+    paste(kab_sheet, kab["kaboomer_legs_a" if i % 2 == 0 else "kaboomer_legs_b"], 2 + i * 24, 18)
+write_png(os.path.join(OUT, "kaboomer_6x.png"), scale(kab_sheet, 6))
+
+if len(sys.argv) > 2:
+    ADIR = sys.argv[2]
+    os.makedirs(ADIR, exist_ok=True)
+    game = {n: sprites[n] for n in ["rock", "rock_stone", "rock_crack", "rock_left", "rock_right",
+                                    "snow_top", "snow_corner_left", "snow_corner_right", "flag_off", "flag_on"]}
+    game["cabbage"] = props["cabbage"]
+    game.update(kab)
+    for frame in ["idle", "step", "jump"]:
+        game["rudy_" + frame] = sprites["red_" + frame]
+        game["bo_" + frame] = sprites["blue_" + frame]
+    names = {"anchor": "bjorn", "hopper": "zippy", "swinger": "ace", "yanker": "grumbo"}
+    for name, rows, p in cast:
+        game[names[name]] = sprite(rows, p)
+    for n, img in game.items():
+        write_png(os.path.join(ADIR, n + ".png"), img)
+    print("assets ok", len(game))

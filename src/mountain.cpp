@@ -1,5 +1,7 @@
 #include "mountain.h"
 
+#include "sprites.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -117,8 +119,15 @@ static const Color ROCK  = { 110, 100, 90, 255 };
 static const Color ROCK_DARK = { 90, 82, 74, 255 };
 static const Color SNOW  = { 240, 245, 250, 255 };
 
-static void DrawFlag(Vector2 tileCenter, Color color) {
+static void DrawFlag(Vector2 tileCenter, Color color, bool reached) {
     float baseY = tileCenter.y + TILE * 0.5f;
+    const SpriteSet& art = Sprites();
+    if (art.loaded) {
+        // 20x24 sprite, pole near the left; its foot sits on the ground.
+        Texture2D tex = reached ? art.flagOn : art.flagOff;
+        DrawArt(tex, { tileCenter.x - 18.0f, baseY - 46.0f }, false, reached ? WHITE : color);
+        return;
+    }
     float x = tileCenter.x - 6.0f;
     DrawRectangle((int)x, (int)(baseY - 36), 3, 36, DARKGRAY);
     DrawTriangle({ x + 3, baseY - 36 }, { x + 3, baseY - 20 }, { x + 23, baseY - 28 }, color);
@@ -135,6 +144,10 @@ static void DrawLevelTiles(const Mountain& m) {
         for (int c = c0; c <= c1; c++) {
             if (!IsSolidTile(m.level, c, r)) continue;
             int x = (int)(c * TILE), y = (int)(r * TILE);
+            if (Sprites().loaded) {
+                DrawArt(Sprites().tiles[(int)TileArtAt(m.level, c, r)], { (float)x, (float)y });
+                continue;
+            }
             DrawRectangle(x, y, (int)TILE, (int)TILE, ((c + r) % 2) ? ROCK : ROCK_DARK);
             if (!IsSolidTile(m.level, c, r - 1)) DrawRectangle(x, y, (int)TILE, 8, SNOW);
         }
@@ -144,9 +157,30 @@ static void DrawLevelTiles(const Mountain& m) {
 void DrawMountainWorld(const Mountain& m) {
     DrawLevelTiles(m);
     for (int i = 0; i < (int)m.level.checkpoints.size(); i++)
-        DrawFlag(m.level.checkpoints[i], i == m.activeCheckpoint ? GREEN : LIGHTGRAY);
+        DrawFlag(m.level.checkpoints[i], i == m.activeCheckpoint ? GREEN : WHITE, i == m.activeCheckpoint);
     if (m.level.hasGoal)
-        DrawFlag({ m.level.goal.x + TILE * 0.5f, m.level.goal.y + TILE * 0.5f }, GOLD);
+        DrawFlag({ m.level.goal.x + TILE * 0.5f, m.level.goal.y + TILE * 0.5f }, { 255, 205, 80, 255 }, false);
+}
+
+// One layer of distant mountains: a row of peaks that scrolls slower than the level.
+static void DrawRidge(const Mountain& m, float parallax, float baseY, float height, float spacing, Color color) {
+    float shift = m.cam.target.x * parallax;
+    float baseShift = m.cam.target.y * parallax * 0.5f;
+    for (int x = 0; x < m.screenW; x += 2) {
+        float wx = x + shift;
+        float t = fmodf(wx, spacing);
+        if (t < 0) t += spacing;
+        float peak = 1.0f - fabsf(t / spacing - 0.5f) * 2.0f;          // 0 .. 1 .. 0
+        float wobble = 0.35f + 0.65f * (0.5f + 0.5f * sinf(floorf(wx / spacing) * 2.3f));
+        float top = baseY - baseShift - peak * height * wobble;
+        DrawRectangle(x, (int)top, 2, m.screenH - (int)top, color);
+    }
+}
+
+void DrawMountainBackground(const Mountain& m) {
+    DrawRectangleGradientV(0, 0, m.screenW, m.screenH, { 166, 206, 236, 255 }, { 218, 234, 246, 255 });
+    DrawRidge(m, 0.15f, m.screenH * 0.70f, 190.0f, 520.0f, { 201, 220, 236, 255 });
+    DrawRidge(m, 0.30f, m.screenH * 0.92f, 150.0f, 380.0f, { 180, 203, 224, 255 });
 }
 
 static const char* FormatTime(float t) {
@@ -157,7 +191,7 @@ static const char* FormatTime(float t) {
 
 void DrawMountainHud(const Mountain& m, int screenW, int screenH) {
     const char* time = FormatTime(m.time);
-    if (m.showTimer) DrawText(time, screenW - MeasureText(time, 30) - 20, 16, 30, DARKGRAY);
+    if (m.showTimer) DrawText(time, screenW - MeasureText(time, 30) - 20, 48, 30, DARKGRAY);  // under the controls line
     if (!m.won) return;
     DrawRectangle(0, 0, screenW, screenH, Fade(BLACK, 0.4f));
     // Buttons (Play again / Next level / Level select) are drawn below by app.cpp.

@@ -34,9 +34,13 @@ std::vector<CursorPixel> CursorPixels(Vector2 pos) {
     return pixels;
 }
 
+bool CursorInWindow(Vector2 mouse, int screenW, int screenH) {
+    return mouse.x >= 0 && mouse.y >= 0 && mouse.x < screenW && mouse.y < screenH;
+}
+
 void DrawPixelCursor() {
-    if (!IsCursorOnScreen()) return;
     Vector2 mouse = GetMousePosition();
+    if (!CursorInWindow(mouse, GetScreenWidth(), GetScreenHeight())) return;
     mouse.x = (float)(int)mouse.x;  // whole pixels keep the pixel art crisp
     mouse.y = (float)(int)mouse.y;
     for (const CursorPixel& p : CursorPixels(mouse))

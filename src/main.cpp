@@ -3,6 +3,7 @@
 #include "app.h"
 #include "config.h"
 #include "raylib.h"
+#include "sprites.h"
 
 int main() {
     SetConfigFlags(FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
@@ -10,6 +11,7 @@ int main() {
     SetTargetFPS(144);
     SetExitKey(KEY_NULL);  // Esc pauses instead of closing; quit from the menus
     HideCursor();          // the app draws a pixel cursor on menu screens
+    LoadSprites();         // pixel art from assets/ (falls back to shapes if missing)
 
     App app;
     InitApp(app, "levels");
@@ -21,6 +23,7 @@ int main() {
         EndDrawing();
     }
 
+    UnloadSprites();
     CloseWindow();
     return 0;
 }
