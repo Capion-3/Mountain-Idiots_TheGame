@@ -21,7 +21,7 @@ static fs::path MakeLevelDir(std::initializer_list<const char*> files) {
 TEST(display_name_numbered) {
     CHECK(LevelDisplayName("level1.txt") == "Level 1");
     CHECK(LevelDisplayName("level12.txt") == "Level 12");
-    CHECK(LevelDisplayName("kloefter.txt") == "Testbane: kloefter");
+    CHECK(LevelDisplayName("kloefter.txt") == "Test level: kloefter");
 }
 
 TEST(finds_levels_sorted_by_number) {
@@ -32,7 +32,7 @@ TEST(finds_levels_sorted_by_number) {
         CHECK(levels[0].name == "Level 1");
         CHECK(levels[1].name == "Level 2");
         CHECK(levels[2].name == "Level 10");
-        CHECK(levels[3].name == "Testbane: kloefter");  // other names are test levels, after the numbered ones
+        CHECK(levels[3].name == "Test level: kloefter");  // other names are test levels, after the numbered ones
         CHECK(fs::exists(levels[0].path));
     }
     fs::remove_all(dir);

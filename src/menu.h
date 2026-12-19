@@ -1,6 +1,6 @@
 // Level select menu (Josefine): lists every .txt file in levels/ so new levels
 // show up without touching the code. level<N>.txt is shown as "Level N",
-// every other .txt file as "Testbane: <name>".
+// every other .txt file as "Test level: <name>".
 #pragma once
 
 #include <string>
@@ -19,7 +19,7 @@ struct Menu {
     int scroll = 0;  // first visible row (the list scrolls only to keep the selection visible)
 };
 
-// "level12.txt" -> "Level 12"; any other file is a test level: "kloefter.txt" -> "Testbane: kloefter".
+// "level12.txt" -> "Level 12"; any other file is a test level: "kloefter.txt" -> "Test level: kloefter".
 std::string LevelDisplayName(const std::string& fileName);
 
 // All .txt files in dir: level<N> first by number, then other names alphabetically.

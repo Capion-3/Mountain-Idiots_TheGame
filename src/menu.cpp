@@ -25,7 +25,7 @@ std::string LevelDisplayName(const std::string& fileName) {
     if (n >= 0) return "Level " + std::to_string(n);
     std::string name = fileName;
     if (name.size() > 4 && name.compare(name.size() - 4, 4, ".txt") == 0) name.resize(name.size() - 4);
-    return "Testbane: " + name;
+    return "Test level: " + name;
 }
 
 std::vector<LevelEntry> FindLevels(const char* dir) {
@@ -118,11 +118,11 @@ void DrawMenu(const Menu& m, int screenW, int screenH) {
 
     const char* title = "MOUNTAIN IDIOTS";
     DrawText(title, (screenW - MeasureText(title, 64)) / 2, 90, 64, ink);
-    const char* sub = "Vaelg bane";
+    const char* sub = "Choose a level";
     DrawText(sub, (screenW - MeasureText(sub, 28)) / 2, 170, 28, DARKGRAY);
 
     if (m.levels.empty()) {
-        const char* none = "Ingen baner fundet i levels/";
+        const char* none = "No levels found in levels/";
         DrawText(none, (screenW - MeasureText(none, 28)) / 2, screenH / 2, 28, MAROON);
         return;
     }
@@ -140,6 +140,6 @@ void DrawMenu(const Menu& m, int screenW, int screenH) {
     if (first > 0) DrawText("^", screenW / 2 - 6, ROW_TOP - 34, 24, DARKGRAY);
     if (first + ROWS < (int)m.levels.size()) DrawText("v", screenW / 2 - 6, ROW_TOP + ROWS * ROW_H, 24, DARKGRAY);
 
-    const char* help = "Klik eller Enter: spil     Op/ned, W/S eller scroll: vaelg     M i spillet: tilbage hertil";
+    const char* help = "Click or Enter: play     Up/down, W/S or scroll: choose     M in game: back here";
     DrawText(help, (screenW - MeasureText(help, 20)) / 2, screenH - 50, 20, DARKGRAY);
 }

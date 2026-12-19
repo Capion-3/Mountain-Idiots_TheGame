@@ -19,7 +19,8 @@ Banemenu er bygget (branch `menu`). Næste: lave flere baner og testbaner.
 - **Grafik:** simple farvede former nu, pixel art senere. Bjerget bygges i et gitter af tiles, så former kan skiftes ud med pixel art uden at bygge om.
 - **Bane i tekstfil:** `levels/level1.txt`, `#` = klippe, `.` = luft, `S` start, `C` checkpoint, `G` mål. Rettes uden at bygge spillet om (`L` genindlæser).
 - **Ingen usynlige vægge:** uden for banen og i kløfterne er der afgrund. Falder man ud over en kant, er det et stort fald, og man starter fra sidste checkpoint.
-- **Banemenu:** spillet starter i en menu, der viser alle `.txt`-filer i `levels/`. `levelN.txt` vises som **Level N** (sorteret efter nummer), alle andre filer som **Testbane: navn** nederst. `M` i spillet går tilbage til menuen. Musen virker også: klik på en bane for at spille.
+- **Spillets sprog:** al tekst i spillet er på engelsk.
+- **Banemenu:** spillet starter i en menu, der viser alle `.txt`-filer i `levels/`. `levelN.txt` vises som **Level N** (sorteret efter nummer), alle andre filer som **Test level: navn** nederst. `M` i spillet går tilbage til menuen. Musen virker også: klik på en bane for at spille.
 - **Retning:** bjerget går mod højre og opad. Kameraet følger med begge veje.
 - **Fald:** små fald koster bare højde. Store fald (over 8 felter) sender begge tilbage til sidste checkpoint.
 - **Design:** `docs/superpowers/specs/2026-12-19-bjerg-og-kamera-design.md`
@@ -38,6 +39,7 @@ Banemenu er bygget (branch `menu`). Næste: lave flere baner og testbaner.
 
 ## Log
 ### 2026-12-19
+- Al tekst i spillet er nu på engelsk (menu, "You made it!", advarsler i terminalen). Dokumenterne er stadig på dansk.
 - Mus i banemenuen: peg for at markere, klik for at spille, scrollhjul for at flytte. Listen ruller kun, når markeringen ellers ville forsvinde. 56 tests.
 - Banemenu (`src/menu.*`): vælg bane med ↑/↓ eller W/S og Enter, `M` tilbage til menuen. Nye filer i `levels/` dukker selv op. Omdøbte `bjerg1.txt` → `level1.txt`. 50 tests.
 - Spillet finder nu banen, også når det åbnes ved at dobbeltklikke i Finder (leder ved siden af programfilen). 43 tests.

@@ -176,8 +176,8 @@ void DrawMountainHud(const Mountain& m, int screenW, int screenH) {
     DrawText(time, screenW - MeasureText(time, 30) - 20, 16, 30, DARKGRAY);
     if (!m.won) return;
     DrawRectangle(0, 0, screenW, screenH, Fade(BLACK, 0.4f));
-    const char* title = "I klarede det!";
-    const char* sub = TextFormat("Tid: %s     R: spil igen", time);
+    const char* title = "You made it!";
+    const char* sub = TextFormat("Time: %s     R: play again", time);
     DrawText(title, (screenW - MeasureText(title, 60)) / 2, screenH / 2 - 60, 60, RAYWHITE);
     DrawText(sub, (screenW - MeasureText(sub, 28)) / 2, screenH / 2 + 16, 28, RAYWHITE);
 }

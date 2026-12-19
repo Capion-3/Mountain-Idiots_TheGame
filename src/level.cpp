@@ -58,14 +58,14 @@ bool LoadLevel(Level& level, const char* path) {
         file.open(std::string(GetApplicationDirectory()) + path);
     }
     if (!file) {
-        TraceLog(LOG_WARNING, "LEVEL: kunne ikke åbne '%s' - bruger nødbanen", path);
+        TraceLog(LOG_WARNING, "LEVEL: could not open '%s' - using the fallback level", path);
         ParseLevel(level, FALLBACK_LEVEL);
         return false;
     }
     std::stringstream buffer;
     buffer << file.rdbuf();
     if (!ParseLevel(level, buffer.str())) {
-        TraceLog(LOG_WARNING, "LEVEL: '%s' skal have præcis ét S - bruger nødbanen", path);
+        TraceLog(LOG_WARNING, "LEVEL: '%s' must have exactly one S - using the fallback level", path);
         ParseLevel(level, FALLBACK_LEVEL);
         return false;
     }
