@@ -4,40 +4,81 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Første version af bjerget er bygget på branch `bjerg` og klar til at blive prøvet. Næste: spille det igennem og rette banen.
+Alt er samlet i `main` (Bastians kravling/bære/hale op + grafik, karaktervalg, navne, ny Kaboomer). I gang med: flere tegninger (pynt, effekter, ting til senere).
 
 ## Mit ansvar
-- **Bjerget/banen:** afsatser og klipper at klatre på (`src/level.cpp` / `src/level.h`)
-- **Kameraet:** følger spillerne op ad bjerget
-- **Mål og checkpoints:** toppen, flag undervejs og hvad der sker, når man falder
+- **Bjerget/banen:** baner i tekstfiler, kollision med klippen (`src/level.*`)
+- **Kameraet, checkpoints, mål, tid og fald** (`src/mountain.*`)
+- **Navigation:** hovedmenu, banevalg, settings, controls, pause og sejrsskærm (`src/app.*`, `src/menu.*`)
+- **Musepil** i pixel art (`src/cursor.*`)
+- **Grafik / art style** (`art/`)
 
 ## Filer jeg arbejder i
-- `src/level.cpp`, `src/level.h`, `src/mountain.cpp`, `src/mountain.h`, `levels/bjerg1.txt`, `tests/`
-- `src/main.cpp`: kun små ændringer for at koble bjerget og kameraet på. Aftales med Bastian først.
+- `src/level.*`, `src/mountain.*`, `src/app.*`, `src/menu.*`, `src/cursor.*`
+- `levels/`, `tests/` (undtagen `physics_test.cpp`), `art/`
+- Små ændringer i Bastians filer, kun hvor det var nødvendigt: `src/main.cpp` (åbner nu kun vinduet og kører `App`), `src/game.*` (flaget `showControls` og "Esc pause / M levels" i styringsteksten)
 
 ## Beslutninger
-- **Grafik:** simple farvede former nu, pixel art senere. Bjerget bygges i et gitter af tiles, så former kan skiftes ud med pixel art uden at bygge om.
-- **Bane i tekstfil:** `levels/bjerg1.txt`, `#` = klippe, `.` = luft, `S` start, `C` checkpoint, `G` mål. Rettes uden at bygge spillet om (`L` genindlæser).
-- **Fald:** små fald koster bare højde. Store fald (over 8 felter) sender begge tilbage til sidste checkpoint.
-- **Design:** `docs/superpowers/specs/2026-12-19-bjerg-og-kamera-design.md`
-- **Klatring:** lidt af det hele. Man kravler op ad klippevægge, men der er også platforme at hoppe på (aftalt med Bastian). Kravlemekanikken hører til spillerne, altså Bastians del.
+- **Spillets sprog:** al tekst i spillet er på engelsk. Dokumenterne er på dansk.
+- **Banefiler:** `levels/levelN.txt` vises som **Level N** i menuen (sorteret efter nummer). Alle andre `.txt`-filer i `levels/` er testbaner og vises som **Test level: navn**. Nye filer dukker selv op.
+- **Banetegn:** `#` klippe, `.` luft, `S` start, `C` checkpoint, `G` mål (+ Bastians `K` Kaboomer, `P` kålplante, `J` jump pad). `L` genindlæser banen, mens man spiller.
+- **Retning:** bjergene går mod højre og opad. Kameraet følger med begge veje.
+- **Ingen usynlige vægge:** uden for banen og i kløfterne er der afgrund.
+- **Fald:** falder man inde i banen, lander man bare, hvor man lander, og fortsætter. Kun hvis man falder ud af banen (ned i en kløft eller ud over kanten, 8 felter under bunden), starter man fra sidste checkpoint.
+- **Navigation:** Main menu (Levels, Settings, Controls, Quit game) → Levels → spil. `Esc`/`P` pauser (Resume, Restart from checkpoint, Restart level, Controls, Level select, Main menu). Esc lukker ikke spillet. Ved målet: Next level / Play again / Level select. `M` går direkte til banevalget. Mus og tastatur virker i alle menuer.
+- **Settings:** Show timer og Show controls in game (On/Off). Gemmes ikke, når spillet lukkes (endnu).
+- **Musepil:** pixel art, vises kun i menuerne, skjult under spillet.
+- **Klatring:** man kravler op ad klippevægge, men der er også platforme at hoppe på. Kravlingen er Bastians del.
+- **Grafik i spillet:** PNG'er i `assets/`, lavet af `python3 art/pixelart.py art/preview assets`. `src/sprites.*` indlæser dem og vælger tile ud fra naboerne (sne på toppen, kanter, klippe med sten/revner, aldrig to sten ved siden af hinanden). Mangler `assets/`, tegnes de gamle former. Jump padden har stadig Bastians tegning (den er animeret).
+- **Karaktervalg:** efter man har valgt bane: "Choose your idiot". Spiller 1 vælger med A/D og W = klar, spiller 2 med ←/→ og ↑ = klar, eller klik på pilene og Ready. Banen starter, når begge er klar (eller Enter). Man kan ikke vælge samme karakter. Valget huskes til Next level / Play again. Kun udseende. Evner er gemt til senere, så figurerne får navne efter personlighed i stedet: Rudy (rød), Bo (blå), Big Bjorn (skæg, søvnig), Zippy (lille, hyper), Ace (show-off) og Grumbo (gnaven).
+- **Grafikstørrelse:** felter og spillere er 40×40 på skærmen. Pixel art tegnes i 20×20 (figurer 20×24, så hovedet stikker op) og vises 2×.
+
+## Idéer (ikke besluttet)
+- **Art style:** pixel art med store hoveder og små kroppe (inspo 2), bløde farver og farvede kanter i stedet for sorte (inspo 1), enkle bjerg-tiles (inspo 4, men meget enklere). Første prøve: `art/preview/` — se især `cast_6x.png`, `props_6x.png` og `scene_2x.png`. Alt tegnes som tegngitre i `art/pixelart.py` (`python3 art/pixelart.py art/preview` laver PNG'erne igen).
+- **Karaktervalg:** man vælger karakter før banen, og hver har en egenskab med en bagside:
+  - **Anchor** (stor, rolig, kæmpeskæg, søvnige øjne): tung, grebet holder altid, hopper lavt og går langsomt.
+  - **Hopper** (lille, hyper, rodet hår, svedbånd, tungen ude): hopper meget højt, men er så let, at den bliver revet med.
+  - **Swinger** (show-off, briller i panden, flagrende halstørklæde, stort grin): kan svinge partneren over brede kløfter, men grebet glider.
+  - **Yanker** (sur, unibryn, overskæg, hjelm med lygte, reb over skulderen): kan rykke i kæden og kaste partneren op mod sig, også ud over kanter ved et uheld.
+  - Andre idéer: Sprinter, Gecko (griber i lofter), Double Jumper, Boomer (tåler Kaboomeren).
+- **To af karaktererne er baseret på Josefine og Bastian** (kræver en beskrivelse af hår, briller, tøj og farver).
+- **Karaktervalgs-skærm:** mellem Levels og banen; spiller 1 vælger med A/D, spiller 2 med ←/→, banen starter, når begge er klar. Skærmen er min del, egenskaberne er Bastians.
 
 ## Næste skridt
-- [ ] Spille `levels/bjerg1.txt` igennem og rette svære/umulige hop
-- [ ] Aftale med Bastian, at bjerget kobles på `main.cpp`, som det er gjort på `bjerg` (se "Til Bastian")
-- [ ] Merge `bjerg` ind i `dev`, når Bastian er med på det
-- [ ] Lave ruter, hvor man skal kravle, når Bastians kravling er klar
+- [ ] Flere tegninger (i gang)
+- [ ] Pixel art til jump pad og prutsky, flere frames til Big Bjorn, Zippy, Ace og Grumbo
+- [ ] Greb vises stadig som en hvid firkant om spilleren — kunne være pænere med sprites
+- [ ] Sige ja/nej til art style-prøven og rette det, der ikke rammer
+- [ ] Spille `levels/level1.txt` igennem og rette hop og kløfter
+- [ ] Gemme settings, når spillet lukkes
+- [ ] Ruter, hvor man skal kravle, når Bastians kravling er klar
 
 ## Til Bastian
-- Bjerget skal kobles på `main.cpp` nogle få steder. Se listen under "Sammenkobling med Bastians kode" i designet. Er du ok med den?
-- Kæden er en lige linje, der går igennem klippehjørner. Skal den rigtigt bøje om klipperne, når én hænger ud over en kant? Det er din del.
-- Bjerget giver dig `wallLeft`/`wallRight` for hver spiller, som du kan bruge til kravling.
+- **`main` har nu alt** (2026-12-20): din `dev` (kravling, bære, hale op) + min `grafik` (pixel art, karaktervalg, navne, ny Kaboomer). Eneste konflikt var styringsteksten i `DrawGame` — nu "grip/climb" + "Esc pause  M levels". 124 tests grønne. **Hent `main` ind i `dev`, før du bygger videre** (`git switch dev && git merge origin/main`).
+- **Grafik i dine filer, kun tegning:** `DrawPlayer` (sprite + `skin`/`facing` i `Player`), `DrawPlants` (kål-sprite), `DrawKaboomer` (ny pixel-Kaboomer: rolig/sur ansigt efter `anger`, blink efter lunten, pupil mod `lookAt`, ben efter `walkPhase` — din gamle tegning er reserve uden `assets/`), `DrawGame` (min baggrund). Din udholdenhedsbar og fart-prikker tegnes stadig ovenpå.
+- **Controls-skærmen** viser nu også kravling og skub/grib/hal op.
+- **Fald:** kun tilbage, når man falder ud af bunden af banen (`FALL_OUT_DEPTH`). **Esc** pauser.
 
 ## Log
+### 2026-12-20
+- Samlede Bastians `dev` og `grafik` i `main` og pushede. Controls-skærm opdateret med kravling og skub/grib/hal op. 124 tests.
+- Nye navne efter personlighed: Rudy, Bo, Big Bjorn, Zippy, Ace, Grumbo (`SKIN_*` og filerne i `assets/` omdøbt).
+- Ny Kaboomer i pixel art: lille kasse-fyr på støvler med lunte. Rolig = lilla, søvnigt øje, smil og røde kinder. Sur (fra `anger` 0.4) = rød, opspilet øje, skråt bryn, sammenbidte tænder. Blinker hvidt med mørk kant, når lunten brænder. Pupillen tegnes i koden og kigger på spilleren; benene skifter, når den går. Bastians figur-tegning er tilbage som reserve uden `assets/`. 111 tests.
+- Musepilen var usynlig i menuen, hvis musen allerede stod over vinduet, da spillet startede. Nu tjekkes musens position i stedet for raylibs `IsCursorOnScreen`. 108 tests.
+- Karaktervalg ("Choose your idiot") mellem banevalg og bane, med tastatur og mus. Spillernes `skin` sættes ud fra valget. 107 tests.
+- Grafik i spillet (`src/sprites.*`, `assets/`): bjerg-tiles, flag (grønt når nået, guld ved målet), idioter med stå/gå/hop og retning, kålplante, Kaboomerens krop (Bastians ben, øje og bryn tegnes stadig ovenpå), himmel med to lag bjerge, der glider langsommere end banen. Tiden flyttet ned under styringsteksten. 100 tests.
+- Merget `menu` ind i `main` (konflikter løst: banefil, `game.cpp`, README). Bastians `P` og `J` sat ind i `level1.txt`.
+
 ### 2026-12-19
-- Byggede bjerget på branch `bjerg`: bane fra `levels/bjerg1.txt`, kollision, kamera der følger med op, checkpoints (flag), store fald sender tilbage, mål på toppen med tid. `L` genindlæser banen.
-- Rettet efter review: at hænge i kæden under en lavere partner tæller ikke længere som stort fald; mellemrum i enden af banelinjer gør ikke banen bredere (30 tests).
-- Koblede bjerget på `src/main.cpp` (kollision, kæden over klippen, reset, kamera, tegning). Tilføjede `make test` (28 tests).
-- Besluttede: simple former først, bjerget i et tile-gitter (klar til pixel art senere).
-- Testede Bastians prototype på min Mac: bygger og kører med `make run`.
-- Lavede de her dokumentationsfiler.
+- Art style-prøve (`art/`): 4 karakterer med personlighed (Anchor, Hopper, Swinger, Yanker), to generiske idioter (rød/blå) med stå/gå/hop, Kaboomer rolig/sur, kålplante, jump pad, flag og 8 bjerg-tiles (sne, kanter, klippe i 3 varianter) og en testscene med bjerge i baggrunden.
+- Fald: ikke længere tilbage til checkpoint efter 8 felters fald. Kun når man falder ud af bunden af banen (`FALL_OUT_DEPTH`). 78 tests.
+- Navigation (`src/app.*`): hovedmenu, Settings, Controls-skærm med alle taster, pause-menu, sejrsskærm med Next level. Musepilen er mindre og skjult under spillet. 79 tests.
+- Pixel-art-musepil (`src/cursor.*`). Formen er et tegngitter i `cursor.cpp`.
+- Al tekst i spillet er nu på engelsk.
+- Mus i banemenuen: peg for at markere, klik for at spille, scrollhjul for at flytte.
+- Banemenu (`src/menu.*`): nye filer i `levels/` dukker selv op. Omdøbte `bjerg1.txt` → `level1.txt`.
+- Spillet finder banen, også når det åbnes ved at dobbeltklikke i Finder.
+- Ny `levels/level1.txt`: 144×40 felter, starter nede til venstre, mål oppe til højre, kløfter ned i afgrunden, 2 checkpoints.
+- Fjernede de usynlige vægge: uden for banen er der luft (`IsSolidTile`). Gælder også kæden og Kaboomeren.
+- Byggede bjerget på branch `bjerg`: bane fra tekstfil, kollision, kamera, checkpoints, mål med tid. Rettet efter review. Merget ind i `dev` af Bastian.
+- Testede Bastians prototype og lavede de her dokumentationsfiler.

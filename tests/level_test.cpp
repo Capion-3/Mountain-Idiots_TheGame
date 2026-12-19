@@ -36,12 +36,13 @@ TEST(parse_needs_one_start) {
     CHECK(!ParseLevel(l, "S.S"));
 }
 
-TEST(outside_bounds) {
+TEST(outside_is_air) {
+    // No invisible walls: beside, below and above the level there is only air.
     Level l;
     CHECK(ParseLevel(l, "..\nS."));
-    CHECK(IsSolidTile(l, -1, 0));
-    CHECK(IsSolidTile(l, 2, 0));
-    CHECK(IsSolidTile(l, 0, 2));
+    CHECK(!IsSolidTile(l, -1, 0));
+    CHECK(!IsSolidTile(l, 2, 0));
+    CHECK(!IsSolidTile(l, 0, 2));
     CHECK(!IsSolidTile(l, 0, -1));
 }
 
@@ -74,14 +75,30 @@ TEST(crlf_line_endings) {
 
 TEST(real_level_parses) {
     Level l;
-    CHECK(LoadLevel(l, "levels/bjerg1.txt"));
-    CHECK(l.width == 32);
+    CHECK(LoadLevel(l, "levels/level1.txt"));
+    CHECK(l.width >= 4 * 32);                   // several screens wide: the climb goes right
     CHECK(l.checkpoints.size() == 2);
     CHECK(l.hasGoal);
+    CHECK(l.goal.x > l.start.x + 100 * TILE);    // goal far to the right of the start...
+    CHECK(l.goal.y < l.start.y - 25 * TILE);     // ...and far above it
 }
 
 TEST(trailing_whitespace_does_not_widen_level) {
     Level l;
     CHECK(ParseLevel(l, "##  \nS# \t\n"));
     CHECK(l.width == 2);
+}
+
+#include <unistd.h>
+
+TEST(finds_level_when_started_from_another_folder) {
+    // Double-clicking the game in Finder starts it in the home folder, not the repo.
+    char cwd[4096];
+    CHECK(getcwd(cwd, sizeof(cwd)) != nullptr);
+    CHECK(chdir("/tmp") == 0);
+    Level l;
+    bool ok = LoadLevel(l, "levels/level1.txt");
+    CHECK(chdir(cwd) == 0);
+    CHECK(ok);
+    CHECK(l.width >= 4 * 32);
 }

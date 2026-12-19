@@ -41,6 +41,8 @@ struct Player {
     PlayerInput    input;        // latest input
     PlayerControls controls;
     Color    color;
+    int      skin = 0;     // which character it looks like (Skin in sprites.h)
+    int      facing = 1;   // -1 left, +1 right (last direction walked)
 };
 
 PlayerInput ReadPlayerInput(const PlayerControls& controls);

@@ -1,4 +1,5 @@
 #include "enemy.h"
+#include "sprites.h"
 
 #include <cmath>
 
@@ -160,6 +161,33 @@ void DrawKaboomer(const Kaboomer& k) {
     }
 
     const float s = cfg::KABOOMER_SIZE;
+    bool blinkWhite = false;  // while the fuse burns it blinks, faster and faster
+    if (k.state == KaboomerState::Fuse) {
+        float blinkRate = 6.0f + 20.0f * (k.timer / cfg::KABOOMER_FUSE_TIME);
+        blinkWhite = fmodf(k.timer * blinkRate, 1.0f) < 0.5f;
+    }
+
+    if (Sprites().loaded) {
+        // Pixel art (Josefine): 20x16 face + 20x4 legs, drawn 2x, feet on the ground.
+        // The mood (anger) picks the face; the pupil is drawn here so it can look at you.
+        const SpriteSet& art = Sprites();
+        float footY = k.pos.y + s * 0.5f;
+        Vector2 faceTL = { k.pos.x - 20.0f, footY - 40.0f };
+        bool flip = k.facing < 0;
+        bool stepping = fabsf(k.vel.x) > 5.0f && sinf(k.walkPhase) < 0.0f;
+        DrawArt(art.kaboomerLegs[stepping ? 1 : 0], { faceTL.x, footY - 8.0f }, flip);
+        KaboomerFace face = KaboomerFaceFor(k.anger, blinkWhite);
+        DrawArt(art.kaboomer[(int)face], faceTL, flip);
+        bool angry = face == KaboomerFace::Angry || face == KaboomerFace::AngryFlash;
+        int size = angry ? 3 : 2;                    // art pixels
+        int col = flip ? 19 - 9 - (size - 1) : 9;    // pupil column in the sprite
+        Vector2 eye = { faceTL.x + 20.0f, faceTL.y + 17.0f };
+        Vector2 off = KaboomerPupilOffset(eye, k.lookAt, k.anger);
+        DrawRectangle((int)(faceTL.x + col * ART_SCALE + off.x), (int)(faceTL.y + 8 * ART_SCALE + off.y),
+                      (int)(size * ART_SCALE), (int)(size * ART_SCALE), { 42, 34, 48, 255 });
+        return;
+    }
+
     const Color body = ColorLerp({ 150, 80, 170, 255 }, { 190, 60, 110, 255 }, k.anger);
 
     // Two legs: swing back and forth while walking.
@@ -172,11 +200,7 @@ void DrawKaboomer(const Kaboomer& k) {
 
     // Body sits on the legs. While the fuse burns it blinks, faster and faster.
     Rectangle r = { k.pos.x - s * 0.5f, k.pos.y - s * 0.5f - 4.0f, s, s * 0.8f };
-    Color c = body;
-    if (k.state == KaboomerState::Fuse) {
-        float blinkRate = 6.0f + 20.0f * (k.timer / cfg::KABOOMER_FUSE_TIME);
-        if (fmodf(k.timer * blinkRate, 1.0f) < 0.5f) c = WHITE;
-    }
+    Color c = blinkWhite ? WHITE : body;
     DrawRectangleRec(r, c);
     DrawRectangleLinesEx(r, 2.0f, ColorBrightness(body, -0.4f));
 

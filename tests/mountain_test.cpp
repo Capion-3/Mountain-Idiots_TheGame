@@ -37,25 +37,37 @@ TEST(reset_keeps_time) {
     CHECK(m.time >= 5);
 }
 
-TEST(big_fall_respawns) {
-    Mountain m = Make();
-    StepMountain(m, At(140, 1000), At(180, 1000), 0.01f, false, false);
-    CHECK(!StepMountain(m, At(140, 1000), At(180, 1000 + 319, false), 0.01f, false, false));
-    CHECK(StepMountain(m, At(140, 1000), At(180, 1000 + 321, false), 0.01f, false, false));
+// 8 x 40 tiles (1600 px tall): start near the bottom, lots of room to fall inside the level.
+static Mountain MakeTall() {
+    std::string text;
+    for (int i = 0; i < 37; i++) text += "........\n";
+    text += "...S....\n########\n########\n";
+    Level l;
+    ParseLevel(l, text);
+    Mountain m;
+    InitMountainFromLevel(m, l, 320, 160);
+    return m;
 }
 
-TEST(hanging_is_not_big_fall) {
-    Mountain m = Make();
-    StepMountain(m, At(140, 1000), At(180, 1000), 0.01f, false, false);
-    CHECK(!StepMountain(m, At(140, 1000), At(180, 1000 + 220, false), 0.01f, false, false));
+TEST(long_fall_inside_level_does_not_respawn) {
+    // Falling from the top of the level all the way down just lands you lower.
+    Mountain m = MakeTall();
+    StepMountain(m, At(140, 20), At(180, 20), 0.01f, false, false);
+    CHECK(!StepMountain(m, At(140, 20), At(180, 1500, false), 0.01f, false, false));
 }
 
-TEST(big_fall_resets_fall_tracking) {
-    Mountain m = Make();
-    StepMountain(m, At(140, 1000), At(180, 1000), 0.01f, false, false);
-    CHECK(StepMountain(m, At(140, 1000), At(180, 1400, false), 0.01f, false, false));
-    // After the respawn the players are at the start; a short airborne moment there is no fall.
-    CHECK(!StepMountain(m, At(140, 180, false), At(180, 180, false), 0.01f, false, false));
+TEST(falling_out_of_the_level_respawns) {
+    Mountain m = MakeTall();
+    const float bottom = 40 * TILE;
+    CHECK(!StepMountain(m, At(140, 1480), At(180, bottom + FALL_OUT_DEPTH - 1, false), 0.01f, false, false));
+    CHECK(StepMountain(m, At(140, 1480), At(180, bottom + FALL_OUT_DEPTH + 1, false), 0.01f, false, false));
+}
+
+TEST(hanging_below_the_bottom_edge_is_not_out) {
+    // Hanging on the chain (240 px) under a partner on the lowest ledge is not falling out.
+    Mountain m = MakeTall();
+    const float bottom = 40 * TILE;
+    CHECK(!StepMountain(m, At(140, bottom - 20), At(180, bottom - 20 + 240, false), 0.01f, false, false));
 }
 
 TEST(win_needs_both) {
@@ -119,9 +131,16 @@ TEST(camera_follows_up) {
     CHECK(m.cam.target.y > 390 && m.cam.target.y < 410);
 }
 
-TEST(caught_by_lower_partner_is_not_big_fall) {
-    // p1 last stood one ledge (120 px) above p2, slips and hangs 220 px below p2.
-    Mountain m = Make();
-    StepMountain(m, At(140, 880), At(180, 1000), 0.01f, false, false);
-    CHECK(!StepMountain(m, At(140, 1220, false), At(180, 1000), 0.01f, false, false));
+TEST(camera_follows_right) {
+    Level l;
+    std::string wide;
+    for (int i = 0; i < 6; i++) wide += std::string(40, '.') + "\n";
+    wide += "S" + std::string(39, '.') + "\n" + std::string(40, '#') + "\n";
+    ParseLevel(l, wide);  // 40 tiles = 1600 px wide, screen is 320
+    Mountain m;
+    InitMountainFromLevel(m, l, 320, 160);
+    float startX = m.cam.target.x;
+    for (int i = 0; i < 200; i++) StepMountain(m, At(800, 260), At(840, 260), 0.05f, false, false);
+    CHECK(m.cam.target.x > startX + 500);
+    CHECK(m.cam.target.x > 810 && m.cam.target.x < 830);
 }

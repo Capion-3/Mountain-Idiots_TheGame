@@ -1,24 +1,29 @@
 // MountainIdiots: two players chained together, climbing a mountain.
 
+#include "app.h"
 #include "config.h"
-#include "game.h"
 #include "raylib.h"
+#include "sprites.h"
 
 int main() {
     SetConfigFlags(FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
     InitWindow(cfg::SCREEN_W, cfg::SCREEN_H, "MountainIdiots");
     SetTargetFPS(144);
+    SetExitKey(KEY_NULL);  // Esc pauses instead of closing; quit from the menus
+    HideCursor();          // the app draws a pixel cursor on menu screens
+    LoadSprites();         // pixel art from assets/ (falls back to shapes if missing)
 
-    Game game;
-    InitGame(game, "levels/bjerg1.txt");
+    App app;
+    InitApp(app, "levels");
 
-    while (!WindowShouldClose()) {
-        UpdateGame(game, GetFrameTime());
+    while (!WindowShouldClose() && !app.quit) {
+        StepApp(app, ReadAppInput(), GetFrameTime());
         BeginDrawing();
-        DrawGame(game);
+        DrawApp(app);
         EndDrawing();
     }
 
+    UnloadSprites();
     CloseWindow();
     return 0;
 }

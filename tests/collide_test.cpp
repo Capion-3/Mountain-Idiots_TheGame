@@ -52,12 +52,22 @@ TEST(corner_not_tunneling) {
     CHECK(c.grounded);
 }
 
-TEST(edge_of_world) {
-    Level l = Make("S.");
+TEST(can_leave_the_level_sideways) {
+    // Walking off the left edge is not stopped by an invisible wall.
+    Level l = Make("S.\n##");
     Vector2 pos = { 10, 20 }, vel = { -100, 0 };
     Contact c = CollideBox(l, pos, vel, BOX);
-    CHECK_NEAR(pos.x, 20);
-    CHECK(c.wallLeft);
+    CHECK_NEAR(pos.x, 10);
+    CHECK_NEAR(vel.x, -100);
+    CHECK(!c.wallLeft);
+}
+
+TEST(nothing_below_the_level) {
+    Level l = Make("S.");
+    Vector2 pos = { 20, 60 }, vel = { 0, 300 };  // fully below the bottom row
+    Contact c = CollideBox(l, pos, vel, BOX);
+    CHECK_NEAR(pos.y, 60);
+    CHECK(!c.grounded);
 }
 
 TEST(standing_still_on_floor_is_grounded) {

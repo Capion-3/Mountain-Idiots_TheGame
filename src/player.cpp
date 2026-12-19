@@ -1,5 +1,7 @@
 #include "player.h"
 
+#include "sprites.h"
+
 #include <cmath>
 
 #include "config.h"
@@ -76,6 +78,8 @@ void ResetPlayer(Player& p, Vector2 pos) {
 
 void SetPlayerInput(Player& p, const PlayerInput& in) {
     p.input.move = in.move;
+    if (in.move < -0.1f) p.facing = -1;
+    if (in.move > 0.1f) p.facing = 1;
     p.input.gripHeld = in.gripHeld;
     p.input.interactHeld = in.interactHeld;
     if (in.jumpPressed) p.jumpBuffer = cfg::JUMP_BUFFER;
@@ -208,8 +212,18 @@ void CollidePlayer(Player& p, const Level& level) {
 
 void DrawPlayer(const Player& p) {
     Rectangle r = { p.body.pos.x - HALF.x, p.body.pos.y - HALF.y, cfg::PLAYER_SIZE, cfg::PLAYER_SIZE };
-    DrawRectangleRec(r, p.color);
-    DrawRectangleLinesEx(r, 3.0f, ColorBrightness(p.color, -0.4f));
+    const SpriteSet& art = Sprites();
+    if (art.loaded && p.skin >= 0 && p.skin < SKIN_COUNT) {
+        // Pixel art (Josefine): 20x24 drawn 2x, feet on the bottom of the box, head sticking up.
+        const SkinTextures& sk = art.skins[p.skin];
+        PlayerFrame f = PlayerFrameFor(p.contacts.ground || p.gripping, p.body.vel.x, GetTime());
+        Texture2D tex = f == PlayerFrame::Jump ? sk.jump : (f == PlayerFrame::Step ? sk.step : sk.idle);
+        DrawArt(tex, { r.x, r.y + r.height - tex.height * ART_SCALE }, p.facing < 0);
+        r.y -= 8.0f;  // fart dots and grip marker go above the taller sprite
+    } else {
+        DrawRectangleRec(r, p.color);
+        DrawRectangleLinesEx(r, 3.0f, ColorBrightness(p.color, -0.4f));
+    }
     if (p.gripping) {
         DrawRectangleLinesEx({ r.x - 4, r.y - 4, r.width + 8, r.height + 8 }, 2.0f, WHITE);
     }

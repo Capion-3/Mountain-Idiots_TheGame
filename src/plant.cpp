@@ -1,4 +1,5 @@
 #include "plant.h"
+#include "sprites.h"
 
 #include <algorithm>
 #include <cmath>
@@ -53,6 +54,11 @@ void DrawPlants(const std::vector<Plant>& plants) {
             continue;
         }
         float wobble = sinf(plant.bob * 2.5f) * 1.5f;
+        if (Sprites().loaded) {
+            // Pixel art (Josefine): 20x20 cabbage in its pot of soil, wobbling a little.
+            DrawArt(Sprites().cabbage, { base.x - 20.0f + roundf(wobble), base.y - 34.0f });
+            continue;
+        }
         Vector2 head = { base.x + wobble, base.y - 13.0f };
         DrawCircleV({ head.x - 8.0f, head.y + 4.0f }, 7.0f, leafDark);   // outer leaves
         DrawCircleV({ head.x + 8.0f, head.y + 4.0f }, 7.0f, leafDark);

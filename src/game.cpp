@@ -3,11 +3,14 @@
 #include <cmath>
 
 #include "config.h"
+#include "sprites.h"
 #include "coop.h"
 #include "raymath.h"
 
 static void SetupPlayers(Game& g) {
     g.p1.color = { 220, 70, 60, 255 };
+    g.p1.skin = SKIN_RUDY;
+    g.p2.skin = SKIN_BO;
     g.p1.controls = { KEY_A, KEY_D, KEY_W, KEY_LEFT_SHIFT, KEY_S, 0 };
     g.p2.color = { 60, 120, 220, 255 };
     g.p2.controls = { KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_RIGHT_SHIFT, KEY_DOWN, 1 };
@@ -118,7 +121,7 @@ void UpdateGame(Game& g, float frameTime) {
 }
 
 void DrawGame(const Game& g) {
-    ClearBackground({ 180, 215, 240, 255 });
+    DrawMountainBackground(g.mountain);  // sky and distant mountains (Josefine)
 
     BeginMode2D(g.mountain.cam);
     DrawMountainWorld(g.mountain);
@@ -133,8 +136,9 @@ void DrawGame(const Game& g) {
     EndMode2D();
 
     DrawMountainHud(g.mountain, cfg::SCREEN_W, cfg::SCREEN_H);
-    DrawText("P1: A/D W, LShift grip (+ into wall = climb), S push/grab   P2: arrows Up, RShift grip, Down push/grab   R checkpoint  L reload  F1 debug",
-             20, 20, 18, DARKGRAY);
+    if (g.showControls)
+        DrawText("P1: A/D W, LShift grip/climb, S push/grab   P2: arrows, RShift grip/climb, Down push/grab   R checkpoint  L reload  Esc pause  M levels  F1 debug",
+                 20, 20, 18, DARKGRAY);
     if (g.debug) {
         DrawText(TextFormat("chain stretch: %3.0f%%", (ChainStretch(g.chain, g.p1.body, g.p2.body) - 1.0f) * 100.0f),
                  20, 46, 18, DARKGRAY);
