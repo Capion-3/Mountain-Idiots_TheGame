@@ -45,10 +45,8 @@ constexpr int   MAX_FARTS          = 6;
 constexpr float FART_JUMP_SPEED    = 620.0f; // the mid-air second jump
 constexpr float PLANT_REGROW_TIME  = 8.0f;   // an eaten plant grows back after this
 
-// Jump pads (pad.cpp): land on pads at the same time as your partner
-constexpr float PAD_LAUNCH_SPEED   = 1300.0f;  // together: ~8 tiles high (the chain has to be lifted too)
-constexpr float PAD_SOLO_BOUNCE    = 450.0f;   // landing alone: a little bounce (0 = none)
-constexpr float PAD_SYNC_WINDOW    = 0.15f;    // how close together the two landings must be
+// Jump pads (pad.cpp): land on one and it launches you
+constexpr float PAD_LAUNCH_SPEED   = 1300.0f;  // ~8 tiles high (the chain has to be lifted too)
 constexpr float PAD_MIN_LAND_SPEED = 150.0f;   // falling at least this fast counts as landing on it
 
 // Push / grab between the players (coop.cpp)

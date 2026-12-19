@@ -465,34 +465,31 @@ static float LowestVy(Game& g, Player& p, float seconds) {
     return lowest;  // most upward speed seen
 }
 
-TEST(pads_launch_when_landing_together) {
+TEST(pads_merge_into_one_wide_pad) {
+    Game g = PadGame();  // "JJ"
+    CHECK(g.pads.pads.size() == 1);
+    CHECK_NEAR(g.pads.pads[0].right - g.pads.pads[0].left, 2 * TILE);
+}
+
+TEST(pad_launches_whoever_lands_on_it) {
     Game g = PadGame();
-    CHECK(g.pads.pads.size() == 2);
-    Place(g, { 380, 380 }, { 420, 380 });  // both drop from the same height
-    float highest = 1e9f, lowestVy = 0.0f;
+    Place(g, { 380, 380 }, { 300, 460 });  // only P1 drops onto the pad
+    float p1Vy = LowestVy(g, g.p1, 0.4f);
+    CHECK(p1Vy < -1000.0f);
+}
+
+TEST(pad_launches_both_the_same) {
+    Game g = PadGame();
+    Place(g, { 380, 380 }, { 420, 380 });  // both drop onto it together
+    float lowest1 = 0.0f, lowest2 = 0.0f, highest = 1e9f;
     for (int i = 0; i < (int)(1.2f / cfg::FIXED_DT); i++) {
         StepGame(g);
+        lowest1 = fminf(lowest1, g.p1.body.vel.y);
+        lowest2 = fminf(lowest2, g.p2.body.vel.y);
         highest = fminf(highest, g.p1.body.pos.y);
-        lowestVy = fminf(lowestVy, g.p2.body.vel.y);
     }
-    CHECK(lowestVy < -1000.0f);        // P2 launched too
+    CHECK(lowest1 < -1000.0f && lowest2 < -1000.0f);
     CHECK(460.0f - highest > 250.0f);  // way higher than a normal jump (~128 px)
-}
-
-TEST(pads_allow_a_small_timing_gap) {
-    Game g = PadGame();
-    Place(g, { 380, 380 }, { 420, 340 });  // P2 lands ~0.07 s later
-    float p1Vy = LowestVy(g, g.p1, 0.6f);
-    CHECK(p1Vy < -1000.0f);  // the first lander got topped up mid-bounce
-}
-
-TEST(pads_alone_or_too_late_is_a_small_bounce) {
-    Game g = PadGame();
-    Place(g, { 380, 380 }, { 420, 160 });  // P2 lands ~0.25 s later: too late
-    float p1Vy = LowestVy(g, g.p1, 0.32f);
-    CHECK(p1Vy < -300.0f && p1Vy > -800.0f);  // P1 alone: just a little bounce
-    float p2Vy = LowestVy(g, g.p2, 0.4f);
-    CHECK(p2Vy > -800.0f);  // P2 too late: also only a bounce
 }
 
 TEST(pads_do_nothing_when_you_walk_onto_them) {

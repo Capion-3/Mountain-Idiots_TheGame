@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Jump pads er færdige (man skal lande på dem samtidig). Næste: kravling op ad klippevægge.
+Jump pads er færdige. Næste: kravling op ad klippevægge.
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
@@ -12,7 +12,7 @@ Jump pads er færdige (man skal lande på dem samtidig). Næste: kravling op ad 
 - **Kravling:** op ad klippevægge (aftalt med Josefine)
 - **Kaboomer:** fjenden der går hen til en og eksploderer
 - **Kålplanter:** spis dem for prut-dobbelthop
-- **Jump pads:** fjederplader, der skyder begge op, når de lander samtidig
+- **Jump pads:** fjederplader, der skyder en højt op, når man lander på dem
 - **Samarbejde mellem spillerne:** kollision, stå på hinandens hoveder, skub og grib
 
 ## Filer jeg arbejder i
@@ -34,13 +34,13 @@ Jump pads er færdige (man skal lande på dem samtidig). Næste: kravling op ad 
 - **Greb tæller som at stå** for dit store-fald-tjek, så det ikke er et fald at hænge under en, der griber.
 - **Tests:** mine fysiktests er flyttet over i dit `TEST`/`CHECK`-system. `make test` kører begge dele (40 tests, alle grønne).
 - Mit testrum (`level.*` med firkantede klipper) er slettet. Dit bjerg har erstattet det.
-- **Ny tile `J` = jump pad.** Skyder begge ca. 8 felter op, når de lander på pads samtidig (alene giver den kun et lille hop). Læg dem gerne i par (`JJ`), så begge kan stå på hver sin. Jeg har sat `JJ` til højre for start på `dev`. Samme råd som med `P`: tag din bane ved konflikt og sæt dem ind, hvor det giver mening, fx under en høj afsats, man ikke kan nå ellers.
+- **Ny tile `J` = jump pad.** Lander man på den, bliver man skudt ca. 8 felter op. Flere `J` ved siden af hinanden bliver én bred pad: lav dem gerne 3 brede (`JJJ`), så begge kan lande på den. Jeg har sat `JJJ` til højre for start på `dev`. Samme råd som med `P`: tag din bane ved konflikt og sæt dem ind, hvor det giver mening, fx under en høj afsats, man ikke kan nå ellers.
 - **Ny tile `P` = kålplante.** Én linje i `ParseLevel` + `plantSpawns` i `Level`, ligesom `K`. Jeg har sat to `P` i `levels/bjerg1.txt` på `dev` (nær start). Din nye bane på `bjerg-hoejre` giver nok en konflikt i banefilen: tag bare din version og sæt nogle `P` ind, der hvor et ekstra hop giver mening (fx før en svær kløft).
 - **Kaboomeren er blevet sværere:** den ser en på op til 450 px (ikke gennem klippe) og styrter mod en. Sæt den gerne et sted, hvor man har plads til at hoppe over den. Den kan også glide ud over kanter.
 
 ## Log
 ### 2026-12-19
-- **Jump pads** (`J` i banefilen): padden reagerer, i det øjeblik man lander på den (ingen hop-knap). Lander begge spillere på en pad inden for 0,15 sekunder af hinanden, bliver begge skudt ca. 8 felter op. Lander man alene (eller for sent), giver den et lille hop, så man kan hoppe i takt og vente på makkeren. At gå ind på en pad gør ingenting (`src/pad.*`).
+- **Jump pads** (`J` i banefilen, flere `J` ved siden af hinanden = én bred pad): lander man på padden, bliver man skudt ca. 8 felter op med det samme, uanset om det er én eller begge. At gå ind på den gør ingenting. Lander kun den ene, river kæden makkeren med, så det betaler sig at time hoppet og lande sammen (`src/pad.*`).
 - **Prut-mekanikken er ændret:** almindelige hop prutter ikke længere. Spiser man en kålplante (`P` i banefilen), får man 3 prutter (max 6). En prut er et dobbelthop i luften med prutsky. Ét prut-hop pr. gang man er i luften. Grønne prikker over hovedet viser, hvor mange man har. Planten gror igen efter 8 sekunder (`src/plant.*`).
 - **Prutskyer:** hvert hop er prut-drevet. En grøn-brun sky blæser ud modsat hoppet (hopper man op og til højre, kommer den ud nede til venstre). Kun grafik, ingen fysik (`src/effects.*`).
 - **Kaboomeren har humør:** rolig går den langsomt frem og tilbage og vender ved kanter. Ser den en spiller (ikke gennem klippe), fryser den kort, øjet bliver større og kigger på en, og et surt øjenbryn kommer frem. Så styrter den mod en. Den speeder op og bremser langsomt og løber videre et øjeblik, når den er forbi, så hopper man over den, glider den forbi. Den eksploderer kun, hvis den rører en (kort lunte). Mister den en af syne i 2 sekunder, falder den til ro. Den kan glide ud over en kant og falde ned.
