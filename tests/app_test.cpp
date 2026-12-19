@@ -255,8 +255,8 @@ TEST(app_level_goes_to_character_select) {
     Choose(app, "Level 1");
     CHECK(app.screen == Screen::CharacterSelect);
     CHECK(CursorVisible(app));
-    CHECK(app.skins[0] == SKIN_RED);
-    CHECK(app.skins[1] == SKIN_BLUE);
+    CHECK(app.skins[0] == SKIN_RUDY);
+    CHECK(app.skins[1] == SKIN_BO);
 }
 
 TEST(app_character_select_cycles_and_skips_partner) {
@@ -266,11 +266,11 @@ TEST(app_character_select_cycles_and_skips_partner) {
     Choose(app, "Level 1");
     AppInput right{}; right.p1Right = true;
     StepApp(app, right, 0.0f);
-    CHECK(app.skins[0] == SKIN_ANCHOR);  // skips Blue, which player 2 has
+    CHECK(app.skins[0] == SKIN_BJORN);  // skips Blue, which player 2 has
     AppInput left{}; left.p1Left = true;
     StepApp(app, left, 0.0f);
     StepApp(app, left, 0.0f);
-    CHECK(app.skins[0] == SKIN_YANKER);  // Red -> wraps around to the last one
+    CHECK(app.skins[0] == SKIN_GRUMBO);  // Red -> wraps around to the last one
 }
 
 TEST(app_both_ready_starts_with_chosen_looks) {
@@ -288,8 +288,8 @@ TEST(app_both_ready_starts_with_chosen_looks) {
     AppInput ready2{}; ready2.p2Ready = true;
     StepApp(app, ready2, 0.0f);
     CHECK(app.screen == Screen::Playing);
-    CHECK(app.game.p1.skin == SKIN_ANCHOR);
-    CHECK(app.game.p2.skin == SKIN_HOPPER);
+    CHECK(app.game.p1.skin == SKIN_BJORN);
+    CHECK(app.game.p2.skin == SKIN_ZIPPY);
 }
 
 TEST(app_ready_player_cannot_change) {
@@ -301,10 +301,10 @@ TEST(app_ready_player_cannot_change) {
     StepApp(app, ready1, 0.0f);
     AppInput right{}; right.p1Right = true;
     StepApp(app, right, 0.0f);
-    CHECK(app.skins[0] == SKIN_RED);
+    CHECK(app.skins[0] == SKIN_RUDY);
     StepApp(app, ready1, 0.0f);  // pressing again un-readies
     StepApp(app, right, 0.0f);
-    CHECK(app.skins[0] == SKIN_ANCHOR);
+    CHECK(app.skins[0] == SKIN_BJORN);
 }
 
 TEST(app_character_select_esc_back_to_levels) {
@@ -326,7 +326,7 @@ TEST(app_click_arrow_changes_character) {
     click.mouse = { r.x + r.width / 2, r.y + r.height / 2 };
     click.clicked = true;
     StepApp(app, click, 0.0f);
-    CHECK(app.skins[1] == SKIN_ANCHOR);
+    CHECK(app.skins[1] == SKIN_BJORN);
 }
 
 TEST(app_play_again_keeps_characters) {
@@ -341,5 +341,5 @@ TEST(app_play_again_keeps_characters) {
     StepApp(app, None(), 0.0f);
     CHECK(Choose(app, "Next level"));
     CHECK(app.screen == Screen::Playing);  // no character select in between
-    CHECK(app.game.p1.skin == SKIN_ANCHOR);
+    CHECK(app.game.p1.skin == SKIN_BJORN);
 }

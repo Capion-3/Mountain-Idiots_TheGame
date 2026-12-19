@@ -39,8 +39,24 @@ PlayerFrame PlayerFrameFor(bool grounded, float velX, double time) {
     return fmod(time, 0.3) < 0.15 ? PlayerFrame::Step : PlayerFrame::Idle;  // ~7 steps a second
 }
 
+KaboomerFace KaboomerFaceFor(float anger, bool flash) {
+    bool angry = anger >= 0.4f;
+    if (flash) return angry ? KaboomerFace::AngryFlash : KaboomerFace::CalmFlash;
+    return angry ? KaboomerFace::Angry : KaboomerFace::Calm;
+}
+
+Vector2 KaboomerPupilOffset(Vector2 eye, Vector2 target, float anger) {
+    Vector2 d = { target.x - eye.x, target.y - eye.y };
+    float len = sqrtf(d.x * d.x + d.y * d.y);
+    if (len < 0.01f) return { 0, 0 };
+    float reach = anger >= 0.4f ? 2.0f : 1.0f;  // art pixels the pupil can move
+    float x = roundf(d.x / len * reach), y = roundf(d.y / len * reach);
+    if (anger < 0.4f && y < 0) y = 0;           // under the sleepy lid
+    return { x * ART_SCALE, y * ART_SCALE };
+}
+
 const char* SkinName(int skin) {
-    static const char* names[SKIN_COUNT] = { "Red", "Blue", "Anchor", "Hopper", "Swinger", "Yanker" };
+    static const char* names[SKIN_COUNT] = { "Rudy", "Bo", "Big Bjorn", "Zippy", "Ace", "Grumbo" };
     return (skin >= 0 && skin < SKIN_COUNT) ? names[skin] : "?";
 }
 
@@ -77,14 +93,19 @@ void LoadSprites() {
     s.flagOff = LoadArt("flag_off", ok);
     s.flagOn = LoadArt("flag_on", ok);
     s.cabbage = LoadArt("cabbage", ok);
-    s.kaboomerBody = LoadArt("kaboomer_body", ok);
-    s.skins[SKIN_RED]  = { LoadArt("red_idle", ok), LoadArt("red_step", ok), LoadArt("red_jump", ok) };
-    s.skins[SKIN_BLUE] = { LoadArt("blue_idle", ok), LoadArt("blue_step", ok), LoadArt("blue_jump", ok) };
+    s.kaboomer[(int)KaboomerFace::Calm]       = LoadArt("kaboomer_calm", ok);
+    s.kaboomer[(int)KaboomerFace::Angry]      = LoadArt("kaboomer_angry", ok);
+    s.kaboomer[(int)KaboomerFace::CalmFlash]  = LoadArt("kaboomer_calm_flash", ok);
+    s.kaboomer[(int)KaboomerFace::AngryFlash] = LoadArt("kaboomer_angry_flash", ok);
+    s.kaboomerLegs[0] = LoadArt("kaboomer_legs_a", ok);
+    s.kaboomerLegs[1] = LoadArt("kaboomer_legs_b", ok);
+    s.skins[SKIN_RUDY] = { LoadArt("rudy_idle", ok), LoadArt("rudy_step", ok), LoadArt("rudy_jump", ok) };
+    s.skins[SKIN_BO]   = { LoadArt("bo_idle", ok), LoadArt("bo_step", ok), LoadArt("bo_jump", ok) };
     // The cast only has a standing picture so far: it is used for every frame.
-    const char* cast[] = { "anchor", "hopper", "swinger", "yanker" };
+    const char* cast[] = { "bjorn", "zippy", "ace", "grumbo" };
     for (int i = 0; i < 4; i++) {
         Texture2D t = LoadArt(cast[i], ok);
-        s.skins[SKIN_ANCHOR + i] = { t, t, t };
+        s.skins[SKIN_BJORN + i] = { t, t, t };
     }
     s.loaded = ok;
 }
@@ -93,7 +114,9 @@ void UnloadSprites() {
     SpriteSet& s = g_sprites;
     auto unload = [](Texture2D& t) { if (t.id) UnloadTexture(t); t = {}; };
     for (Texture2D& t : s.tiles) unload(t);
-    unload(s.flagOff); unload(s.flagOn); unload(s.cabbage); unload(s.kaboomerBody);
+    unload(s.flagOff); unload(s.flagOn); unload(s.cabbage);
+    for (Texture2D& t : s.kaboomer) unload(t);
+    for (Texture2D& t : s.kaboomerLegs) unload(t);
     for (int i = 0; i < SKIN_COUNT; i++) {
         SkinTextures& k = s.skins[i];
         bool shared = k.step.id == k.idle.id;

@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Grafik og karaktervalg er færdige (branch `grafik`, ikke pushet). I gang med: nye navne til figurerne (de har ingen evner endnu) og en ny Kaboomer med mere personlighed.
+Nye navne og ny Kaboomer er færdige (branch `grafik`). Næste: samle Bastians `dev` og `grafik` i `main`, derefter flere tegninger.
 
 ## Mit ansvar
 - **Bjerget/banen:** baner i tekstfiler, kollision med klippen (`src/level.*`)
@@ -30,7 +30,7 @@ Grafik og karaktervalg er færdige (branch `grafik`, ikke pushet). I gang med: n
 - **Musepil:** pixel art, vises kun i menuerne, skjult under spillet.
 - **Klatring:** man kravler op ad klippevægge, men der er også platforme at hoppe på. Kravlingen er Bastians del.
 - **Grafik i spillet:** PNG'er i `assets/`, lavet af `python3 art/pixelart.py art/preview assets`. `src/sprites.*` indlæser dem og vælger tile ud fra naboerne (sne på toppen, kanter, klippe med sten/revner, aldrig to sten ved siden af hinanden). Mangler `assets/`, tegnes de gamle former. Jump padden har stadig Bastians tegning (den er animeret).
-- **Karaktervalg:** efter man har valgt bane: "Choose your idiot". Spiller 1 vælger med A/D og W = klar, spiller 2 med ←/→ og ↑ = klar, eller klik på pilene og Ready. Banen starter, når begge er klar (eller Enter). Man kan ikke vælge samme karakter. Valget huskes til Next level / Play again. Kun udseende. Evner er gemt til senere, så figurerne får navne efter personlighed i stedet: Rudy (rød), Bo (blå), Big Bjorn, Zippy, Ace og Grumbo (i gang).
+- **Karaktervalg:** efter man har valgt bane: "Choose your idiot". Spiller 1 vælger med A/D og W = klar, spiller 2 med ←/→ og ↑ = klar, eller klik på pilene og Ready. Banen starter, når begge er klar (eller Enter). Man kan ikke vælge samme karakter. Valget huskes til Next level / Play again. Kun udseende. Evner er gemt til senere, så figurerne får navne efter personlighed i stedet: Rudy (rød), Bo (blå), Big Bjorn (skæg, søvnig), Zippy (lille, hyper), Ace (show-off) og Grumbo (gnaven).
 - **Grafikstørrelse:** felter og spillere er 40×40 på skærmen. Pixel art tegnes i 20×20 (figurer 20×24, så hovedet stikker op) og vises 2×.
 
 ## Idéer (ikke besluttet)
@@ -45,7 +45,6 @@ Grafik og karaktervalg er færdige (branch `grafik`, ikke pushet). I gang med: n
 - **Karaktervalgs-skærm:** mellem Levels og banen; spiller 1 vælger med A/D, spiller 2 med ←/→, banen starter, når begge er klar. Skærmen er min del, egenskaberne er Bastians.
 
 ## Næste skridt
-- [ ] Nye navne til figurerne og ny Kaboomer med personlighed (i gang)
 - [ ] Få Bastians nye `dev` (kravling, bære på hovedet, hale op) og vores `grafik` samlet i `main`: begge har rettet i `src/player.cpp` og `src/game.cpp`
 - [ ] Sige ja/nej til art style-prøven og rette det, der ikke rammer
 - [ ] Spille `levels/level1.txt` igennem og rette hop og kløfter
@@ -62,6 +61,8 @@ Grafik og karaktervalg er færdige (branch `grafik`, ikke pushet). I gang med: n
 
 ## Log
 ### 2026-12-20
+- Nye navne efter personlighed: Rudy, Bo, Big Bjorn, Zippy, Ace, Grumbo (`SKIN_*` og filerne i `assets/` omdøbt).
+- Ny Kaboomer i pixel art: lille kasse-fyr på støvler med lunte. Rolig = lilla, søvnigt øje, smil og røde kinder. Sur (fra `anger` 0.4) = rød, opspilet øje, skråt bryn, sammenbidte tænder. Blinker hvidt med mørk kant, når lunten brænder. Pupillen tegnes i koden og kigger på spilleren; benene skifter, når den går. Bastians figur-tegning er tilbage som reserve uden `assets/`. 111 tests.
 - Musepilen var usynlig i menuen, hvis musen allerede stod over vinduet, da spillet startede. Nu tjekkes musens position i stedet for raylibs `IsCursorOnScreen`. 108 tests.
 - Karaktervalg ("Choose your idiot") mellem banevalg og bane, med tastatur og mus. Spillernes `skin` sættes ud fra valget. 107 tests.
 - Grafik i spillet (`src/sprites.*`, `assets/`): bjerg-tiles, flag (grønt når nået, guld ved målet), idioter med stå/gå/hop og retning, kålplante, Kaboomerens krop (Bastians ben, øje og bryn tegnes stadig ovenpå), himmel med to lag bjerge, der glider langsommere end banen. Tiden flyttet ned under styringsteksten. 100 tests.

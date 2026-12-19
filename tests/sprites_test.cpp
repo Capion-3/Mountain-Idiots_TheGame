@@ -1,6 +1,9 @@
 #include "check.h"
 #include "../src/sprites.h"
 
+#include <cmath>
+#include <string>
+
 static Level Make(const char* text) { Level l; ParseLevel(l, text); return l; }
 
 TEST(tile_art_snow_on_top) {
@@ -63,4 +66,29 @@ TEST(tile_art_stones_do_not_clump) {
         for (int c = 1; c < 38; c++)
             if (TileArtAt(l, c, r) != TileArt::Rock && TileArtAt(l, c + 1, r) != TileArt::Rock) clumps++;
     CHECK(clumps <= 3);
+}
+
+TEST(skins_have_personal_names) {
+    CHECK(std::string(SkinName(SKIN_RUDY)) == "Rudy");
+    CHECK(std::string(SkinName(SKIN_BO)) == "Bo");
+    CHECK(std::string(SkinName(SKIN_BJORN)) == "Big Bjorn");
+    CHECK(std::string(SkinName(SKIN_ZIPPY)) == "Zippy");
+    CHECK(std::string(SkinName(SKIN_ACE)) == "Ace");
+    CHECK(std::string(SkinName(SKIN_GRUMBO)) == "Grumbo");
+}
+
+TEST(kaboomer_face_follows_mood) {
+    CHECK(KaboomerFaceFor(0.0f, false) == KaboomerFace::Calm);
+    CHECK(KaboomerFaceFor(0.2f, false) == KaboomerFace::Calm);
+    CHECK(KaboomerFaceFor(0.6f, false) == KaboomerFace::Angry);
+    CHECK(KaboomerFaceFor(1.0f, true) == KaboomerFace::AngryFlash);   // fuse blinking
+    CHECK(KaboomerFaceFor(0.0f, true) == KaboomerFace::CalmFlash);
+}
+
+TEST(kaboomer_pupil_looks_at_target_in_whole_pixels) {
+    Vector2 o = KaboomerPupilOffset({ 0, 0 }, { 100, 0 }, 1.0f);   // target far to the right
+    CHECK(o.x > 0 && o.y == 0);
+    CHECK(fmodf(o.x, ART_SCALE) == 0.0f);                          // snapped to art pixels
+    Vector2 calm = KaboomerPupilOffset({ 0, 0 }, { 0, -100 }, 0.0f);  // calm: the lid covers the top
+    CHECK(calm.y >= 0);
 }

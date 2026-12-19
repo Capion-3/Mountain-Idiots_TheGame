@@ -37,7 +37,7 @@ struct App {
     std::string levelPath;  // level being played
     Menu mainMenu, levelSelect, settingsMenu, controls, pause, won;
     Settings settings;
-    int skins[2] = { SKIN_RED, SKIN_BLUE };  // chosen looks, kept between levels
+    int skins[2] = { SKIN_RUDY, SKIN_BO };  // chosen looks, kept between levels
     bool ready[2] = { false, false };
     std::string pendingLevel;                // chosen level, waiting for characters
     Game game;

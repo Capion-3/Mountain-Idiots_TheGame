@@ -16,8 +16,18 @@ TileArt TileArtAt(const Level& level, int col, int row);
 enum class PlayerFrame { Idle, Step, Jump };
 PlayerFrame PlayerFrameFor(bool grounded, float velX, double time);
 
-// Player looks: 0 red idiot, 1 blue idiot, then the cast.
-enum Skin { SKIN_RED, SKIN_BLUE, SKIN_ANCHOR, SKIN_HOPPER, SKIN_SWINGER, SKIN_YANKER, SKIN_COUNT };
+// Kaboomer: sleepy and smiling when calm, wide-eyed with gritted teeth when
+// angry, flashing white while the fuse burns.
+enum class KaboomerFace { Calm, Angry, CalmFlash, AngryFlash };
+KaboomerFace KaboomerFaceFor(float anger, bool flash);
+// Where to draw the pupil relative to the eye centre: towards the target,
+// snapped to whole art pixels. Calm: the eyelid hides the top, so never up.
+Vector2 KaboomerPupilOffset(Vector2 eye, Vector2 target, float anger);
+
+// Player looks. No abilities yet, so they're named after their personality:
+// Rudy (red beanie), Bo (blue beanie), Big Bjorn (huge beard, sleepy),
+// Zippy (small, hyper), Ace (show-off with goggles), Grumbo (grumpy moustache).
+enum Skin { SKIN_RUDY, SKIN_BO, SKIN_BJORN, SKIN_ZIPPY, SKIN_ACE, SKIN_GRUMBO, SKIN_COUNT };
 const char* SkinName(int skin);
 
 struct SkinTextures { Texture2D idle, step, jump; };
@@ -25,7 +35,9 @@ struct SkinTextures { Texture2D idle, step, jump; };
 struct SpriteSet {
     bool loaded = false;
     Texture2D tiles[9] = {};  // indexed by TileArt
-    Texture2D flagOff = {}, flagOn = {}, cabbage = {}, kaboomerBody = {};
+    Texture2D flagOff = {}, flagOn = {}, cabbage = {};
+    Texture2D kaboomer[4] = {};    // indexed by KaboomerFace
+    Texture2D kaboomerLegs[2] = {}; // two walking poses
     SkinTextures skins[SKIN_COUNT] = {};
 };
 
