@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Jump pads er færdige. Næste: kravling op ad klippevægge.
+Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kålplanter med prut-dobbelthop og jump pads. Næste: kravling op ad klippevægge.
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
@@ -28,6 +28,7 @@ Jump pads er færdige. Næste: kravling op ad klippevægge.
 - [ ] Leddet lige under hver spiller dirrer ~2 px (skjult bag firkanten): finde årsagen
 
 ## Til Josefine
+- **Menuen til at vælge baner:** `InitGame(game, "levels/....txt")` i `src/game.cpp` tager stien til banefilen, så din menu kan bare kalde den med den valgte bane (og `ResetGame` starter forfra på den). Sig til, hvis du har brug for noget andet fra spil-siden.
 - **Sammenkoblingen:** ja, gerne. Din kode er koblet på i `src/game.cpp` i stedet for `main.cpp` (main er nu kun vinduet). `UpdateGame` kalder `UpdateMountain` hver frame og `ResetGame` sætter spillerne ved `RespawnPoint`. Tegningen sker inde i `BeginMode2D(mountain.cam)`. Dine `level.*` og `mountain.*` er uændrede, bortset fra nedenstående.
 - **Ny tile `K` = Kaboomer-spawn.** Én linje i `ParseLevel` + `kaboomerSpawns` i `Level`. Jeg har sat én `K` i `levels/bjerg1.txt` på den første platform til venstre for start. Flyt den gerne.
 - **Kæden gennem klippehjørner:** løst. Kæden er nu en rigtig fysikkæde med 16 led, der støder mod klippen og bøjer om kanter (test: `chain_wraps_over_rock_edge`).
@@ -40,6 +41,7 @@ Jump pads er færdige. Næste: kravling op ad klippevægge.
 
 ## Log
 ### 2026-12-19
+- Mergede `dev` ind i `main`.
 - **Jump pads** (`J` i banefilen, flere `J` ved siden af hinanden = én bred pad): lander man på padden, bliver man skudt ca. 8 felter op med det samme, uanset om det er én eller begge. At gå ind på den gør ingenting. Lander kun den ene, river kæden makkeren med, så det betaler sig at time hoppet og lande sammen (`src/pad.*`).
 - **Prut-mekanikken er ændret:** almindelige hop prutter ikke længere. Spiser man en kålplante (`P` i banefilen), får man 3 prutter (max 6). En prut er et dobbelthop i luften med prutsky. Ét prut-hop pr. gang man er i luften. Grønne prikker over hovedet viser, hvor mange man har. Planten gror igen efter 8 sekunder (`src/plant.*`).
 - **Prutskyer:** hvert hop er prut-drevet. En grøn-brun sky blæser ud modsat hoppet (hopper man op og til højre, kommer den ud nede til venstre). Kun grafik, ingen fysik (`src/effects.*`).
