@@ -13,6 +13,11 @@ static bool TouchingRock(const Level& level, Vector2 c, float margin) {
                                  2.0f * (HALF.x + margin), 2.0f * (HALF.y + margin) });
 }
 
+// Is there rock right under the player's feet?
+static bool RockBelow(const Level& level, Vector2 c) {
+    return RectHitsRock(level, { c.x - HALF.x + 2.0f, c.y + HALF.y, 2.0f * HALF.x - 4.0f, cfg::GRIP_REACH });
+}
+
 // -1 if there's a wall just left of the player, +1 if just right, 0 if neither.
 // The probes are a bit shorter than the box so floors and ceilings don't count.
 static int WallSide(const Level& level, Vector2 c, float margin) {
@@ -56,6 +61,9 @@ void ResetPlayer(Player& p, Vector2 pos) {
     p.gripping = false;
     p.jumpBuffer = 0.0f;
     p.regripCooldown = 0.0f;
+    p.stamina = 1.0f;
+    p.climbing = false;
+    p.needGripRelease = false;
     p.farts = 0;
     p.airJumpUsed = false;
     p.justFarted = false;
@@ -86,14 +94,52 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
     p.regripCooldown = fmaxf(p.regripCooldown - dt, 0.0f);
 
     // --- Grip: hold the button while touching any surface to lock in place.
+    // In the air it needs a bit of stamina; on the ground (as an anchor) it's free.
     bool touching = TouchingRock(level, p.body.pos, cfg::GRIP_REACH);
-    if (in.gripHeld && !p.gripping && touching && p.regripCooldown <= 0.0f) {
+    bool onGround = RockBelow(level, p.body.pos);
+    if (!in.gripHeld) p.needGripRelease = false;
+    bool canGrip = (onGround || p.stamina >= cfg::STAMINA_TO_REGRIP) && !p.needGripRelease;
+    if (in.gripHeld && !p.gripping && touching && canGrip && p.regripCooldown <= 0.0f) {
         p.gripping = true;
         p.gripPos = p.body.pos;
     }
     if (!in.gripHeld && p.gripping) {
         p.gripping = false;
         p.body.vel = { 0.0f, 0.0f };
+    }
+
+    // --- Climb: gripping a wall and pushing into it moves you up the wall.
+    p.climbing = false;
+    if (p.gripping) {
+        int wall = WallSide(level, p.gripPos, cfg::GRIP_REACH);
+        if (wall != 0 && in.move * wall > 0.5f) {
+            Vector2 next = { p.gripPos.x, p.gripPos.y - cfg::CLIMB_SPEED * dt };
+            Rectangle box = { next.x - HALF.x, next.y - HALF.y, 2.0f * HALF.x, 2.0f * HALF.y };
+            if (WallSide(level, next, cfg::GRIP_REACH) == 0) {
+                // Reached the top of the wall: swing up over the edge.
+                p.gripping = false;
+                p.needGripRelease = true;  // don't grab the top you just climbed onto
+                p.body.vel = { wall * cfg::MANTLE_HOP_SIDE, -cfg::MANTLE_HOP_UP };
+            } else if (!RectHitsRock(level, box)) {  // not blocked by an overhang
+                p.gripPos = next;
+                p.climbing = true;
+            }
+        }
+    }
+
+    // --- Stamina: hanging and climbing off the ground wear you out, more so
+    // with your partner hanging on the chain. Standing on the ground recovers it.
+    if (p.gripping && !onGround) {
+        float drain = p.climbing ? cfg::STAMINA_CLIMB_DRAIN : cfg::STAMINA_HANG_DRAIN;
+        if (chainTaut) drain *= cfg::STAMINA_LOAD_FACTOR;
+        p.stamina = fmaxf(p.stamina - drain * dt, 0.0f);
+        if (p.stamina <= 0.0f) {  // arms give out
+            p.gripping = false;
+            p.climbing = false;
+            p.body.vel = { 0.0f, 0.0f };
+        }
+    } else if (p.contacts.ground) {
+        p.stamina = fminf(p.stamina + cfg::STAMINA_REGEN * dt, 1.0f);
     }
 
     // --- Jump: from the ground, or off a grip (kicks away from walls).
@@ -162,6 +208,14 @@ void DrawPlayer(const Player& p) {
     DrawRectangleLinesEx(r, 3.0f, ColorBrightness(p.color, -0.4f));
     if (p.gripping) {
         DrawRectangleLinesEx({ r.x - 4, r.y - 4, r.width + 8, r.height + 8 }, 2.0f, WHITE);
+    }
+    // Stamina bar above the head while it's not full.
+    if (p.stamina < 0.999f) {
+        float w = cfg::PLAYER_SIZE;
+        Rectangle back = { r.x, r.y - 20.0f, w, 5.0f };
+        DrawRectangleRec(back, Fade(BLACK, 0.4f));
+        Color c = ColorLerp({ 220, 60, 50, 255 }, { 90, 200, 80, 255 }, p.stamina);
+        DrawRectangleRec({ back.x, back.y, w * p.stamina, back.height }, c);
     }
     // Farts left: little green dots above the head.
     for (int i = 0; i < p.farts; i++) {

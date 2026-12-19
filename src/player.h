@@ -28,6 +28,9 @@ struct Player {
     Vector2  gripPos  = {};
     float    jumpBuffer = 0.0f;
     float    regripCooldown = 0.0f;
+    float    stamina = 1.0f;        // 0..1, spent hanging/climbing off the ground
+    bool     climbing = false;      // moving up a wall this step (for drawing)
+    bool     needGripRelease = false; // after swinging over a wall top: let go of grip once before re-gripping
     // Push (tap) / grab (hold), see coop.cpp
     bool     interactPending = false;  // pressed since the last step
     bool     interactArmed = false;    // button went down and is being timed

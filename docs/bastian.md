@@ -4,12 +4,12 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kålplanter med prut-dobbelthop og jump pads. Næste: kravling op ad klippevægge.
+Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kålplanter med prut-dobbelthop og jump pads. Kravling op ad klippevægge er færdig (på `dev`).
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
 - **Kæden:** fysikken der binder spillerne sammen, og hvordan den ser ud
-- **Kravling:** op ad klippevægge (aftalt med Josefine)
+- **Kravling:** op ad klippevægge, med udholdenhed (aftalt med Josefine)
 - **Kaboomer:** fjenden der går hen til en og eksploderer
 - **Kålplanter:** spis dem for prut-dobbelthop
 - **Jump pads:** fjederplader, der skyder en højt op, når man lander på dem
@@ -22,12 +22,12 @@ Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kå
 - `Makefile`, `vendor/raylib` (opsætning)
 
 ## Næste skridt
-- [ ] Kravling op ad klippevægge (bruger `wallLeft`/`wallRight`)
 - [ ] Prøve kæden og grebet på bjerget og justere tallene i `src/config.h`
 - [ ] Lyd til prutterne?
 - [ ] Leddet lige under hver spiller dirrer ~2 px (skjult bag firkanten): finde årsagen
 
 ## Til Josefine
+- **Kravling er klar!** Hold greb mod en væg, og hold retningen ind mod væggen for at kravle op. Man kan hænge i ca. 8 sekunder alene og kravle i ca. 4 sekunder, men halvt så længe, når makkeren hænger i kæden. Det fyldes op igen på jorden. Så en lodret væg på mere end ca. 10 felter kræver en afsats undervejs at puste ud på (eller at man skiftes). Tallene står i `src/config.h` under `CLIMB_` og `STAMINA_`, hvis du vil lave ruterne sværere eller nemmere. Overhæng (klippe lige over hovedet) stopper kravlingen.
 - **Menuen til at vælge baner:** `InitGame(game, "levels/....txt")` i `src/game.cpp` tager stien til banefilen, så din menu kan bare kalde den med den valgte bane (og `ResetGame` starter forfra på den). Sig til, hvis du har brug for noget andet fra spil-siden.
 - **Sammenkoblingen:** ja, gerne. Din kode er koblet på i `src/game.cpp` i stedet for `main.cpp` (main er nu kun vinduet). `UpdateGame` kalder `UpdateMountain` hver frame og `ResetGame` sætter spillerne ved `RespawnPoint`. Tegningen sker inde i `BeginMode2D(mountain.cam)`. Dine `level.*` og `mountain.*` er uændrede, bortset fra nedenstående.
 - **Ny tile `K` = Kaboomer-spawn.** Én linje i `ParseLevel` + `kaboomerSpawns` i `Level`. Jeg har sat én `K` i `levels/bjerg1.txt` på den første platform til venstre for start. Flyt den gerne.
@@ -41,6 +41,8 @@ Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kå
 
 ## Log
 ### 2026-12-19
+- **Kravling op ad klippevægge:** grib en væg (greb-knappen), og hold retningen ind mod væggen for at kravle op. Slip retningen for at hænge stille. Når man når toppen, svinger man sig op over kanten. Man kan trække makkeren op med kæden, mens man kravler.
+- **Udholdenhed:** en bar over hovedet. At hænge koster lidt, at kravle koster mere, og det går dobbelt så hurtigt, når makkeren hænger i kæden. Løber den tør, slipper man. Den fyldes op, når man står på jorden. Greb på jorden (som anker) er gratis. Efter man er løbet tør, skal man have lidt tilbage, før man kan gribe i luften igen.
 - Mergede `dev` ind i `main`.
 - **Jump pads** (`J` i banefilen, flere `J` ved siden af hinanden = én bred pad): lander man på padden, bliver man skudt ca. 8 felter op med det samme, uanset om det er én eller begge. At gå ind på den gør ingenting. Lander kun den ene, river kæden makkeren med, så det betaler sig at time hoppet og lande sammen (`src/pad.*`).
 - **Prut-mekanikken er ændret:** almindelige hop prutter ikke længere. Spiser man en kålplante (`P` i banefilen), får man 3 prutter (max 6). En prut er et dobbelthop i luften med prutsky. Ét prut-hop pr. gang man er i luften. Grønne prikker over hovedet viser, hvor mange man har. Planten gror igen efter 8 sekunder (`src/plant.*`).

@@ -39,6 +39,16 @@ constexpr float CHAIN_LINK_DRAG   = 2.0f;     // air drag on the links themselve
 constexpr float CHAIN_FRICTION    = 0.03f;     // links sliding over terrain (Coulomb mu)
 constexpr float CHAIN_LINK_RADIUS = 4.0f;
 
+// Climbing rock walls (player.cpp): hold grip against a wall + push into it
+constexpr float CLIMB_SPEED         = 110.0f;
+constexpr float STAMINA_HANG_DRAIN  = 0.12f;  // per second hanging off the ground (~8 s)
+constexpr float STAMINA_CLIMB_DRAIN = 0.25f;  // per second climbing (~4 s)
+constexpr float STAMINA_LOAD_FACTOR = 2.0f;   // drains this much faster with your partner on the chain
+constexpr float STAMINA_REGEN       = 0.8f;   // per second standing on the ground
+constexpr float STAMINA_TO_REGRIP   = 0.2f;   // after running out, need this much back to grip in the air
+constexpr float MANTLE_HOP_UP       = 480.0f; // reaching the top of a wall: swing up over the edge
+constexpr float MANTLE_HOP_SIDE     = 160.0f;
+
 // Cabbage plants and fart double jumps (plant.cpp, player.cpp)
 constexpr int   CABBAGE_FARTS      = 3;      // farts you get from eating one plant
 constexpr int   MAX_FARTS          = 6;

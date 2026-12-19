@@ -506,3 +506,98 @@ TEST(pads_do_nothing_when_you_walk_onto_them) {
     float p1Vy = LowestVy(g, g.p1, 1.0f);
     CHECK(p1Vy > -50.0f);
 }
+
+// ---------------------------------------------------------------------------
+// Climbing walls
+// ---------------------------------------------------------------------------
+// A rock block on the right: wall face at x = 480, its top at y = 240.
+// A small ledge on the left (x 240-400, top y = 320) for P2 to wait on, so
+// the chain starts out in open air. Floor top at y = 720.
+static Game ClimbGame() {
+    std::string t;
+    for (int r = 0; r < 6; r++) t += std::string(r == 5 ? "..S................." : "....................") + "\n";
+    for (int r = 6; r < 18; r++) t += std::string(r == 8 ? "......####..########" : "............########") + "\n";
+    t += Row(20, '#') + Row(20, '#');
+    return GameFor(t);
+}
+
+static void GripWall(Player& p, float move) { SetPlayerInput(p, { move, false, true }); }
+
+TEST(climb_up_a_wall) {
+    Game g = ClimbGame();
+    Place(g, { 459, 500 }, { 440, 700 });  // P2 stands on the floor below
+    GripWall(g.p1, 1.0f);                  // grip + push into the wall (it's on the right)
+    float startY = g.p1.body.pos.y;
+    Run(g, 1.0f);
+    CHECK(Finite(g));
+    CHECK(g.p1.gripping);
+    CHECK(startY - g.p1.body.pos.y > 80.0f);  // moved up the wall
+    CHECK(fabsf(g.p1.body.pos.x - 459.0f) < 1.0f);
+}
+
+TEST(hang_still_without_pushing_into_wall) {
+    Game g = ClimbGame();
+    Place(g, { 459, 500 }, { 440, 700 });
+    GripWall(g.p1, 0.0f);
+    Run(g, 1.0f);
+    CHECK(g.p1.gripping);
+    CHECK(fabsf(g.p1.body.pos.y - 500.0f) < 1.0f);
+}
+
+TEST(climbing_over_the_top_lands_on_it) {
+    Game g = ClimbGame();
+    Place(g, { 459, 300 }, { 360, 300 });  // P1 near the top, P2 waiting on the ledge
+    GripWall(g.p1, 1.0f);
+    Run(g, 2.0f);
+    CHECK(Finite(g));
+    CHECK(!g.p1.gripping);
+    CHECK(g.p1.body.pos.x > 480.0f);   // over the edge...
+    CHECK(g.p1.body.pos.y < 240.0f);   // ...and standing on top
+    CHECK(g.p1.contacts.ground);
+}
+
+static float SecondsUntilLetGo(Game& g, float maxSeconds) {
+    for (int i = 0; i < (int)(maxSeconds / cfg::FIXED_DT); i++) {
+        StepGame(g);
+        if (!g.p1.gripping) return i * cfg::FIXED_DT;
+    }
+    return maxSeconds;
+}
+
+TEST(stamina_runs_out_hanging) {
+    Game g = ClimbGame();
+    Place(g, { 459, 450 }, { 300, 300 });  // P2 on the ledge: chain slack, no load
+    GripWall(g.p1, 0.0f);
+    float alone = SecondsUntilLetGo(g, 15.0f);
+    CHECK(alone > 6.0f && alone < 10.0f);  // hangs ~8 s, then the arms give out
+    CHECK(g.p1.stamina <= 0.0f);
+}
+
+TEST(stamina_drains_faster_with_partner_on_chain) {
+    Game g = ClimbGame();
+    Place(g, { 459, 300 }, { 420, 420 });  // P2 in the air: it drops and hangs from P1
+    GripWall(g.p1, 0.0f);
+    float loaded = SecondsUntilLetGo(g, 15.0f);
+    CHECK(loaded < 6.0f);
+}
+
+TEST(stamina_recovers_on_the_ground) {
+    Game g = ClimbGame();
+    Place(g, { 459, 450 }, { 300, 300 });
+    GripWall(g.p1, 0.0f);
+    SecondsUntilLetGo(g, 15.0f);           // hang until exhausted, then fall to the floor
+    SetPlayerInput(g.p1, { 0.0f, false, false });
+    Run(g, 3.0f);
+    CHECK(g.p1.contacts.ground);
+    CHECK(g.p1.stamina > 0.99f);
+}
+
+TEST(climbing_hauls_partner_up) {
+    Game g = ClimbGame();
+    Place(g, { 459, 560 }, { 440, 700 });  // P2 on the floor, chain about to go taut
+    GripWall(g.p1, 1.0f);
+    float p2Start = g.p2.body.pos.y;
+    Run(g, 2.0f);
+    CHECK(Finite(g));
+    CHECK(p2Start - g.p2.body.pos.y > 60.0f);  // P2 got lifted off the floor
+}
