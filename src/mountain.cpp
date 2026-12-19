@@ -121,5 +121,58 @@ bool UpdateMountain(Mountain& m, Vector2 p1, bool p1Grounded, Vector2 p2, bool p
                         IsKeyPressed(KEY_R), IsKeyPressed(KEY_L));
 }
 
-void DrawMountainWorld(const Mountain&) {}
-void DrawMountainHud(const Mountain&, int, int) {}
+// ---------------------------------------------------------------------------
+// Drawing: simple shapes for now, one rock tile = one TILE square (pixel art later)
+// ---------------------------------------------------------------------------
+static const Color ROCK  = { 110, 100, 90, 255 };
+static const Color ROCK_DARK = { 90, 82, 74, 255 };
+static const Color SNOW  = { 240, 245, 250, 255 };
+
+static void DrawFlag(Vector2 tileCenter, Color color) {
+    float baseY = tileCenter.y + TILE * 0.5f;
+    float x = tileCenter.x - 6.0f;
+    DrawRectangle((int)x, (int)(baseY - 36), 3, 36, DARKGRAY);
+    DrawTriangle({ x + 3, baseY - 36 }, { x + 3, baseY - 20 }, { x + 23, baseY - 28 }, color);
+}
+
+static void DrawLevelTiles(const Mountain& m) {
+    Vector2 topLeft = GetScreenToWorld2D({ 0, 0 }, m.cam);
+    Vector2 bottomRight = GetScreenToWorld2D({ (float)m.screenW, (float)m.screenH }, m.cam);
+    int c0 = std::max(0, (int)floorf(topLeft.x / TILE));
+    int c1 = std::min(m.level.width - 1, (int)floorf(bottomRight.x / TILE));
+    int r0 = std::max(0, (int)floorf(topLeft.y / TILE));
+    int r1 = std::min(m.level.height - 1, (int)floorf(bottomRight.y / TILE));
+    for (int r = r0; r <= r1; r++) {
+        for (int c = c0; c <= c1; c++) {
+            if (!IsSolidTile(m.level, c, r)) continue;
+            int x = (int)(c * TILE), y = (int)(r * TILE);
+            DrawRectangle(x, y, (int)TILE, (int)TILE, ((c + r) % 2) ? ROCK : ROCK_DARK);
+            if (!IsSolidTile(m.level, c, r - 1)) DrawRectangle(x, y, (int)TILE, 8, SNOW);
+        }
+    }
+}
+
+void DrawMountainWorld(const Mountain& m) {
+    DrawLevelTiles(m);
+    for (int i = 0; i < (int)m.level.checkpoints.size(); i++)
+        DrawFlag(m.level.checkpoints[i], i == m.activeCheckpoint ? GREEN : LIGHTGRAY);
+    if (m.level.hasGoal)
+        DrawFlag({ m.level.goal.x + TILE * 0.5f, m.level.goal.y + TILE * 0.5f }, GOLD);
+}
+
+static const char* FormatTime(float t) {
+    int minutes = (int)(t / 60.0f);
+    float seconds = t - minutes * 60.0f;
+    return TextFormat("%02d:%04.1f", minutes, seconds);
+}
+
+void DrawMountainHud(const Mountain& m, int screenW, int screenH) {
+    const char* time = FormatTime(m.time);
+    DrawText(time, screenW - MeasureText(time, 30) - 20, 16, 30, DARKGRAY);
+    if (!m.won) return;
+    DrawRectangle(0, 0, screenW, screenH, Fade(BLACK, 0.4f));
+    const char* title = "I klarede det!";
+    const char* sub = TextFormat("Tid: %s     R: spil igen", time);
+    DrawText(title, (screenW - MeasureText(title, 60)) / 2, screenH / 2 - 60, 60, RAYWHITE);
+    DrawText(sub, (screenW - MeasureText(sub, 28)) / 2, screenH / 2 + 16, 28, RAYWHITE);
+}

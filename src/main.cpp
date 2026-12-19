@@ -4,6 +4,8 @@
 #include "raylib.h"
 #include "raymath.h"
 
+#include "mountain.h"
+
 #include <cmath>
 
 // ---------------------------------------------------------------------------
@@ -11,7 +13,6 @@
 // ---------------------------------------------------------------------------
 constexpr int   SCREEN_W     = 1280;
 constexpr int   SCREEN_H     = 720;
-constexpr float GROUND_Y     = 620.0f;   // top of the floor
 constexpr float SIZE         = 40.0f;    // player square size
 constexpr float GRAVITY      = 1800.0f;
 constexpr float MOVE_SPEED   = 320.0f;
@@ -36,6 +37,7 @@ struct Player {
     bool     jumpQueued;
     Color    color;
     Controls controls;
+    Contact  contact;  // which sides touch rock (from the mountain)
 };
 
 static float ReadMoveInput(const Controls& c) {
@@ -72,17 +74,10 @@ static void UpdatePlayer(Player& p, float move) {
     p.pos = Vector2Add(p.pos, Vector2Scale(p.vel, DT));
 }
 
-// Keep a player inside the screen and on top of the floor.
-static void CollideWithWorld(Player& p) {
-    const float half = SIZE * 0.5f;
-    p.grounded = false;
-    if (p.pos.y + half >= GROUND_Y) {
-        p.pos.y = GROUND_Y - half;
-        if (p.vel.y > 0.0f) p.vel.y = 0.0f;
-        p.grounded = true;
-    }
-    if (p.pos.x - half < 0.0f)      { p.pos.x = half;            p.vel.x = fmaxf(p.vel.x, 0.0f); }
-    if (p.pos.x + half > SCREEN_W)  { p.pos.x = SCREEN_W - half; p.vel.x = fminf(p.vel.x, 0.0f); }
+// Keep a player out of the mountain's rock.
+static void CollideWithWorld(Player& p, const Level& level) {
+    p.contact = CollideBox(level, p.pos, p.vel, { SIZE, SIZE });
+    p.grounded = p.contact.grounded;
 }
 
 // The chain doesn't stretch: if the players are too far apart, pull them back
@@ -118,7 +113,7 @@ static void ResetChain(Chain& c, Vector2 a, Vector2 b) {
     }
 }
 
-static void UpdateChain(Chain& c, Vector2 a, Vector2 b) {
+static void UpdateChain(Chain& c, Vector2 a, Vector2 b, const Level& level) {
     const float linkLen = CHAIN_LENGTH / CHAIN_LINKS;
 
     for (int i = 1; i < CHAIN_LINKS; i++) {
@@ -140,7 +135,8 @@ static void UpdateChain(Chain& c, Vector2 a, Vector2 b) {
             if (i + 1 != CHAIN_LINKS) c.pts[i + 1] = Vector2Subtract(c.pts[i + 1], corr);
         }
         for (int i = 1; i < CHAIN_LINKS; i++) {
-            if (c.pts[i].y > GROUND_Y - 3.0f) c.pts[i].y = GROUND_Y - 3.0f;
+            // Links inside rock are lifted to the top of that tile.
+            if (IsSolidAt(level, c.pts[i])) c.pts[i].y = floorf(c.pts[i].y / TILE) * TILE - 3.0f;
         }
     }
 }
@@ -162,9 +158,9 @@ static void DrawPlayer(const Player& p) {
 
 // ---------------------------------------------------------------------------
 
-static void ResetGame(Player& p1, Player& p2, Chain& chain) {
-    p1.pos = { SCREEN_W * 0.5f - 80.0f, GROUND_Y - SIZE * 0.5f };
-    p2.pos = { SCREEN_W * 0.5f + 80.0f, GROUND_Y - SIZE * 0.5f };
+static void ResetGame(Player& p1, Player& p2, Chain& chain, Vector2 spawn) {
+    p1.pos = { spawn.x - 40.0f, spawn.y };
+    p2.pos = { spawn.x + 40.0f, spawn.y };
     p1.vel = p2.vel = { 0.0f, 0.0f };
     ResetChain(chain, p1.pos, p2.pos);
 }
@@ -182,14 +178,15 @@ int main() {
     p2.color = (Color){ 60, 120, 220, 255 };
     p2.controls = { KEY_LEFT, KEY_RIGHT, KEY_UP, 1 };
 
+    Mountain mountain;
+    InitMountain(mountain, "levels/bjerg1.txt", SCREEN_W, SCREEN_H);
+
     Chain chain;
-    ResetGame(p1, p2, chain);
+    ResetGame(p1, p2, chain, RespawnPoint(mountain));
 
     float accumulator = 0.0f;
 
     while (!WindowShouldClose()) {
-        if (IsKeyPressed(KEY_R)) ResetGame(p1, p2, chain);
-
         // Read input once per frame; jumps are queued for the next physics step.
         if (ReadJumpPressed(p1.controls)) p1.jumpQueued = true;
         if (ReadJumpPressed(p2.controls)) p2.jumpQueued = true;
@@ -202,23 +199,28 @@ int main() {
             UpdatePlayer(p2, move2);
             for (int i = 0; i < 4; i++) {
                 ApplyChainConstraint(p1, p2);
-                CollideWithWorld(p1);
-                CollideWithWorld(p2);
+                CollideWithWorld(p1, mountain.level);
+                CollideWithWorld(p2, mountain.level);
             }
-            UpdateChain(chain, p1.pos, p2.pos);
+            UpdateChain(chain, p1.pos, p2.pos, mountain.level);
             accumulator -= DT;
         }
 
+        // Camera, checkpoints, big falls, goal, timer, R and L.
+        if (UpdateMountain(mountain, p1.pos, p1.grounded, p2.pos, p2.grounded, GetFrameTime()))
+            ResetGame(p1, p2, chain, RespawnPoint(mountain));
+
         BeginDrawing();
         ClearBackground((Color){ 180, 215, 240, 255 });
-        DrawRectangle(0, (int)GROUND_Y, SCREEN_W, SCREEN_H - (int)GROUND_Y, (Color){ 110, 100, 90, 255 });
-        DrawRectangle(0, (int)GROUND_Y, SCREEN_W, 8, (Color){ 240, 245, 250, 255 });
-
+        BeginMode2D(mountain.cam);
+        DrawMountainWorld(mountain);
         DrawChain(chain);
         DrawPlayer(p1);
         DrawPlayer(p2);
+        EndMode2D();
 
-        DrawText("P1: A/D + W    P2: Arrows + Up    R: reset", 20, 20, 20, DARKGRAY);
+        DrawMountainHud(mountain, SCREEN_W, SCREEN_H);
+        DrawText("P1: A/D + W    P2: Arrows + Up    R: checkpoint    L: genindlaes bane", 20, 20, 20, DARKGRAY);
         EndDrawing();
     }
 
