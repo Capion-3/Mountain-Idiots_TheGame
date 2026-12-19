@@ -28,3 +28,11 @@ bool LoadLevel(Level& level, const char* path);
 // Outside the level: the sides and the bottom are rock, above the top is air.
 bool IsSolidTile(const Level& level, int col, int row);
 bool IsSolidAt(const Level& level, Vector2 point);
+
+// Which sides of a box touch rock (within 1 pixel) after collision.
+struct Contact { bool grounded, wallLeft, wallRight, ceiling; };
+
+// Pushes a box (center pos, full size) out of rock along the shortest open
+// direction, zeroes the velocity component pointing into rock, and reports
+// which sides touch rock.
+Contact CollideBox(const Level& level, Vector2& pos, Vector2& vel, Vector2 size);

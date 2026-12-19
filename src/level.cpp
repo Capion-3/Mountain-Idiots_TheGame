@@ -76,3 +76,54 @@ bool IsSolidTile(const Level& level, int col, int row) {
 bool IsSolidAt(const Level& level, Vector2 point) {
     return IsSolidTile(level, (int)std::floor(point.x / TILE), (int)std::floor(point.y / TILE));
 }
+
+// Finds one rock tile overlapping the box and returns the shortest push out
+// of it that does not go into a neighbouring rock tile. False if none overlap.
+static bool FindPush(const Level& level, Rectangle box, float& dx, float& dy) {
+    const float eps = 0.001f;
+    int c0 = (int)std::floor(box.x / TILE), c1 = (int)std::floor((box.x + box.width - eps) / TILE);
+    int r0 = (int)std::floor(box.y / TILE), r1 = (int)std::floor((box.y + box.height - eps) / TILE);
+    for (int r = r0; r <= r1; r++) {
+        for (int c = c0; c <= c1; c++) {
+            if (!IsSolidTile(level, c, r)) continue;
+            float tl = c * TILE, tr = tl + TILE, tt = r * TILE, tb = tt + TILE;
+            float best = INFINITY;
+            dx = dy = 0;
+            // A push is only allowed if the neighbouring tile in that direction is open.
+            auto consider = [&](bool open, float px, float py) {
+                float d = fabsf(px) + fabsf(py);
+                if (open && d < best) { best = d; dx = px; dy = py; }
+            };
+            consider(!IsSolidTile(level, c - 1, r), tl - (box.x + box.width), 0);  // push left
+            consider(!IsSolidTile(level, c + 1, r), tr - box.x, 0);                // push right
+            consider(!IsSolidTile(level, c, r - 1), 0, tt - (box.y + box.height)); // push up
+            consider(!IsSolidTile(level, c, r + 1), 0, tb - box.y);                // push down
+            if (best == INFINITY) { dx = 0; dy = tt - (box.y + box.height); }  // buried: push up
+            return true;
+        }
+    }
+    return false;
+}
+
+Contact CollideBox(const Level& level, Vector2& pos, Vector2& vel, Vector2 size) {
+    for (int iter = 0; iter < 8; iter++) {
+        Rectangle box = { pos.x - size.x * 0.5f, pos.y - size.y * 0.5f, size.x, size.y };
+        float dx, dy;
+        if (!FindPush(level, box, dx, dy)) break;
+        pos.x += dx;
+        pos.y += dy;
+        if ((dx > 0 && vel.x < 0) || (dx < 0 && vel.x > 0)) vel.x = 0;
+        if ((dy > 0 && vel.y < 0) || (dy < 0 && vel.y > 0)) vel.y = 0;
+    }
+
+    const float hx = size.x * 0.5f, hy = size.y * 0.5f, inset = 2.0f;
+    auto any = [&](Vector2 a, Vector2 b, Vector2 c) {
+        return IsSolidAt(level, a) || IsSolidAt(level, b) || IsSolidAt(level, c);
+    };
+    Contact ct;
+    ct.grounded  = any({ pos.x - hx + inset, pos.y + hy + 1 }, { pos.x, pos.y + hy + 1 }, { pos.x + hx - inset, pos.y + hy + 1 });
+    ct.ceiling   = any({ pos.x - hx + inset, pos.y - hy - 1 }, { pos.x, pos.y - hy - 1 }, { pos.x + hx - inset, pos.y - hy - 1 });
+    ct.wallLeft  = any({ pos.x - hx - 1, pos.y - hy + inset }, { pos.x - hx - 1, pos.y }, { pos.x - hx - 1, pos.y + hy - inset });
+    ct.wallRight = any({ pos.x + hx + 1, pos.y - hy + inset }, { pos.x + hx + 1, pos.y }, { pos.x + hx + 1, pos.y + hy - inset });
+    return ct;
+}
