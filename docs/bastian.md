@@ -27,6 +27,8 @@ Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kå
 - [ ] Leddet lige under hver spiller dirrer ~2 px (skjult bag firkanten): finde årsagen
 
 ## Til Josefine
+- **Rettelsen af "skudt af sted" er i `main` nu** (2026-12-20). Den ændrer lidt i `physics.*`, `chain.*`, `coop.*` og `game.cpp`. Din grafik og menu er uændret. Hent `main`, før du bygger videre.
+- **Tak for den nye Kaboomer og grafikken!** Ser super godt ud.
 - **Nyt: man kan hale makkeren op.** Den, der står fast, holder skub/grib, og kæden kortes ind. Så dybe huller og høje afsatser, hvor kun én kan nå op, er nu en rigtig samarbejds-opgave. Kæden er stadig 240 px (6 felter) lang til at starte med.
 - **Kravling er klar!** Hold greb mod en væg, og hold retningen ind mod væggen for at kravle op. Man kan hænge i ca. 8 sekunder alene og kravle i ca. 4 sekunder, men halvt så længe, når makkeren hænger i kæden. Det fyldes op igen på jorden. Så en lodret væg på mere end ca. 10 felter kræver en afsats undervejs at puste ud på (eller at man skiftes). Tallene står i `src/config.h` under `CLIMB_` og `STAMINA_`, hvis du vil lave ruterne sværere eller nemmere. Overhæng (klippe lige over hovedet) stopper kravlingen.
 - **Menuen til at vælge baner:** `InitGame(game, "levels/....txt")` i `src/game.cpp` tager stien til banefilen, så din menu kan bare kalde den med den valgte bane (og `ResetGame` starter forfra på den). Sig til, hvis du har brug for noget andet fra spil-siden.
@@ -42,6 +44,7 @@ Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kå
 
 ## Log
 ### 2026-12-20
+- Hentede `main` ind i `dev` (Josefines menu, pixel art, karaktervalg, ny Kaboomer) og mergede `dev` tilbage i `main`. Testen med tilfældige knaptryk bruger nu `level1.txt` og starter forfra, hvis nogen falder ud af banen. 125 tests.
 - **Rettede at spillerne blev skudt af sted** (op til 10.000 px/s). Fundet ved at lade en "fuzzer" trykke tilfældigt på knapperne i 400 spil på bjerget og logge alle pludselige fartspring. Tre årsager:
   1. *Klemt mellem klippe og makker:* farten regnes ud fra, hvor meget man flytter sig i et delskridt (1/1920 s), så når klippen og makkeren skubbede en frem og tilbage under en pixel, blev det til tusindvis af px/s. Nu må det at blive skubbet ud af klippe/makker gerne *stoppe* en, men aldrig give mere end 150 px/s ekstra pr. skridt (`LimitPushOutSpeed` i `physics.cpp`).
   2. *Haling:* kædens hårde maks-længde krympede med, når man halede, så den smækkede stramt som en pisk. Nu gælder den altid den fulde længde. Halingen går også i stå, hvis kæden ikke følger med (makkeren sidder fast), i stedet for at spænde den op som en slangebøsse. Og korte kæder er stivere, som et rigtigt reb, så makkeren faktisk kommer helt op.

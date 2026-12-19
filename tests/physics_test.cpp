@@ -734,7 +734,7 @@ TEST(random_mashing_never_rockets_anyone) {
     for (int seed = 1; seed <= 16; seed++) {
         bool haulHeavy = seed % 2 == 0;
         Game g;
-        InitGame(g, "levels/bjerg1.txt");
+        InitGame(g, "levels/level1.txt");
         g.kaboomers.clear();
         g.pads.pads.clear();
         unsigned s = seed * 7919u;
@@ -748,6 +748,14 @@ TEST(random_mashing_never_rockets_anyone) {
             SetPlayerInput(g.p1, a);
             SetPlayerInput(g.p2, b);
             StepGame(g);
+            // Falling into a chasm gets you real speed: start over, like the game does.
+            float bottom = g.mountain.level.height * TILE;
+            if (g.p1.body.pos.y > bottom || g.p2.body.pos.y > bottom) {
+                ResetGame(g);
+                g.kaboomers.clear();
+                g.pads.pads.clear();
+                continue;
+            }
             worst = fmaxf(worst, fmaxf(Vector2Length(g.p1.body.vel), Vector2Length(g.p2.body.vel)));
         }
         CHECK(Finite(g));
