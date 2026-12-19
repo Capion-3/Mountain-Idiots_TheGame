@@ -12,65 +12,143 @@ Kaboomer MakeKaboomer(Vector2 pos) {
     k.pos = pos;
     k.vel = { 0.0f, 0.0f };
     k.spawn = pos;
+    k.lookAt = { pos.x + 100.0f, pos.y };
     return k;
 }
 
-// Is there ground just ahead of the feet in this direction? (So it doesn't walk off ledges.)
+// Is there ground just ahead of the feet in this direction?
 static bool GroundAhead(const Level& level, Vector2 pos, int dir) {
-    Vector2 probe = { pos.x + dir * (HALF.x + 4.0f), pos.y + HALF.y + 4.0f };
-    return IsSolidAt(level, probe);
+    return IsSolidAt(level, { pos.x + dir * (HALF.x + 4.0f), pos.y + HALF.y + 4.0f });
+}
+
+static bool WallAhead(const Level& level, Vector2 pos, int dir) {
+    return IsSolidAt(level, { pos.x + dir * (HALF.x + 3.0f), pos.y });
+}
+
+// Can it see this point? Range check plus no rock in between.
+static bool CanSee(const Level& level, Vector2 from, Vector2 to) {
+    float dist = Vector2Distance(from, to);
+    if (dist > cfg::KABOOMER_SIGHT_RANGE) return false;
+    int steps = (int)(dist / 8.0f);
+    for (int i = 1; i < steps; i++) {
+        if (IsSolidAt(level, Vector2Lerp(from, to, (float)i / steps))) return false;
+    }
+    return true;
+}
+
+static bool Touching(const Kaboomer& k, const Player& p) {
+    float reachX = (cfg::KABOOMER_SIZE + cfg::PLAYER_SIZE) * 0.5f + 2.0f;
+    float reachY = reachX;
+    return fabsf(k.pos.x - p.body.pos.x) < reachX && fabsf(k.pos.y - p.body.pos.y) < reachY;
+}
+
+static float Approach(float value, float target, float maxDelta) {
+    if (value < target) return fminf(value + maxDelta, target);
+    return fmaxf(value - maxDelta, target);
 }
 
 static void Explode(Kaboomer& k, Player& p1, Player& p2) {
     k.state = KaboomerState::Exploded;
     k.timer = 0.0f;
+    k.blasted = true;
     LaunchPlayer(p1, k.pos);
     LaunchPlayer(p2, k.pos);
 }
 
+static void SetState(Kaboomer& k, KaboomerState s) {
+    k.state = s;
+    k.timer = 0.0f;
+}
+
 void UpdateKaboomer(Kaboomer& k, Player& p1, Player& p2, const Level& level, float dt) {
-    // Find the nearest player.
-    float d1 = Vector2Distance(k.pos, p1.body.pos);
-    float d2 = Vector2Distance(k.pos, p2.body.pos);
-    const Player& target = (d1 < d2) ? p1 : p2;
-    float dist = fminf(d1, d2);
+    if (k.state == KaboomerState::Exploded) {
+        k.timer += dt;
+        if (k.timer > cfg::KABOOMER_RESPAWN_TIME) k = MakeKaboomer(k.spawn);
+        return;
+    }
+    k.timer += dt;
+
+    // Who can it see? The nearest visible player is the target.
+    Vector2 eye = { k.pos.x, k.pos.y - 6.0f };
+    bool see1 = CanSee(level, eye, p1.body.pos);
+    bool see2 = CanSee(level, eye, p2.body.pos);
+    const Player* target = nullptr;
+    if (see1 && see2) target = Vector2Distance(k.pos, p1.body.pos) < Vector2Distance(k.pos, p2.body.pos) ? &p1 : &p2;
+    else if (see1) target = &p1;
+    else if (see2) target = &p2;
+    if (target) { k.unseenTime = 0.0f; k.lookAt = target->body.pos; }
+    else        { k.unseenTime += dt; }
+
+    float targetSpeed = 0.0f;
+    float accel = cfg::KABOOMER_RUSH_ACCEL;
 
     switch (k.state) {
-        case KaboomerState::Walking: {
-            k.vel.x = 0.0f;
-            if (dist < cfg::KABOOMER_NOTICE_RANGE) {
-                k.facing = (target.body.pos.x < k.pos.x) ? -1 : 1;
-                if (GroundAhead(level, k.pos, k.facing)) {
-                    k.vel.x = k.facing * cfg::KABOOMER_SPEED;
-                    k.walkPhase += dt * 12.0f;
+        case KaboomerState::Calm:
+            // Stroll, turning around at ledges and walls.
+            if (!GroundAhead(level, k.pos, k.facing) || WallAhead(level, k.pos, k.facing)) k.facing = -k.facing;
+            targetSpeed = k.facing * cfg::KABOOMER_PATROL_SPEED;
+            accel = 400.0f;
+            k.lookAt = { k.pos.x + k.facing * 100.0f, k.pos.y };
+            if (target) SetState(k, KaboomerState::Alert);
+            break;
+
+        case KaboomerState::Alert:
+            // Freeze and glare (gives you a moment to react).
+            targetSpeed = 0.0f;
+            if (target) k.facing = (target->body.pos.x < k.pos.x) ? -1 : 1;
+            if (k.timer >= cfg::KABOOMER_ALERT_TIME) SetState(k, KaboomerState::Rush);
+            break;
+
+        case KaboomerState::Rush:
+            if (k.unseenTime > cfg::KABOOMER_FORGET_TIME) { SetState(k, KaboomerState::Calm); break; }
+            if (target) {
+                // A charging bull: when you dodge it keeps going for a moment
+                // before it brakes and turns around.
+                int toTarget = (target->body.pos.x < k.pos.x) ? -1 : 1;
+                bool charging = fabsf(k.vel.x) > 60.0f;
+                if (toTarget != k.facing && charging) {
+                    k.overshoot += dt;
+                    if (k.overshoot >= cfg::KABOOMER_OVERSHOOT_TIME) k.facing = toTarget;
+                } else {
+                    k.facing = toTarget;
+                    k.overshoot = 0.0f;
                 }
             }
-            if (dist < cfg::KABOOMER_TRIGGER_RANGE) {
-                k.state = KaboomerState::Fuse;
-                k.timer = cfg::KABOOMER_FUSE_TIME;
-            }
+            // Charge, but brake for ledges: momentum can still carry it over.
+            targetSpeed = GroundAhead(level, k.pos, k.facing) ? k.facing * cfg::KABOOMER_RUSH_SPEED : 0.0f;
+            if (Touching(k, p1) || Touching(k, p2)) SetState(k, KaboomerState::Fuse);
             break;
-        }
+
         case KaboomerState::Fuse:
-            k.vel.x = 0.0f;
-            k.timer -= dt;
-            if (k.timer <= 0.0f) Explode(k, p1, p2);
+            targetSpeed = 0.0f;  // skids to a stop while blinking
+            if (k.timer >= cfg::KABOOMER_FUSE_TIME) { Explode(k, p1, p2); return; }
             break;
 
         case KaboomerState::Exploded:
-            k.timer += dt;
-            if (k.timer > cfg::KABOOMER_RESPAWN_TIME) k = MakeKaboomer(k.spawn);
-            return;  // nothing to move or collide while it's gone
+            break;
     }
 
-    // Simple gravity + collision with the level.
+    // Anger eases in and out (drives the eye size and the brow).
+    bool angry = k.state == KaboomerState::Alert || k.state == KaboomerState::Rush || k.state == KaboomerState::Fuse;
+    k.anger = Approach(k.anger, angry ? 1.0f : 0.0f, dt * 6.0f);
+
+    // Movement: speeding up and braking take time, so it skids.
+    k.vel.x = Approach(k.vel.x, targetSpeed, accel * dt);
+    k.walkPhase += dt * fabsf(k.vel.x) * 0.12f;
     k.vel.y += cfg::GRAVITY * dt;
     k.pos = Vector2Add(k.pos, Vector2Scale(k.vel, dt));
     CollideBox(level, k.pos, k.vel, { cfg::KABOOMER_SIZE, cfg::KABOOMER_SIZE });
+
+    // Skidded off the mountain: gone until it respawns.
+    if (k.pos.y > (level.height + 10) * TILE) {
+        SetState(k, KaboomerState::Exploded);
+        k.blasted = false;
+    }
 }
 
 void DrawKaboomer(const Kaboomer& k) {
     if (k.state == KaboomerState::Exploded) {
+        if (!k.blasted) return;
         // Expanding, fading blast ring for a moment after the bang.
         float t = k.timer / 0.35f;
         if (t < 1.0f) {
@@ -82,7 +160,7 @@ void DrawKaboomer(const Kaboomer& k) {
     }
 
     const float s = cfg::KABOOMER_SIZE;
-    const Color body = { 150, 80, 170, 255 };
+    const Color body = ColorLerp({ 150, 80, 170, 255 }, { 190, 60, 110, 255 }, k.anger);
 
     // Two legs: swing back and forth while walking.
     float swing = sinf(k.walkPhase) * 7.0f;
@@ -96,22 +174,27 @@ void DrawKaboomer(const Kaboomer& k) {
     Rectangle r = { k.pos.x - s * 0.5f, k.pos.y - s * 0.5f - 4.0f, s, s * 0.8f };
     Color c = body;
     if (k.state == KaboomerState::Fuse) {
-        float blinkRate = 4.0f + 16.0f * (1.0f - k.timer / cfg::KABOOMER_FUSE_TIME);
+        float blinkRate = 6.0f + 20.0f * (k.timer / cfg::KABOOMER_FUSE_TIME);
         if (fmodf(k.timer * blinkRate, 1.0f) < 0.5f) c = WHITE;
     }
     DrawRectangleRec(r, c);
     DrawRectangleLinesEx(r, 2.0f, ColorBrightness(body, -0.4f));
 
-    // One big eye looking where it walks.
-    Vector2 eye = { k.pos.x + k.facing * s * 0.18f, r.y + r.height * 0.4f };
-    DrawCircleV(eye, 5.0f, WHITE);
-    DrawCircleV(eye, 7.0f, WHITE);
+    // One big eye. It grows when angry and the pupil looks at its target.
+    float eyeR = 7.0f + 4.0f * k.anger;
+    Vector2 eye = { k.pos.x + k.facing * s * 0.12f, r.y + r.height * 0.45f };
+    Vector2 look = Vector2Subtract(k.lookAt, eye);
+    if (Vector2Length(look) > 0.01f) look = Vector2Scale(Vector2Normalize(look), eyeR * 0.45f);
+    DrawCircleV(eye, eyeR, WHITE);
+    DrawCircleV(Vector2Add(eye, look), 2.5f + 1.0f * k.anger, BLACK);
 
-    DrawCircleV({ eye.x + k.facing * 2.0f, eye.y }, 2.5f, BLACK);
-    DrawCircleV({ eye.x + k.facing * 2.0f, eye.y }, 2.5f, BLACK);
-        
-
-    
+    // Angry brow: slants down toward the middle, slides in as anger rises.
+    if (k.anger > 0.05f) {
+        float lift = eyeR + 3.0f;
+        Vector2 outer = { eye.x - k.facing * (eyeR + 2.0f), eye.y - lift - 4.0f * k.anger };
+        Vector2 inner = { eye.x + k.facing * (eyeR + 2.0f), eye.y - lift + 3.0f * k.anger };
+        DrawLineEx(outer, inner, 4.0f, Fade(BLACK, k.anger));
+    }
 }
 
 void LaunchPlayer(Player& p, Vector2 blastCenter) {

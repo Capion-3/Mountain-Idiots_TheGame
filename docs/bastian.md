@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Skub/grib mellem spillerne og spiller-spiller-kollision er færdigt. Næste: Kaboomer der bliver sur (aggro) og styrter mod en, og prutsky når man hopper.
+Sur Kaboomer og prutskyer er færdige (og skub/grib). Næste: kravling op ad klippevægge.
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
@@ -14,7 +14,7 @@ Skub/grib mellem spillerne og spiller-spiller-kollision er færdigt. Næste: Kab
 - **Samarbejde mellem spillerne:** kollision, stå på hinandens hoveder, skub og grib
 
 ## Filer jeg arbejder i
-- `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/coop.*`, `src/physics.*`, `src/config.h`
+- `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/coop.*`, `src/effects.*`, `src/physics.*`, `src/config.h`
 - `src/game.*` (binder det hele sammen: kalder Josefines `Mountain` til bane, kamera, checkpoints og mål), `src/main.cpp`
 - `tests/physics_test.cpp`
 - `Makefile`, `vendor/raylib` (opsætning)
@@ -22,6 +22,7 @@ Skub/grib mellem spillerne og spiller-spiller-kollision er færdigt. Næste: Kab
 ## Næste skridt
 - [ ] Kravling op ad klippevægge (bruger `wallLeft`/`wallRight`)
 - [ ] Prøve kæden og grebet på bjerget og justere tallene i `src/config.h`
+- [ ] Lyd til prutterne?
 - [ ] Leddet lige under hver spiller dirrer ~2 px (skjult bag firkanten): finde årsagen
 
 ## Til Josefine
@@ -31,9 +32,12 @@ Skub/grib mellem spillerne og spiller-spiller-kollision er færdigt. Næste: Kab
 - **Greb tæller som at stå** for dit store-fald-tjek, så det ikke er et fald at hænge under en, der griber.
 - **Tests:** mine fysiktests er flyttet over i dit `TEST`/`CHECK`-system. `make test` kører begge dele (40 tests, alle grønne).
 - Mit testrum (`level.*` med firkantede klipper) er slettet. Dit bjerg har erstattet det.
+- **Kaboomeren er blevet sværere:** den ser en på op til 450 px (ikke gennem klippe) og styrter mod en. Sæt den gerne et sted, hvor man har plads til at hoppe over den. Den kan også glide ud over kanter.
 
 ## Log
 ### 2026-12-19
+- **Prutskyer:** hvert hop er prut-drevet. En grøn-brun sky blæser ud modsat hoppet (hopper man op og til højre, kommer den ud nede til venstre). Kun grafik, ingen fysik (`src/effects.*`).
+- **Kaboomeren har humør:** rolig går den langsomt frem og tilbage og vender ved kanter. Ser den en spiller (ikke gennem klippe), fryser den kort, øjet bliver større og kigger på en, og et surt øjenbryn kommer frem. Så styrter den mod en. Den speeder op og bremser langsomt og løber videre et øjeblik, når den er forbi, så hopper man over den, glider den forbi. Den eksploderer kun, hvis den rører en (kort lunte). Mister den en af syne i 2 sekunder, falder den til ro. Den kan glide ud over en kant og falde ned.
 - **Skub/grib** (S for spiller 1, ↓ for spiller 2): hold knappen for at holde makkeren i hånden (sker straks, når de er inden for rækkevidde, så man kan gribe en, der falder forbi). Slip hurtigt = skub op og væk. Slip efter at have holdt = kast. Skubber man en, der står på ens hoved, er det et boost lige op.
 - **Spillerne er faste for hinanden:** man kan ikke gå igennem hinanden, og man kan stå og hoppe på makkerens hoved. Overlap skubbes langsomt fra hinanden i stedet for at skyde dem væk.
 - 47 tests grønne.

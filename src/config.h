@@ -48,10 +48,14 @@ constexpr float MAX_SEPARATION_SPEED = 150.0f;  // overlapping players drift apa
 
 // Kaboomer (exploding enemy)
 constexpr float KABOOMER_SIZE         = 36.0f;
-constexpr float KABOOMER_SPEED        = 90.0f;
-constexpr float KABOOMER_NOTICE_RANGE = 450.0f;  // starts walking toward you
-constexpr float KABOOMER_TRIGGER_RANGE = 70.0f;  // lights the fuse
-constexpr float KABOOMER_FUSE_TIME    = 1.0f;    // seconds of blinking before the bang
+constexpr float KABOOMER_PATROL_SPEED = 40.0f;   // calm: strolls back and forth
+constexpr float KABOOMER_SIGHT_RANGE  = 450.0f;  // sees you this far away (not through rock)
+constexpr float KABOOMER_ALERT_TIME   = 0.35f;   // freezes and glares before rushing
+constexpr float KABOOMER_RUSH_SPEED   = 380.0f;  // top speed when angry
+constexpr float KABOOMER_RUSH_ACCEL   = 900.0f;  // speeding up AND braking: low = skids past you if you jump
+constexpr float KABOOMER_OVERSHOOT_TIME = 0.4f;  // keeps charging this long after running past you
+constexpr float KABOOMER_FORGET_TIME  = 2.0f;    // calms down after not seeing you this long
+constexpr float KABOOMER_FUSE_TIME    = 0.6f;    // seconds of blinking after it touches you
 constexpr float KABOOMER_BLAST_RADIUS = 170.0f;  // players inside this get launched
 constexpr float KABOOMER_BLAST_POWER  = 1800.0f; // launch speed right at the center
 constexpr float KABOOMER_RESPAWN_TIME = 3.0f;

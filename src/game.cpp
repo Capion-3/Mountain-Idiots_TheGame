@@ -48,6 +48,14 @@ void StepGame(Game& g) {
     bool taut = Vector2Distance(g.p1.body.pos, g.p2.body.pos) >= cfg::CHAIN_LENGTH * 0.97f;
     PlayerPreStep(g.p1, level, taut, dt);
     PlayerPreStep(g.p2, level, taut, dt);
+
+    // Every jump is fart-powered: a cloud blasts out opposite to the jump.
+    for (const Player* p : { &g.p1, &g.p2 }) {
+        if (!p->justJumped) continue;
+        Vector2 back = Vector2Normalize(Vector2Negate(p->body.vel));
+        Vector2 rear = Vector2Add(p->body.pos, Vector2Scale(back, cfg::PLAYER_SIZE * 0.5f));
+        SpawnFart(g.effects, rear, back);
+    }
     g.p1.contacts = {};
     g.p2.contacts = {};
 
@@ -87,6 +95,8 @@ void UpdateGame(Game& g, float frameTime) {
         g.accumulator -= cfg::FIXED_DT;
     }
 
+    UpdateEffects(g.effects, frameTime);
+
     // Camera, checkpoints, big falls, goal, timer, R and L (Josefine).
     // A gripping player counts as standing: hanging below them isn't a fall.
     bool p1Standing = g.p1.contacts.ground || g.p1.gripping;
@@ -101,6 +111,7 @@ void DrawGame(const Game& g) {
 
     BeginMode2D(g.mountain.cam);
     DrawMountainWorld(g.mountain);
+    DrawEffects(g.effects);
     for (const Kaboomer& k : g.kaboomers) DrawKaboomer(k);
     DrawChain(g.chain, g.p1.body, g.p2.body);
     DrawCoop(g.p1, g.p2);

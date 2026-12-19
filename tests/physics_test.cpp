@@ -332,3 +332,64 @@ TEST(grab_partner_while_gripping_a_wall) {
     CHECK(g.p1.gripping && g.p1.grabbing);
     CHECK(Vector2Distance(g.p1.body.pos, g.p2.body.pos) < cfg::INTERACT_REACH + 3.0f);  // P2 hangs from P1's hand
 }
+
+// ---------------------------------------------------------------------------
+// Kaboomer moods
+// ---------------------------------------------------------------------------
+TEST(kaboomer_stays_calm_behind_rock) {
+    // A rock wall between the Kaboomer and the players: it can't see them.
+    std::string t;
+    for (int r = 0; r < 9; r++) t += std::string(10, '.') + "#" + std::string(49, '.') + "\n";
+    t += std::string(10, '.') + "#" + std::string(49, '.') + "\n";
+    std::string last = std::string(10, '.') + "#" + std::string(49, '.') + "\n";
+    last[3] = 'K';
+    last[50] = 'S';
+    t += last;
+    t += Row(60, '#') + Row(60, '#');
+    Game g = GameFor(t);
+    ResetPlayer(g.p1, { 600, 460 });
+    ResetPlayer(g.p2, { 700, 460 });
+    ResetChain(g.chain, g.p1.body.pos, g.p2.body.pos);
+    bool everAngry = false;
+    for (int i = 0; i < (int)(4.0f / cfg::FIXED_DT); i++) {
+        StepGame(g);
+        everAngry |= g.kaboomers[0].state != KaboomerState::Calm;
+    }
+    CHECK(!everAngry);
+}
+
+TEST(kaboomer_skids_past_if_you_jump) {
+    Game g = FlatGame(true);  // Kaboomer at x = 100
+    ResetPlayer(g.p1, { 500, 460 });
+    ResetPlayer(g.p2, { 740, 460 });
+    ResetChain(g.chain, g.p1.body.pos, g.p2.body.pos);
+
+    bool jumped = false, passed = false, fusedBeforePassing = false;
+    for (int i = 0; i < (int)(5.0f / cfg::FIXED_DT) && !passed; i++) {
+        const Kaboomer& k = g.kaboomers[0];
+        // P1 jumps when the charging Kaboomer gets close.
+        if (!jumped && k.state == KaboomerState::Rush && g.p1.body.pos.x - k.pos.x < 75.0f) {
+            SetPlayerInput(g.p1, { 0.0f, true, false });
+            jumped = true;
+        }
+        StepGame(g);
+        if (k.state == KaboomerState::Fuse || k.state == KaboomerState::Exploded) fusedBeforePassing = true;
+        if (k.pos.x > g.p1.body.pos.x + 45.0f) passed = true;
+    }
+    CHECK(jumped);
+    CHECK(passed);               // it ran right under P1...
+    CHECK(!fusedBeforePassing);  // ...without touching them
+}
+
+TEST(jumping_farts_backwards) {
+    Game g = FlatGame();
+    Place(g, { 300, 460 }, { 400, 460 });
+    Run(g, 0.2f);
+    SetPlayerInput(g.p1, { 1.0f, true, false });  // jump while running right
+    Run(g, 0.05f);
+    CHECK(!g.effects.puffs.empty());
+    float avgVx = 0.0f, avgVy = 0.0f;
+    for (const Puff& p : g.effects.puffs) { avgVx += p.vel.x; avgVy += p.vel.y; }
+    CHECK(avgVy > 0.0f);  // cloud goes down (the jump goes up)
+    CHECK(avgVx < 0.0f);  // and back (running right)
+}

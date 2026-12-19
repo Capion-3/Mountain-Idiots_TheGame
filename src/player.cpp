@@ -78,6 +78,7 @@ static float Approach(float value, float target, float maxDelta) {
 
 void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
     const PlayerInput& in = p.input;
+    p.justJumped     = false;
     p.jumpBuffer     = fmaxf(p.jumpBuffer - dt, 0.0f);
     p.regripCooldown = fmaxf(p.regripCooldown - dt, 0.0f);
 
@@ -102,6 +103,7 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
         }
         p.body.vel.y = -cfg::JUMP_SPEED;
         p.jumpBuffer = 0.0f;
+        p.justJumped = true;
         p.contacts.ground = false;
     }
 

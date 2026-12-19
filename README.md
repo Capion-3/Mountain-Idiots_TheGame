@@ -55,8 +55,9 @@ The level is a text file: `levels/bjerg1.txt`. `#` rock, `.` air, `S` start,
 | `src/config.h` | All tuning numbers (speeds, chain elasticity, enemy settings) | Bastian |
 | `src/player.*` | Player input, walking, jumping, gripping | Bastian |
 | `src/chain.*`  | The physics chain (elastic links between the players) | Bastian |
-| `src/enemy.*`  | Kaboomer: walks up to you and explodes | Bastian |
+| `src/enemy.*`  | Kaboomer: strolls until it sees you, then charges and explodes (jump over it!) | Bastian |
 | `src/coop.*`   | Players vs each other: collision, push, grab | Bastian |
+| `src/effects.*`| Visual effects: the fart clouds every jump makes | Bastian |
 | `src/physics.*`| Shared physics helpers | Bastian |
 | `src/level.*`  | Loads the mountain from text, tile collision | Josefine |
 | `src/mountain.*` | Camera, checkpoints, big falls, goal, timer | Josefine |

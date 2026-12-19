@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "chain.h"
+#include "effects.h"
 #include "enemy.h"
 #include "mountain.h"
 #include "player.h"
@@ -12,6 +13,7 @@ struct Game {
     Player   p1, p2;
     Chain    chain;
     std::vector<Kaboomer> kaboomers;
+    Effects  effects;   // fart clouds (visual only)
     float    accumulator = 0.0f;
     bool     debug = false;
 };

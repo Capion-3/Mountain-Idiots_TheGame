@@ -1,0 +1,56 @@
+#include "effects.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "raymath.h"
+
+static float RandRange(float lo, float hi) {
+    return lo + (hi - lo) * (GetRandomValue(0, 10000) / 10000.0f);
+}
+
+void SpawnFart(Effects& fx, Vector2 origin, Vector2 dir) {
+    static const Color shades[] = {
+        { 170, 190,  90, 255 },  // sickly green
+        { 150, 160,  80, 255 },
+        { 190, 175, 110, 255 },  // beige-brown
+        { 130, 150,  85, 255 },
+    };
+    const int count = GetRandomValue(9, 13);
+    for (int i = 0; i < count; i++) {
+        float spread = RandRange(-0.6f, 0.6f);  // radians either side of dir
+        Vector2 d = Vector2Rotate(dir, spread);
+        float speed = RandRange(60.0f, 230.0f);
+        Puff p;
+        p.pos = Vector2Add(origin, Vector2Scale(d, RandRange(0.0f, 8.0f)));
+        p.vel = Vector2Scale(d, speed);
+        p.radius = RandRange(5.0f, 10.0f);
+        p.growth = RandRange(10.0f, 22.0f);
+        p.maxLife = p.life = RandRange(0.5f, 0.95f);
+        p.color = shades[GetRandomValue(0, 3)];
+        fx.puffs.push_back(p);
+    }
+}
+
+void UpdateEffects(Effects& fx, float dt) {
+    const float drag = expf(-4.0f * dt);
+    for (Puff& p : fx.puffs) {
+        p.pos = Vector2Add(p.pos, Vector2Scale(p.vel, dt));
+        p.vel = Vector2Scale(p.vel, drag);
+        p.vel.y -= 25.0f * dt;  // gas drifts upward a little
+        p.radius += p.growth * dt;
+        p.life -= dt;
+    }
+    fx.puffs.erase(std::remove_if(fx.puffs.begin(), fx.puffs.end(),
+                                  [](const Puff& p) { return p.life <= 0.0f; }),
+                   fx.puffs.end());
+}
+
+void DrawEffects(const Effects& fx) {
+    for (const Puff& p : fx.puffs) {
+        float a = p.life / p.maxLife;  // fades out
+        DrawCircleV(p.pos, p.radius, Fade(p.color, 0.55f * a));
+        DrawCircleV(Vector2Add(p.pos, { -p.radius * 0.3f, -p.radius * 0.3f }), p.radius * 0.45f,
+                    Fade(WHITE, 0.15f * a));
+    }
+}
