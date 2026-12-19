@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Nye navne og ny Kaboomer er færdige (branch `grafik`). Næste: samle Bastians `dev` og `grafik` i `main`, derefter flere tegninger.
+Alt er samlet i `main` (Bastians kravling/bære/hale op + grafik, karaktervalg, navne, ny Kaboomer). I gang med: flere tegninger (pynt, effekter, ting til senere).
 
 ## Mit ansvar
 - **Bjerget/banen:** baner i tekstfiler, kollision med klippen (`src/level.*`)
@@ -45,22 +45,23 @@ Nye navne og ny Kaboomer er færdige (branch `grafik`). Næste: samle Bastians `
 - **Karaktervalgs-skærm:** mellem Levels og banen; spiller 1 vælger med A/D, spiller 2 med ←/→, banen starter, når begge er klar. Skærmen er min del, egenskaberne er Bastians.
 
 ## Næste skridt
-- [ ] Få Bastians nye `dev` (kravling, bære på hovedet, hale op) og vores `grafik` samlet i `main`: begge har rettet i `src/player.cpp` og `src/game.cpp`
+- [ ] Flere tegninger (i gang)
+- [ ] Pixel art til jump pad og prutsky, flere frames til Big Bjorn, Zippy, Ace og Grumbo
+- [ ] Greb vises stadig som en hvid firkant om spilleren — kunne være pænere med sprites
 - [ ] Sige ja/nej til art style-prøven og rette det, der ikke rammer
 - [ ] Spille `levels/level1.txt` igennem og rette hop og kløfter
 - [ ] Gemme settings, når spillet lukkes
-- [ ] Pixel art til jump pad, prutsky og flere frames til de fire karakterer
 - [ ] Ruter, hvor man skal kravle, når Bastians kravling er klar
 
 ## Til Bastian
-- **Din `dev` (kravling, bære, hale op) har ikke `main` med** (min merge af menuer, bane mod højre, nyt fald). Merg gerne `main` ind i `dev`, eller sig til, så gør jeg det. Min `grafik`-branch rører `DrawPlayer`, `DrawPlants`, `DrawKaboomer` og `DrawGame`, så der kommer små konflikter dér.
-- **`menu` er merget ind i `main`** (2026-12-20). Dine `P` og `J` er sat ind i den nye `levels/level1.txt` (`bjerg1.txt` er væk). Alle 94 tests var grønne efter mergen.
-- **Grafik (branch `grafik`)** rører dine filer lidt, kun tegningen: `DrawPlayer` tegner en sprite (nye felter `skin` og `facing` i `Player`, `facing` sættes i `SetPlayerInput`), `DrawPlants` tegner kål-spriten, `DrawKaboomer` tegner en pixel-krop tintet med din humør-farve (dine ben, øje og bryn er uændrede), `DrawGame` tegner min baggrund i stedet for `ClearBackground`. `main.cpp` kalder `LoadSprites`/`UnloadSprites`. Uden `assets/` tegnes de gamle former, så dine tests er uændrede.
-- **Fald er ændret:** kun tilbage, når man falder ud af bunden af banen (`FALL_OUT_DEPTH`).
-- **Esc pauser** i stedet for at lukke vinduet.
+- **`main` har nu alt** (2026-12-20): din `dev` (kravling, bære, hale op) + min `grafik` (pixel art, karaktervalg, navne, ny Kaboomer). Eneste konflikt var styringsteksten i `DrawGame` — nu "grip/climb" + "Esc pause  M levels". 124 tests grønne. **Hent `main` ind i `dev`, før du bygger videre** (`git switch dev && git merge origin/main`).
+- **Grafik i dine filer, kun tegning:** `DrawPlayer` (sprite + `skin`/`facing` i `Player`), `DrawPlants` (kål-sprite), `DrawKaboomer` (ny pixel-Kaboomer: rolig/sur ansigt efter `anger`, blink efter lunten, pupil mod `lookAt`, ben efter `walkPhase` — din gamle tegning er reserve uden `assets/`), `DrawGame` (min baggrund). Din udholdenhedsbar og fart-prikker tegnes stadig ovenpå.
+- **Controls-skærmen** viser nu også kravling og skub/grib/hal op.
+- **Fald:** kun tilbage, når man falder ud af bunden af banen (`FALL_OUT_DEPTH`). **Esc** pauser.
 
 ## Log
 ### 2026-12-20
+- Samlede Bastians `dev` og `grafik` i `main` og pushede. Controls-skærm opdateret med kravling og skub/grib/hal op. 124 tests.
 - Nye navne efter personlighed: Rudy, Bo, Big Bjorn, Zippy, Ace, Grumbo (`SKIN_*` og filerne i `assets/` omdøbt).
 - Ny Kaboomer i pixel art: lille kasse-fyr på støvler med lunte. Rolig = lilla, søvnigt øje, smil og røde kinder. Sur (fra `anger` 0.4) = rød, opspilet øje, skråt bryn, sammenbidte tænder. Blinker hvidt med mørk kant, når lunten brænder. Pupillen tegnes i koden og kigger på spilleren; benene skifter, når den går. Bastians figur-tegning er tilbage som reserve uden `assets/`. 111 tests.
 - Musepilen var usynlig i menuen, hvis musen allerede stod over vinduet, da spillet startede. Nu tjekkes musens position i stedet for raylibs `IsCursorOnScreen`. 108 tests.
