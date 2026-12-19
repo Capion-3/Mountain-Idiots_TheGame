@@ -1,25 +1,40 @@
+// The mountain: a grid of tiles loaded from a text file (Josefine).
+//   '#' rock   '.' air   'S' start   'C' checkpoint   'G' goal   ';' comment line
+//   'K' Kaboomer enemy spawn (Bastian)
 #pragma once
-// PLACEHOLDER test room for the player/chain work.
-// The mountain team will replace this with the real level, keeping the same
-// small interface: solid rectangles + spawn points + TouchingSolid/WallSide.
-
-#include <vector>
 
 #include "raylib.h"
 
+#include <string>
+#include <vector>
+
+constexpr float TILE = 40.0f;  // tile size in pixels
+
 struct Level {
-    std::vector<Rectangle> solids;
-    Vector2 spawn1;
-    Vector2 spawn2;
-    float   killY;  // falling below this resets the players
-    std::vector<Vector2> kaboomerSpawns;
+    int width = 0, height = 0;          // in tiles
+    std::vector<char> tiles;            // width*height, '#' or '.'
+    Vector2 start = { 0, 0 };           // center of the S tile, in pixels
+    std::vector<Vector2> checkpoints;   // centers of C tiles, top to bottom as written
+    Rectangle goal = { 0, 0, 0, 0 };    // the G tile, in pixels
+    bool hasGoal = false;
+    std::vector<Vector2> kaboomerSpawns;  // centers of K tiles
 };
 
-Level MakeTestLevel();
-void  DrawLevel(const Level& level);
+// Parses level text. Returns false (level unchanged) unless there is exactly one 'S'.
+bool ParseLevel(Level& level, const std::string& text);
 
-// Is a box (center, half size) within `margin` pixels of any solid?
-bool TouchingSolid(const Level& level, Vector2 center, Vector2 half, float margin);
+// Reads and parses a level file. On failure logs a warning, loads a small
+// built-in fallback level and returns false.
+bool LoadLevel(Level& level, const char* path);
 
-// -1 if there's a wall just left of the box, +1 if just right, 0 if neither.
-int WallSide(const Level& level, Vector2 center, Vector2 half, float margin);
+// Outside the level: the sides and the bottom are rock, above the top is air.
+bool IsSolidTile(const Level& level, int col, int row);
+bool IsSolidAt(const Level& level, Vector2 point);
+
+// Which sides of a box touch rock (within 1 pixel) after collision.
+struct Contact { bool grounded, wallLeft, wallRight, ceiling; };
+
+// Pushes a box (center pos, full size) out of rock along the shortest open
+// direction, zeroes the velocity component pointing into rock, and reports
+// which sides touch rock.
+Contact CollideBox(const Level& level, Vector2& pos, Vector2& vel, Vector2 size);

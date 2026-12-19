@@ -1,59 +1,130 @@
 #include "level.h"
 
-#include "config.h"
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <sstream>
 
-Level MakeTestLevel() {
-    Level level;
-    const float W = (float)cfg::SCREEN_W;
-    const float H = (float)cfg::SCREEN_H;
+static const char* FALLBACK_LEVEL =
+    "..........G.....\n"
+    "......#######...\n"
+    "................\n"
+    "..####......###.\n"
+    "................\n"
+    ".......S........\n"
+    "################\n";
 
-    level.solids = {
-        { 0.0f,   360.0f, 460.0f, H - 360.0f },  // left cliff
-        { 720.0f, 360.0f, W - 720.0f, H - 360.0f },  // right cliff
-        { 560.0f, 250.0f, 100.0f, 18.0f },        // small ledge above the pit
-        { 160.0f, 250.0f, 120.0f, 18.0f },        // ledge on the left
-        { -100.0f, -2000.0f, 100.0f, 4000.0f },   // screen edge walls
-        { W,       -2000.0f, 100.0f, 4000.0f },
-    };
-    level.spawn1 = { 300.0f, 360.0f - cfg::PLAYER_SIZE * 0.5f };
-    level.spawn2 = { 380.0f, 360.0f - cfg::PLAYER_SIZE * 0.5f };
-    level.killY  = H + 400.0f;
-    level.kaboomerSpawns = { { 60.0f, 360.0f - cfg::KABOOMER_SIZE * 0.5f } };
-    return level;
-}
-
-void DrawLevel(const Level& level) {
-    const Color rock = { 105, 96, 88, 255 };
-    const Color rockEdge = { 80, 72, 66, 255 };
-    const Color snow = { 240, 245, 250, 255 };
-    for (const Rectangle& r : level.solids) {
-        DrawRectangleRec(r, rock);
-        DrawRectangleLinesEx(r, 2.0f, rockEdge);
-        DrawRectangleRec({ r.x, r.y, r.width, 6.0f }, snow);
+bool ParseLevel(Level& level, const std::string& text) {
+    std::vector<std::string> lines;
+    std::istringstream in(text);
+    std::string line;
+    while (std::getline(in, line)) {
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' ' || line.back() == '\t')) line.pop_back();
+        if (!line.empty() && line[0] == ';') continue;
+        lines.push_back(line);
     }
+    while (!lines.empty() && lines.back().empty()) lines.pop_back();
+
+    Level out;
+    out.height = (int)lines.size();
+    for (const std::string& l : lines) out.width = std::max(out.width, (int)l.size());
+    out.tiles.assign((size_t)out.width * out.height, '.');
+
+    int starts = 0;
+    for (int row = 0; row < out.height; row++) {
+        for (int col = 0; col < (int)lines[row].size(); col++) {
+            char c = lines[row][col];
+            Vector2 center = { col * TILE + TILE * 0.5f, row * TILE + TILE * 0.5f };
+            switch (c) {
+                case '#': out.tiles[(size_t)row * out.width + col] = '#'; break;
+                case 'S': out.start = center; starts++; break;
+                case 'C': out.checkpoints.push_back(center); break;
+                case 'G': out.goal = { col * TILE, row * TILE, TILE, TILE }; out.hasGoal = true; break;
+                case 'K': out.kaboomerSpawns.push_back(center); break;
+                default: break;  // '.' and unknown characters are air
+            }
+        }
+    }
+    if (starts != 1) return false;
+    level = out;
+    return true;
 }
 
-static bool Overlaps(const Rectangle& a, const Rectangle& b) {
-    return a.x < b.x + b.width && a.x + a.width > b.x &&
-           a.y < b.y + b.height && a.y + a.height > b.y;
+bool LoadLevel(Level& level, const char* path) {
+    std::ifstream file(path);
+    if (!file) {
+        TraceLog(LOG_WARNING, "LEVEL: kunne ikke åbne '%s' - bruger nødbanen", path);
+        ParseLevel(level, FALLBACK_LEVEL);
+        return false;
+    }
+    std::stringstream buffer;
+    buffer << file.rdbuf();
+    if (!ParseLevel(level, buffer.str())) {
+        TraceLog(LOG_WARNING, "LEVEL: '%s' skal have præcis ét S - bruger nødbanen", path);
+        ParseLevel(level, FALLBACK_LEVEL);
+        return false;
+    }
+    return true;
 }
 
-bool TouchingSolid(const Level& level, Vector2 c, Vector2 half, float margin) {
-    Rectangle probe = { c.x - half.x - margin, c.y - half.y - margin,
-                        2.0f * (half.x + margin), 2.0f * (half.y + margin) };
-    for (const Rectangle& r : level.solids) {
-        if (Overlaps(probe, r)) return true;
+bool IsSolidTile(const Level& level, int col, int row) {
+    if (row < 0) return false;                       // open sky above the top
+    if (col < 0 || col >= level.width) return true;  // walls at the sides
+    if (row >= level.height) return true;            // rock below the bottom
+    return level.tiles[(size_t)row * level.width + col] == '#';
+}
+
+bool IsSolidAt(const Level& level, Vector2 point) {
+    return IsSolidTile(level, (int)std::floor(point.x / TILE), (int)std::floor(point.y / TILE));
+}
+
+// Finds one rock tile overlapping the box and returns the shortest push out
+// of it that does not go into a neighbouring rock tile. False if none overlap.
+static bool FindPush(const Level& level, Rectangle box, float& dx, float& dy) {
+    const float eps = 0.001f;
+    int c0 = (int)std::floor(box.x / TILE), c1 = (int)std::floor((box.x + box.width - eps) / TILE);
+    int r0 = (int)std::floor(box.y / TILE), r1 = (int)std::floor((box.y + box.height - eps) / TILE);
+    for (int r = r0; r <= r1; r++) {
+        for (int c = c0; c <= c1; c++) {
+            if (!IsSolidTile(level, c, r)) continue;
+            float tl = c * TILE, tr = tl + TILE, tt = r * TILE, tb = tt + TILE;
+            float best = INFINITY;
+            dx = dy = 0;
+            // A push is only allowed if the neighbouring tile in that direction is open.
+            auto consider = [&](bool open, float px, float py) {
+                float d = fabsf(px) + fabsf(py);
+                if (open && d < best) { best = d; dx = px; dy = py; }
+            };
+            consider(!IsSolidTile(level, c - 1, r), tl - (box.x + box.width), 0);  // push left
+            consider(!IsSolidTile(level, c + 1, r), tr - box.x, 0);                // push right
+            consider(!IsSolidTile(level, c, r - 1), 0, tt - (box.y + box.height)); // push up
+            consider(!IsSolidTile(level, c, r + 1), 0, tb - box.y);                // push down
+            if (best == INFINITY) { dx = 0; dy = tt - (box.y + box.height); }  // buried: push up
+            return true;
+        }
     }
     return false;
 }
 
-int WallSide(const Level& level, Vector2 c, Vector2 half, float margin) {
-    // Thin probes beside the box, slightly shorter than it so floors don't count.
-    Rectangle leftProbe  = { c.x - half.x - margin, c.y - half.y + 4.0f, margin, 2.0f * half.y - 8.0f };
-    Rectangle rightProbe = { c.x + half.x,          c.y - half.y + 4.0f, margin, 2.0f * half.y - 8.0f };
-    for (const Rectangle& r : level.solids) {
-        if (Overlaps(leftProbe, r))  return -1;
-        if (Overlaps(rightProbe, r)) return 1;
+Contact CollideBox(const Level& level, Vector2& pos, Vector2& vel, Vector2 size) {
+    for (int iter = 0; iter < 8; iter++) {
+        Rectangle box = { pos.x - size.x * 0.5f, pos.y - size.y * 0.5f, size.x, size.y };
+        float dx, dy;
+        if (!FindPush(level, box, dx, dy)) break;
+        pos.x += dx;
+        pos.y += dy;
+        if ((dx > 0 && vel.x < 0) || (dx < 0 && vel.x > 0)) vel.x = 0;
+        if ((dy > 0 && vel.y < 0) || (dy < 0 && vel.y > 0)) vel.y = 0;
     }
-    return 0;
+
+    const float hx = size.x * 0.5f, hy = size.y * 0.5f, inset = 2.0f;
+    auto any = [&](Vector2 a, Vector2 b, Vector2 c) {
+        return IsSolidAt(level, a) || IsSolidAt(level, b) || IsSolidAt(level, c);
+    };
+    Contact ct;
+    ct.grounded  = any({ pos.x - hx + inset, pos.y + hy + 1 }, { pos.x, pos.y + hy + 1 }, { pos.x + hx - inset, pos.y + hy + 1 });
+    ct.ceiling   = any({ pos.x - hx + inset, pos.y - hy - 1 }, { pos.x, pos.y - hy - 1 }, { pos.x + hx - inset, pos.y - hy - 1 });
+    ct.wallLeft  = any({ pos.x - hx - 1, pos.y - hy + inset }, { pos.x - hx - 1, pos.y }, { pos.x - hx - 1, pos.y + hy - inset });
+    ct.wallRight = any({ pos.x + hx + 1, pos.y - hy + inset }, { pos.x + hx + 1, pos.y }, { pos.x + hx + 1, pos.y + hy - inset });
+    return ct;
 }

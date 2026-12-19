@@ -20,35 +20,54 @@ void UpdateBodyVelocity(Body& b, float h) {
     b.vel = Vector2Scale(Vector2Subtract(b.pos, b.prev), 1.0f / h);
 }
 
-bool ResolveBoxVsRect(Vector2& c, Vector2 half, const Rectangle& r, Contacts& contacts) {
-    float overlapX = fminf(c.x + half.x, r.x + r.width) - fmaxf(c.x - half.x, r.x);
-    float overlapY = fminf(c.y + half.y, r.y + r.height) - fmaxf(c.y - half.y, r.y);
-    if (overlapX <= 0.0f || overlapY <= 0.0f) return false;
-
-    // Push out along the axis of least penetration.
-    if (overlapX < overlapY) {
-        if (c.x < r.x + r.width * 0.5f) { c.x -= overlapX; contacts.wallRight = true; }
-        else                            { c.x += overlapX; contacts.wallLeft  = true; }
-    } else {
-        if (c.y < r.y + r.height * 0.5f) { c.y -= overlapY; contacts.ground  = true; }
-        else                             { c.y += overlapY; contacts.ceiling = true; }
+bool RectHitsRock(const Level& level, Rectangle r) {
+    const float eps = 0.001f;
+    int c0 = (int)floorf(r.x / TILE), c1 = (int)floorf((r.x + r.width - eps) / TILE);
+    int r0 = (int)floorf(r.y / TILE), r1 = (int)floorf((r.y + r.height - eps) / TILE);
+    for (int row = r0; row <= r1; row++) {
+        for (int col = c0; col <= c1; col++) {
+            if (IsSolidTile(level, col, row)) return true;
+        }
     }
-    return true;
+    return false;
 }
 
-bool ResolvePointVsRect(Vector2& p, float radius, const Rectangle& r, Vector2* normal, float* depth) {
-    float left   = r.x - radius;
-    float right  = r.x + r.width + radius;
-    float top    = r.y - radius;
-    float bottom = r.y + r.height + radius;
-    if (p.x <= left || p.x >= right || p.y <= top || p.y >= bottom) return false;
+// One push out of the first rock tile the circle overlaps. False if none.
+static bool PushOutOnce(const Level& level, Vector2& p, float radius, Vector2* normal, float* depth) {
+    int c0 = (int)floorf((p.x - radius) / TILE), c1 = (int)floorf((p.x + radius) / TILE);
+    int r0 = (int)floorf((p.y - radius) / TILE), r1 = (int)floorf((p.y + radius) / TILE);
+    for (int row = r0; row <= r1; row++) {
+        for (int col = c0; col <= c1; col++) {
+            if (!IsSolidTile(level, col, row)) continue;
+            float left = col * TILE - radius, right = (col + 1) * TILE + radius;
+            float top = row * TILE - radius, bottom = (row + 1) * TILE + radius;
+            if (p.x <= left || p.x >= right || p.y <= top || p.y >= bottom) continue;
 
-    float dl = p.x - left, dr = right - p.x, dt = p.y - top, db = bottom - p.y;
-    float m = fminf(fminf(dl, dr), fminf(dt, db));
-    *depth = m;
-    if      (m == dt) { p.y = top;    *normal = {  0.0f, -1.0f }; }
-    else if (m == db) { p.y = bottom; *normal = {  0.0f,  1.0f }; }
-    else if (m == dl) { p.x = left;   *normal = { -1.0f,  0.0f }; }
-    else              { p.x = right;  *normal = {  1.0f,  0.0f }; }
-    return true;
+            float best = INFINITY;
+            Vector2 n = { 0.0f, -1.0f };
+            auto consider = [&](bool open, float dist, Vector2 dir) {
+                if (open && dist < best) { best = dist; n = dir; }
+            };
+            consider(!IsSolidTile(level, col, row - 1), p.y - top,    {  0.0f, -1.0f });
+            consider(!IsSolidTile(level, col, row + 1), bottom - p.y, {  0.0f,  1.0f });
+            consider(!IsSolidTile(level, col - 1, row), p.x - left,   { -1.0f,  0.0f });
+            consider(!IsSolidTile(level, col + 1, row), right - p.x,  {  1.0f,  0.0f });
+            if (best == INFINITY) best = p.y - top;  // buried: push up
+
+            p = Vector2Add(p, Vector2Scale(n, best));
+            *normal = n;
+            *depth = best;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool ResolvePointVsRock(const Level& level, Vector2& p, float radius, Vector2* normal, float* depth) {
+    bool hit = false;
+    for (int iter = 0; iter < 3; iter++) {  // a few passes for inside corners
+        if (!PushOutOnce(level, p, radius, normal, depth)) break;
+        hit = true;
+    }
+    return hit;
 }

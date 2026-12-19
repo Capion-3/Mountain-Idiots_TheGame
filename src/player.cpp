@@ -7,6 +7,21 @@
 
 static const Vector2 HALF = { cfg::PLAYER_SIZE * 0.5f, cfg::PLAYER_SIZE * 0.5f };
 
+// Is there rock within `margin` pixels of the player's box?
+static bool TouchingRock(const Level& level, Vector2 c, float margin) {
+    return RectHitsRock(level, { c.x - HALF.x - margin, c.y - HALF.y - margin,
+                                 2.0f * (HALF.x + margin), 2.0f * (HALF.y + margin) });
+}
+
+// -1 if there's a wall just left of the player, +1 if just right, 0 if neither.
+// The probes are a bit shorter than the box so floors and ceilings don't count.
+static int WallSide(const Level& level, Vector2 c, float margin) {
+    float y = c.y - HALF.y + 4.0f, h = 2.0f * HALF.y - 8.0f;
+    if (RectHitsRock(level, { c.x - HALF.x - margin, y, margin, h })) return -1;
+    if (RectHitsRock(level, { c.x + HALF.x, y, margin, h })) return 1;
+    return 0;
+}
+
 PlayerInput ReadPlayerInput(const PlayerControls& c) {
     PlayerInput in;
     if (IsKeyDown(c.left))  in.move -= 1.0f;
@@ -55,7 +70,7 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
     p.regripCooldown = fmaxf(p.regripCooldown - dt, 0.0f);
 
     // --- Grip: hold the button while touching any surface to lock in place.
-    bool touching = TouchingSolid(level, p.body.pos, HALF, cfg::GRIP_REACH);
+    bool touching = TouchingRock(level, p.body.pos, cfg::GRIP_REACH);
     if (in.gripHeld && !p.gripping && touching && p.regripCooldown <= 0.0f) {
         p.gripping = true;
         p.gripPos = p.body.pos;
@@ -68,7 +83,7 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
     // --- Jump: from the ground, or off a grip (kicks away from walls).
     if (p.jumpBuffer > 0.0f && (p.contacts.ground || p.gripping)) {
         if (p.gripping) {
-            int wall = WallSide(level, p.body.pos, HALF, cfg::GRIP_REACH);
+            int wall = WallSide(level, p.body.pos, cfg::GRIP_REACH);
             p.gripping = false;
             p.regripCooldown = cfg::REGRIP_COOLDOWN;
             p.body.vel.x = -wall * cfg::WALL_JUMP_PUSH;
@@ -107,9 +122,14 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
 
 void CollidePlayer(Player& p, const Level& level) {
     if (p.gripping) return;
-    for (const Rectangle& r : level.solids) {
-        ResolveBoxVsRect(p.body.pos, HALF, r, p.contacts);
-    }
+    // Josefine's tile collision. It also zeroes velocity into rock, but our
+    // velocity is rebuilt from positions after each substep, so a copy will do.
+    Vector2 velCopy = p.body.vel;
+    Contact c = CollideBox(level, p.body.pos, velCopy, { cfg::PLAYER_SIZE, cfg::PLAYER_SIZE });
+    p.contacts.ground    |= c.grounded;
+    p.contacts.ceiling   |= c.ceiling;
+    p.contacts.wallLeft  |= c.wallLeft;
+    p.contacts.wallRight |= c.wallRight;
 }
 
 void DrawPlayer(const Player& p) {

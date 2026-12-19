@@ -3,8 +3,6 @@
 TARGET     := mountainidiots
 SRC        := $(wildcard src/*.cpp)
 HDR        := $(wildcard src/*.h)
-TEST_SRC   := tests/physics_test.cpp $(filter-out src/main.cpp,$(SRC))
-TEST_BIN   := build/physics_test
 RAYLIB_DIR := vendor/raylib/src
 RAYLIB_LIB := $(RAYLIB_DIR)/libraylib.a
 
@@ -22,6 +20,9 @@ else
     LDLIBS := -lopengl32 -lgdi32 -lwinmm
 endif
 
+TEST_TARGET := mountainidiots_tests
+TEST_SRC    := $(wildcard tests/*.cpp) $(filter-out src/main.cpp,$(SRC))
+
 .PHONY: all run test clean distclean
 
 all: $(TARGET)
@@ -36,16 +37,14 @@ $(RAYLIB_LIB):
 run: $(TARGET)
 	./$(TARGET)
 
-# Headless physics tests (no window)
-test: $(TEST_BIN)
-	./$(TEST_BIN)
-
-$(TEST_BIN): $(TEST_SRC) $(HDR) $(RAYLIB_LIB)
-	@mkdir -p build
-	$(CXX) $(CXXFLAGS) $(TEST_SRC) -o $@ $(RAYLIB_LIB) $(LDLIBS)
+# Builds the tests (everything in src/ except main.cpp) and runs them.
+# Always rebuilds, so a test run never uses stale code.
+test: $(RAYLIB_LIB)
+	$(CXX) $(CXXFLAGS) $(TEST_SRC) -o $(TEST_TARGET) $(RAYLIB_LIB) $(LDLIBS)
+	./$(TEST_TARGET)
 
 clean:
-	rm -rf $(TARGET) build
+	rm -rf $(TARGET) $(TEST_TARGET) build
 
 # Also rebuilds raylib next time
 distclean: clean

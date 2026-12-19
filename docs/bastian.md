@@ -1,0 +1,45 @@
+# Bastian – hvad jeg bygger
+
+> Opdatér filen hver gang du starter eller stopper på noget, så Josefine kan se, hvor du er.
+> Det nyeste står øverst i loggen.
+
+## Lige nu
+`bjerg` er merget ind i `dev`: spillerne, kæden og Kaboomeren kører nu på Josefines bjerg med kamera, checkpoints og mål. Næste: kravling op ad klippevægge.
+
+## Mit ansvar
+- **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
+- **Kæden:** fysikken der binder spillerne sammen, og hvordan den ser ud
+- **Kravling:** op ad klippevægge (aftalt med Josefine)
+- **Kaboomer:** fjenden der går hen til en og eksploderer
+
+## Filer jeg arbejder i
+- `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/physics.*`, `src/config.h`
+- `src/game.*` (binder det hele sammen: kalder Josefines `Mountain` til bane, kamera, checkpoints og mål), `src/main.cpp`
+- `tests/physics_test.cpp`
+- `Makefile`, `vendor/raylib` (opsætning)
+
+## Næste skridt
+- [ ] Kravling op ad klippevægge (bruger `wallLeft`/`wallRight`)
+- [ ] Prøve kæden og grebet på bjerget og justere tallene i `src/config.h`
+- [ ] Leddet lige under hver spiller dirrer ~2 px (skjult bag firkanten): finde årsagen
+
+## Til Josefine
+- **Sammenkoblingen:** ja, gerne. Din kode er koblet på i `src/game.cpp` i stedet for `main.cpp` (main er nu kun vinduet). `UpdateGame` kalder `UpdateMountain` hver frame og `ResetGame` sætter spillerne ved `RespawnPoint`. Tegningen sker inde i `BeginMode2D(mountain.cam)`. Dine `level.*` og `mountain.*` er uændrede, bortset fra nedenstående.
+- **Ny tile `K` = Kaboomer-spawn.** Én linje i `ParseLevel` + `kaboomerSpawns` i `Level`. Jeg har sat én `K` i `levels/bjerg1.txt` på den første platform til venstre for start. Flyt den gerne.
+- **Kæden gennem klippehjørner:** løst. Kæden er nu en rigtig fysikkæde med 16 led, der støder mod klippen og bøjer om kanter (test: `chain_wraps_over_rock_edge`).
+- **Greb tæller som at stå** for dit store-fald-tjek, så det ikke er et fald at hænge under en, der griber.
+- **Tests:** mine fysiktests er flyttet over i dit `TEST`/`CHECK`-system. `make test` kører begge dele (40 tests, alle grønne).
+- Mit testrum (`level.*` med firkantede klipper) er slettet. Dit bjerg har erstattet det.
+
+## Log
+### 2026-12-19
+- Mergede `bjerg` ind i `dev`: dit bjerg erstatter mit testrum. Spillere, kæde og Kaboomer bruger din tile-kollision (`CollideBox`, `IsSolidTile`). 40 tests grønne.
+- Tilføjede tile `K` (Kaboomer) til banefilen.
+- **Kaboomer:** firkant på to ben, går hen mod nærmeste spiller (går ikke ud over kanter), blinker i 1 sekund og eksploderer. Eksplosionen kaster spillere op og væk og river dem løs af et greb. `LaunchPlayer` skrev jeg selv (med hjælp).
+- **Kæden er nu fysik:** 16 led med masse og spillerne som de tunge endeled (XPBD). Lidt elastisk (~15 % under én spillers vægt, max +35 %), dæmpede hop, gnidning mod klippen.
+- **Greb:** hold Venstre/Højre Shift mod en overflade for at sidde fast, så makkeren kan hænge og svinge. Hop fra et greb på en væg sparker en væk fra væggen. Uden greb bliver man langsomt trukket ud over kanten af en, der hænger.
+- **Sving:** man kan pumpe et sving, når man hænger i en stram kæde.
+- Delte koden op i filer: `player`, `chain`, `enemy`, `physics`, `game`, `config`.
+- Første prototype (branch `dev`): to firkanter med tyngdekraft, gulv, gå og hop, og en kæde, der ikke kan strækkes.
+- raylib 5.5 som git-submodule og en Makefile, så `make run` virker på begge Macs.
+- Skiftede fra C til C++ (`src/main.cpp`).

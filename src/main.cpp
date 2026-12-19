@@ -10,7 +10,7 @@ int main() {
     SetTargetFPS(144);
 
     Game game;
-    InitGame(game);
+    InitGame(game, "levels/bjerg1.txt");
 
     while (!WindowShouldClose()) {
         UpdateGame(game, GetFrameTime());

@@ -33,22 +33,30 @@ The first build also compiles raylib, which takes a minute. Later builds are fas
 
 Gamepads work too: left stick / d-pad to move, A to jump, RB / RT / X to grip.
 
-`R` resets, `F1` toggles debug info.
+`R` back to last checkpoint, `L` reload the level file, `F1` debug info.
 
 Hold grip against any surface to lock in place, so your partner can hang and
 swing below you. Jumping while gripping a wall kicks you off it.
 
+## The mountain
+
+The level is a text file: `levels/bjerg1.txt`. `#` rock, `.` air, `S` start,
+`C` checkpoint, `G` goal, `K` Kaboomer. Edit it and press `L` in the game.
+
 ## Code layout
 
-| File | What it does |
-|------|--------------|
-| `src/config.h` | All tuning numbers (speeds, chain elasticity, enemy settings) |
-| `src/player.*` | Player input, walking, jumping, gripping |
-| `src/chain.*`  | The physics chain (elastic links between the players) |
-| `src/enemy.*`  | Kaboomer: walks up to you and explodes |
-| `src/level.*`  | Placeholder test room (to be replaced by the mountain) |
-| `src/physics.*`| Shared collision helpers |
-| `src/game.*`   | Ties it all together: update loop and drawing |
+| File | What it does | Who |
+|------|--------------|-----|
+| `src/config.h` | All tuning numbers (speeds, chain elasticity, enemy settings) | Bastian |
+| `src/player.*` | Player input, walking, jumping, gripping | Bastian |
+| `src/chain.*`  | The physics chain (elastic links between the players) | Bastian |
+| `src/enemy.*`  | Kaboomer: walks up to you and explodes | Bastian |
+| `src/physics.*`| Shared physics helpers | Bastian |
+| `src/level.*`  | Loads the mountain from text, tile collision | Josefine |
+| `src/mountain.*` | Camera, checkpoints, big falls, goal, timer | Josefine |
+| `src/game.*`   | Ties it all together: update loop and drawing | |
+
+Progress logs: `docs/bastian.md`, `docs/josefine.md`.
 
 ## Tests
 
@@ -56,5 +64,5 @@ swing below you. Jumping while gripping a wall kicks you off it.
 make test
 ```
 
-Runs the physics headless (no window) and checks hanging, elasticity, dragging,
-swinging, wall jumps and the Kaboomer.
+Runs headless (no window): level parsing, collision, camera and checkpoints,
+and the player/chain/Kaboomer physics.

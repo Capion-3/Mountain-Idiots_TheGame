@@ -64,8 +64,8 @@ void CollideChain(Chain& c, const Level& level) {
     for (Body& link : c.links) {
         Vector2 n;
         float depth;
-        for (const Rectangle& r : level.solids) {
-            if (!ResolvePointVsRect(link.pos, cfg::CHAIN_LINK_RADIUS, r, &n, &depth)) continue;
+        {
+            if (!ResolvePointVsRock(level, link.pos, cfg::CHAIN_LINK_RADIUS, &n, &depth)) continue;
             // Coulomb friction: the harder the link is pressed in (depth), the more
             // of its sliding along the surface we cancel. Never more than all of it.
             Vector2 moved = Vector2Subtract(link.pos, link.prev);

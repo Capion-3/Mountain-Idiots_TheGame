@@ -18,7 +18,7 @@ Kaboomer MakeKaboomer(Vector2 pos) {
 // Is there ground just ahead of the feet in this direction? (So it doesn't walk off ledges.)
 static bool GroundAhead(const Level& level, Vector2 pos, int dir) {
     Vector2 probe = { pos.x + dir * (HALF.x + 4.0f), pos.y + HALF.y + 4.0f };
-    return TouchingSolid(level, probe, { 1.0f, 1.0f }, 0.0f);
+    return IsSolidAt(level, probe);
 }
 
 static void Explode(Kaboomer& k, Player& p1, Player& p2) {
@@ -66,9 +66,7 @@ void UpdateKaboomer(Kaboomer& k, Player& p1, Player& p2, const Level& level, flo
     // Simple gravity + collision with the level.
     k.vel.y += cfg::GRAVITY * dt;
     k.pos = Vector2Add(k.pos, Vector2Scale(k.vel, dt));
-    Contacts contacts;
-    for (const Rectangle& r : level.solids) ResolveBoxVsRect(k.pos, HALF, r, contacts);
-    if (contacts.ground && k.vel.y > 0.0f) k.vel.y = 0.0f;
+    CollideBox(level, k.pos, k.vel, { cfg::KABOOMER_SIZE, cfg::KABOOMER_SIZE });
 }
 
 void DrawKaboomer(const Kaboomer& k) {
@@ -107,7 +105,13 @@ void DrawKaboomer(const Kaboomer& k) {
     // One big eye looking where it walks.
     Vector2 eye = { k.pos.x + k.facing * s * 0.18f, r.y + r.height * 0.4f };
     DrawCircleV(eye, 5.0f, WHITE);
+    DrawCircleV(eye, 7.0f, WHITE);
+
     DrawCircleV({ eye.x + k.facing * 2.0f, eye.y }, 2.5f, BLACK);
+    DrawCircleV({ eye.x + k.facing * 2.0f, eye.y }, 2.5f, BLACK);
+        
+
+    
 }
 
 void LaunchPlayer(Player& p, Vector2 blastCenter) {

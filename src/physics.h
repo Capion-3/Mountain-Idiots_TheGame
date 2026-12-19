@@ -1,6 +1,7 @@
 #pragma once
 // Shared physics building blocks (position-based dynamics).
 
+#include "level.h"
 #include "raylib.h"
 
 // A simulated point mass. invMass == 0 means immovable (e.g. a gripping player).
@@ -11,20 +12,21 @@ struct Body {
     float   invMass;
 };
 
-// Which sides of a box touched solid ground during a step.
+// Which sides of a box touched rock during a gameplay step (OR-ed over substeps).
 struct Contacts {
     bool ground    = false;
     bool ceiling   = false;
-    bool wallLeft  = false;  // solid on the left side
-    bool wallRight = false;  // solid on the right side
+    bool wallLeft  = false;  // rock on the left side
+    bool wallRight = false;  // rock on the right side
 };
 
 void IntegrateBody(Body& b, float h);       // gravity + move; stores prev
 void UpdateBodyVelocity(Body& b, float h);  // vel = (pos - prev) / h
 
-// Push an axis-aligned box out of a solid rectangle. Returns true on contact.
-bool ResolveBoxVsRect(Vector2& center, Vector2 half, const Rectangle& r, Contacts& contacts);
+// Does this rectangle overlap any rock tile of the mountain?
+bool RectHitsRock(const Level& level, Rectangle r);
 
-// Push a small circle out of a solid rectangle. Writes the push direction to
-// *normal and how far it was pushed to *depth.
-bool ResolvePointVsRect(Vector2& p, float radius, const Rectangle& r, Vector2* normal, float* depth);
+// Push a small circle out of rock (only toward open neighbouring tiles, so it
+// never gets shoved into the next rock tile). Writes the push direction to
+// *normal and how far it was pushed to *depth. Returns true on contact.
+bool ResolvePointVsRock(const Level& level, Vector2& p, float radius, Vector2* normal, float* depth);

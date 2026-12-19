@@ -19,7 +19,7 @@ constexpr float GROUND_FRICTION = 1200.0f;  // slowing down with no input (< GRA
                                             // hanging partner drags you unless you grip)
 constexpr float AIR_ACCEL       = 1100.0f;  // steering / swing pumping in the air
 constexpr float AIR_MAX_SPEED   = 320.0f;   // input can't push faster than this (the chain can)
-constexpr float SWING_ACCEL     = 1200.0f;  // pumping while hanging on a taut chain
+constexpr float SWING_ACCEL     = 1400.0f;  // pumping while hanging on a taut chain
 constexpr float SWING_MAX_SPEED = 950.0f;
 constexpr float JUMP_SPEED      = 680.0f;
 constexpr float JUMP_BUFFER     = 0.10f;    // jump pressed slightly early still counts

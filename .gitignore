@@ -8,3 +8,5 @@ mountainidiots
 .DS_Store
 .vscode/
 .idea/
+mountainidiots_tests
+.superpowers/
