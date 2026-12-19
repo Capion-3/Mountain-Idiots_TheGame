@@ -1232,3 +1232,108 @@ if len(sys.argv) > 2:
     for n, img in anim.items():
         write_png(os.path.join(sys.argv[2], n + ".png"), img)
     print("animation assets ok", len(anim))
+
+# ===========================================================================
+# OBSTACLES for levels 2-4 (2026-12-20): spikes, icicles, crumbling rock, ice tiles
+# ===========================================================================
+SPIKE_PAL = {"W": rgb("ffffff"), "I": rgb("cdeefa"), "i": rgb("8ccbe6"), "j": rgb("4f8fb8"), "k": rgb("2e5a7a")}
+SPIKES_UP = [
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "...k.........k......",
+    "..kWk.......kWk.....",
+    "..kWk.......kWk.....",
+    ".kWIik..k..kWIik..k.",
+    ".kWIik.kWk.kWIik.kWk",
+    "kWIIijkkWkkWIIijkWIk",
+    "kWIIijkWIikWIIijkWIi",
+    "kWIIijkWIijWIIijkWIi",
+    "WIIIijWIIijWIIIjWIIi",
+    "WIIIijWIIijWIIIjWIIi",
+    "jjjjjjjjjjjjjjjjjjjj",
+    "kkkkkkkkkkkkkkkkkkkk",
+    "....................",
+]
+SPIKES_UP = [r if len(r) == 20 else (r + "." * 20)[:20] for r in SPIKES_UP]
+ICICLES = [
+    "kkkkkkkkkkkkkkkkkkkk",
+    "jjjjjjjjjjjjjjjjjjjj",
+    "WIIIijWIIijWIIIjWIIi",
+    "kWIIijkWIijWIIijkWIi",
+    ".kWIik.kWIkkWIijkWk.",
+    ".kWIik.kWk.kWIik.k..",
+    "..kWk...k...kWIk....",
+    "..kWk.......kWk.....",
+    "..kWk.......kWk.....",
+    "...k.........k......",
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+]
+
+# Crumbling rock: like rock but lighter, with cracks; three stages of cracking.
+CR = dict(ROCK)
+CR.update({"R": rgb("a08b78"), "Q": rgb("b8a38f"), "q": rgb("7a6656"), "x": rgb("4e4038")})
+CRUMBLE_1 = [
+    "QQQQQQQQQQQQQQQQQQQQ",
+    "QRRRRRRRRRRRRRRRRRRq",
+    "QRRRRRRRxRRRRRRRRRRq",
+    "QRRRRRRxRRRRRRRRRRRq",
+    "QRRRRRRxRRRRRRRRRRRq",
+    "QRRRRRRRxxRRRRRRRRRq",
+    "QRRRRRRRRRxRRRRRRRRq",
+    "QRRRRRRRRRRRRRRRRRRq",
+    "QRRRRRRRRRRRRRRxRRRq",
+    "QRRRRRRRRRRRRRxRRRRq",
+    "QRRRRRRRRRRRRxRRRRRq",
+    "QRRRxRRRRRRRRRRRRRRq",
+    "QRRRRxRRRRRRRRRRRRRq",
+    "QRRRRRxRRRRRRRRRRRRq",
+    "QRRRRRRRRRRRRRRRRRRq",
+    "QRRRRRRRRRRRRRRRRRRq",
+    "QRRRRRRRRRRRxRRRRRRq",
+    "QRRRRRRRRRRRRxRRRRRq",
+    "QRRRRRRRRRRRRRRRRRRq",
+    "qqqqqqqqqqqqqqqqqqqq",
+]
+def more_cracks(rows, extra):
+    out = [list(r) for r in rows]
+    for (y, x) in extra:
+        out[y][x] = "x"
+    return ["".join(r) for r in out]
+CRUMBLE_2 = more_cracks(CRUMBLE_1, [(2, 9), (3, 10), (4, 10), (5, 11), (6, 12), (7, 12), (8, 13), (12, 6), (13, 7),
+                                    (14, 7), (15, 8), (16, 8), (16, 3), (17, 4), (18, 4), (6, 4), (7, 3), (8, 3)])
+CRUMBLE_3 = more_cracks(CRUMBLE_2, [(y, x) for y in range(1, 19) for x in (10,) ] + [(10, x) for x in range(1, 19)])
+
+ICE_TOP = [r for r in ICE]
+ICE_TOP[0] = "WWWWWWWWWWWWWWWWWWWW"
+ICE_TOP[1] = "WWVWWWWWWWVWWWWWWVWW"
+ICE_TOP[2] = "wVIIIIVIIIIIIVIIIIIi"
+ICE_TILE_PAL = dict(EX); ICE_TILE_PAL.update({"W": rgb("f7f9fc"), "V": rgb("d6e3ef")})
+
+obstacles = {
+    "spikes": sprite(SPIKES_UP, SPIKE_PAL), "icicles": sprite(ICICLES, SPIKE_PAL),
+    "crumble_1": sprite(CRUMBLE_1, CR), "crumble_2": sprite(CRUMBLE_2, CR), "crumble_3": sprite(CRUMBLE_3, CR),
+    "ice_top": sprite(ICE_TOP, ICE_TILE_PAL),
+}
+ob_sheet = blank(len(obstacles) * 24 + 4, 24, rgb("efe6d8"))
+for i, (n, img) in enumerate(obstacles.items()):
+    paste(ob_sheet, img, 2 + i * 24, 2)
+paste(ob_sheet, extras["ice"], 2 + len(obstacles) * 24 - 24, 2)
+write_png(os.path.join(OUT, "obstacles_6x.png"), scale(ob_sheet, 6))
+if len(sys.argv) > 2:
+    for n, img in obstacles.items():
+        write_png(os.path.join(sys.argv[2], n + ".png"), img)
+    print("obstacle assets ok", len(obstacles))

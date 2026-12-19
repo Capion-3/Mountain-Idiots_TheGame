@@ -30,6 +30,22 @@ void UpdateBodyVelocity(Body& b, float h) {
     b.vel = Vector2Scale(Vector2Subtract(b.pos, b.prev), 1.0f / h);
 }
 
+static bool RectHitsTile(const Level& level, Rectangle r, bool (*test)(const Level&, int, int)) {
+    const float eps = 0.001f;
+    int c0 = (int)floorf(r.x / TILE), c1 = (int)floorf((r.x + r.width - eps) / TILE);
+    int r0 = (int)floorf(r.y / TILE), r1 = (int)floorf((r.y + r.height - eps) / TILE);
+    for (int row = r0; row <= r1; row++)
+        for (int col = c0; col <= c1; col++)
+            if (test(level, col, row)) return true;
+    return false;
+}
+
+bool RectHitsGrippable(const Level& level, Rectangle r) {
+    return RectHitsTile(level, r, [](const Level& l, int c, int w) { return IsSolidTile(l, c, w) && !IsIceTile(l, c, w); });
+}
+
+bool RectHitsIce(const Level& level, Rectangle r) { return RectHitsTile(level, r, IsIceTile); }
+
 bool RectHitsRock(const Level& level, Rectangle r) {
     const float eps = 0.001f;
     int c0 = (int)floorf(r.x / TILE), c1 = (int)floorf((r.x + r.width - eps) / TILE);

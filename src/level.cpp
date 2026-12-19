@@ -15,12 +15,13 @@ static const char* FALLBACK_LEVEL =
     "################\n";
 
 bool ParseLevel(Level& level, const std::string& text) {
-    std::vector<std::string> lines;
+    std::vector<std::string> lines, directives;
     std::istringstream in(text);
     std::string line;
     while (std::getline(in, line)) {
         while (!line.empty() && (line.back() == '\r' || line.back() == ' ' || line.back() == '\t')) line.pop_back();
         if (!line.empty() && line[0] == ';') continue;
+        if (!line.empty() && line[0] == '@') { directives.push_back(line); continue; }
         lines.push_back(line);
     }
     while (!lines.empty() && lines.back().empty()) lines.pop_back();
@@ -36,7 +37,9 @@ bool ParseLevel(Level& level, const std::string& text) {
             char c = lines[row][col];
             Vector2 center = { col * TILE + TILE * 0.5f, row * TILE + TILE * 0.5f };
             switch (c) {
-                case '#': out.tiles[(size_t)row * out.width + col] = '#'; break;
+                case '#': case '~': case '%': case '^': case 'v':
+                    out.tiles[(size_t)row * out.width + col] = c; break;
+                case '*': out.gems.push_back(center); break;
                 case 'S': out.start = center; starts++; break;
                 case 'C': out.checkpoints.push_back(center); break;
                 case 'G': out.goal = { col * TILE, row * TILE, TILE, TILE }; out.hasGoal = true; break;
@@ -50,6 +53,12 @@ bool ParseLevel(Level& level, const std::string& text) {
         }
     }
     if (starts != 1) return false;
+    for (const std::string& d : directives) {
+        std::istringstream ds(d.substr(1));
+        std::string key, value;
+        ds >> key >> value;
+        if (key == "theme" && !value.empty()) out.theme = value;
+    }
     level = out;
     return true;
 }
@@ -77,10 +86,22 @@ bool LoadLevel(Level& level, const char* path) {
 }
 
 bool IsSolidTile(const Level& level, int col, int row) {
-    // Outside the level there is only air: no invisible walls, an abyss below.
-    if (row < 0 || row >= level.height || col < 0 || col >= level.width) return false;
-    return level.tiles[(size_t)row * level.width + col] == '#';
+    char t = TileAt(level, col, row);
+    return t == '#' || t == '~' || t == '%';
 }
+
+char TileAt(const Level& level, int col, int row) {
+    // Outside the level there is only air: no invisible walls, an abyss below.
+    if (row < 0 || row >= level.height || col < 0 || col >= level.width) return '.';
+    return level.tiles[(size_t)row * level.width + col];
+}
+
+bool IsHazardTile(const Level& level, int col, int row) {
+    char t = TileAt(level, col, row);
+    return t == '^' || t == 'v';
+}
+
+bool IsIceTile(const Level& level, int col, int row) { return TileAt(level, col, row) == '~'; }
 
 bool IsSolidAt(const Level& level, Vector2 point) {
     return IsSolidTile(level, (int)std::floor(point.x / TILE), (int)std::floor(point.y / TILE));

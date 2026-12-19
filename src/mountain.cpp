@@ -44,6 +44,13 @@ void InitMountainFromLevel(Mountain& m, const Level& level, int screenW, int scr
     m.cam.zoom = 1.0f;
     m.cam.offset = { screenW * 0.5f, screenH * CAMERA_LOW };
     m.cam.target = ClampCameraTarget(m, level.start);
+    m.crumbles.clear();
+    for (int r = 0; r < level.height; r++)
+        for (int c = 0; c < level.width; c++)
+            if (TileAt(level, c, r) == '%') m.crumbles.push_back({ c, r });
+    m.gemTaken.assign(level.gems.size(), false);
+    m.gemsCollected = 0;
+    m.gemsTotal = (int)level.gems.size();
 }
 
 void InitMountain(Mountain& m, const char* path, int screenW, int screenH) {
@@ -57,6 +64,73 @@ Vector2 RespawnPoint(const Mountain& m) {
     if (m.activeCheckpoint >= 0 && m.activeCheckpoint < (int)m.level.checkpoints.size())
         return m.level.checkpoints[m.activeCheckpoint];
     return m.level.start;
+}
+
+static void SetTile(Level& level, int col, int row, char t) {
+    level.tiles[(size_t)row * level.width + col] = t;
+}
+
+// After a respawn every crumbled rock is back.
+void RestoreCrumbles(Mountain& m) {
+    for (Crumble& c : m.crumbles) {
+        SetTile(m.level, c.col, c.row, '%');
+        c = { c.col, c.row };
+    }
+}
+
+static bool BoxOverlapsTile(Vector2 pos, int col, int row) {
+    return fabsf(pos.x - (col + 0.5f) * TILE) < TILE * 0.95f && fabsf(pos.y - (row + 0.5f) * TILE) < TILE * 0.95f;
+}
+
+static bool StandsOn(const PlayerView& p, int col, int row) {
+    if (!p.grounded) return false;
+    float feetY = p.pos.y + TILE * 0.5f + 1.0f;
+    if ((int)floorf(feetY / TILE) != row) return false;
+    int c0 = (int)floorf((p.pos.x - TILE * 0.45f) / TILE), c1 = (int)floorf((p.pos.x + TILE * 0.45f) / TILE);
+    return col >= c0 && col <= c1;
+}
+
+static void UpdateCrumbles(Mountain& m, const PlayerView* players, float dt) {
+    for (Crumble& c : m.crumbles) {
+        if (!c.gone) {
+            if (c.shake < 0.0f && (StandsOn(players[0], c.col, c.row) || StandsOn(players[1], c.col, c.row)))
+                c.shake = 0.0f;
+            if (c.shake >= 0.0f) {
+                c.shake += dt;
+                if (c.shake >= CRUMBLE_SHAKE_TIME) {
+                    c.gone = true;
+                    c.shake = -1.0f;
+                    c.goneFor = 0.0f;
+                    SetTile(m.level, c.col, c.row, '.');
+                }
+            }
+        } else {
+            c.goneFor += dt;
+            bool blocked = BoxOverlapsTile(players[0].pos, c.col, c.row) || BoxOverlapsTile(players[1].pos, c.col, c.row);
+            if (c.goneFor >= CRUMBLE_RETURN_TIME && !blocked) {
+                c.gone = false;
+                SetTile(m.level, c.col, c.row, '%');
+            }
+        }
+    }
+}
+
+// Spikes stand in the bottom half of their tile, icicles hang in the top half:
+// only that part hurts. The player's box is shrunk a little to be forgiving.
+static bool TouchesHazard(const Level& level, Vector2 pos) {
+    const float h = TILE * 0.5f - 4.0f;
+    Rectangle box = { pos.x - h, pos.y - h, 2 * h, 2 * h };
+    int c0 = (int)floorf(box.x / TILE), c1 = (int)floorf((box.x + box.width) / TILE);
+    int r0 = (int)floorf(box.y / TILE), r1 = (int)floorf((box.y + box.height) / TILE);
+    for (int r = r0; r <= r1; r++) {
+        for (int c = c0; c <= c1; c++) {
+            char t = TileAt(level, c, r);
+            if (t != '^' && t != 'v') continue;
+            Rectangle hurt = { c * TILE, r * TILE + (t == '^' ? TILE * 0.5f : 0.0f), TILE, TILE * 0.5f };
+            if (CheckCollisionRecs(box, hurt)) return true;
+        }
+    }
+    return false;
 }
 
 bool StepMountain(Mountain& m, PlayerView p1, PlayerView p2, float frameTime,
@@ -97,13 +171,31 @@ bool StepMountain(Mountain& m, PlayerView p1, PlayerView p2, float frameTime,
         return false;
     }
 
-    if (resetPressed) return true;
+    if (resetPressed) { RestoreCrumbles(m); return true; }
+
+    UpdateCrumbles(m, players, frameTime);
+
+    // Gems: either player picks them up.
+    for (int i = 0; i < (int)m.level.gems.size(); i++) {
+        if (m.gemTaken[i]) continue;
+        for (const PlayerView& p : players) {
+            if (fabsf(p.pos.x - m.level.gems[i].x) < 30.0f && fabsf(p.pos.y - m.level.gems[i].y) < 30.0f) {
+                m.gemTaken[i] = true;
+                m.gemsCollected++;
+                break;
+            }
+        }
+    }
+
+    // Spikes and icicles send you back to the checkpoint.
+    for (const PlayerView& p : players)
+        if (TouchesHazard(m.level, p.pos)) { RestoreCrumbles(m); return true; }
 
     // Falling inside the level just lands you lower. Only falling out of the
     // bottom of the level (into a chasm or off the edge) sends you back.
     const float outY = m.level.height * TILE + FALL_OUT_DEPTH;
     for (const PlayerView& p : players)
-        if (p.pos.y > outY) return true;
+        if (p.pos.y > outY) { RestoreCrumbles(m); return true; }
     return false;
 }
 
@@ -140,12 +232,30 @@ static void DrawLevelTiles(const Mountain& m) {
     int c1 = std::min(m.level.width - 1, (int)floorf(bottomRight.x / TILE));
     int r0 = std::max(0, (int)floorf(topLeft.y / TILE));
     int r1 = std::min(m.level.height - 1, (int)floorf(bottomRight.y / TILE));
+    const SpriteSet& art = Sprites();
     for (int r = r0; r <= r1; r++) {
         for (int c = c0; c <= c1; c++) {
-            if (!IsSolidTile(m.level, c, r)) continue;
             int x = (int)(c * TILE), y = (int)(r * TILE);
-            if (Sprites().loaded) {
-                DrawArt(Sprites().tiles[(int)TileArtAt(m.level, c, r)], { (float)x, (float)y });
+            char kind = TileAt(m.level, c, r);
+            if (kind == '^' || kind == 'v') {  // spikes / icicles
+                if (art.loaded) DrawArt(kind == '^' ? art.spikes : art.icicles, { (float)x, (float)y });
+                else DrawTriangle({ (float)x + 20, (float)y + (kind == '^' ? 8 : 32) }, { (float)x, (float)y + (kind == '^' ? 40 : 0) },
+                                  { (float)x + 40, (float)y + (kind == '^' ? 40 : 0) }, SKYBLUE);
+                continue;
+            }
+            if (!IsSolidTile(m.level, c, r)) continue;
+            if (art.loaded && kind == '%') {
+                // Crumbling rock: cracks open and shakes while someone stands on it.
+                float shake = -1.0f;
+                for (const Crumble& cr : m.crumbles)
+                    if (cr.col == c && cr.row == r) shake = cr.shake;
+                int stage = shake < 0.0f ? 0 : (shake < CRUMBLE_SHAKE_TIME * 0.5f ? 1 : 2);
+                float jitter = shake < 0.0f ? 0.0f : (fmodf(shake * 40.0f, 2.0f) < 1.0f ? -ART_SCALE : ART_SCALE);
+                DrawArt(art.crumble[stage], { (float)x + jitter, (float)y });
+                continue;
+            }
+            if (art.loaded) {
+                DrawArt(art.tiles[(int)TileArtAt(m.level, c, r)], { (float)x, (float)y });
                 continue;
             }
             DrawRectangle(x, y, (int)TILE, (int)TILE, ((c + r) % 2) ? ROCK : ROCK_DARK);
@@ -167,9 +277,21 @@ static void DrawDecorations(const Mountain& m) {
     }
 }
 
+// Gems bob gently until someone picks them up.
+static void DrawGems(const Mountain& m) {
+    for (int i = 0; i < (int)m.level.gems.size(); i++) {
+        if (m.gemTaken[i]) continue;
+        Vector2 g = m.level.gems[i];
+        float bob = (fmodf((float)GetTime() * 1.5f + i * 0.37f, 1.0f) < 0.5f) ? 0.0f : -ART_SCALE;
+        if (Sprites().loaded) DrawArt(Sprites().gem, { g.x - 12.0f, g.y - 12.0f + bob });
+        else DrawPoly({ g.x, g.y + bob }, 4, 9.0f, 45.0f, { 120, 230, 190, 255 });
+    }
+}
+
 void DrawMountainWorld(const Mountain& m) {
     DrawLevelTiles(m);
     DrawDecorations(m);
+    DrawGems(m);
     for (int i = 0; i < (int)m.level.checkpoints.size(); i++)
         DrawFlag(m.level.checkpoints[i], i == m.activeCheckpoint ? GREEN : WHITE, i == m.activeCheckpoint);
     if (m.level.hasGoal) {
@@ -200,9 +322,20 @@ static void DrawRidge(const Mountain& m, float parallax, float baseY, float heig
 }
 
 void DrawMountainBackground(const Mountain& m) {
-    DrawRectangleGradientV(0, 0, m.screenW, m.screenH, { 166, 206, 236, 255 }, { 218, 234, 246, 255 });
-    DrawRidge(m, 0.15f, m.screenH * 0.70f, 190.0f, 520.0f, { 201, 220, 236, 255 });
-    DrawRidge(m, 0.30f, m.screenH * 0.92f, 150.0f, 380.0f, { 180, 203, 224, 255 });
+    const std::string& th = m.level.theme;
+    DrawRectangleGradientV(0, 0, m.screenW, m.screenH, ThemeSkyTop(th), ThemeSkyBottom(th));
+    if (th == "night") {
+        // Stars: fixed spots that twinkle, scrolling very slowly with the camera.
+        for (int i = 0; i < 70; i++) {
+            float sx = fmodf(i * 211.0f - m.cam.target.x * 0.02f, (float)m.screenW);
+            if (sx < 0) sx += m.screenW;
+            float sy = fmodf(i * 97.0f, m.screenH * 0.6f);
+            bool bright = fmodf((float)GetTime() * 0.7f + i * 0.13f, 1.0f) < 0.8f;
+            DrawRectangle((int)sx, (int)sy, 2, 2, bright ? Color{ 255, 250, 220, 255 } : Color{ 150, 150, 190, 255 });
+        }
+    }
+    DrawRidge(m, 0.15f, m.screenH * 0.70f, 190.0f, 520.0f, ThemeRidge(th, 0));
+    DrawRidge(m, 0.30f, m.screenH * 0.92f, 150.0f, 380.0f, ThemeRidge(th, 1));
     if (!Sprites().loaded) return;
     const float t = (float)GetTime();
 
@@ -213,12 +346,13 @@ void DrawMountainBackground(const Mountain& m) {
         float x = fmodf(i * 347.0f + t * (6.0f + i * 2.0f) - m.cam.target.x * 0.08f, span);
         if (x < 0) x += span;
         float y = 110.0f + fmodf(i * 97.0f, 170.0f);  // below the controls text
-        DrawArt(cloud, { x - 100.0f, roundf(y) }, i % 2 == 1);
+        Color tint = th == "night" ? Color{ 90, 96, 140, 200 } : (th == "dusk" ? Color{ 255, 200, 190, 255 } : WHITE);
+        DrawArt(cloud, { x - 100.0f, roundf(y) }, i % 2 == 1, tint);
     }
 
     // Now and then a bird flaps across the sky.
     float cycle = fmodf(t, 22.0f);
-    if (cycle < 9.0f) {
+    if (cycle < 9.0f && th != "night") {
         float bx = -40.0f + cycle / 9.0f * (m.screenW + 80.0f);
         float by = 120.0f + sinf(t * 1.3f) * 18.0f;
         int frame = fmodf(t, 0.4f) < 0.2f ? 0 : 1;
@@ -234,12 +368,20 @@ static const char* FormatTime(float t) {
 
 void DrawMountainHud(const Mountain& m, int screenW, int screenH) {
     const char* time = FormatTime(m.time);
-    if (m.showTimer) DrawText(time, screenW - MeasureText(time, 30) - 20, 48, 30, DARKGRAY);  // under the controls line
+    const Color hud = m.level.theme == "night" ? Color{ 230, 230, 245, 255 } : DARKGRAY;
+    if (m.showTimer) DrawText(time, screenW - MeasureText(time, 30) - 20, 48, 30, hud);  // under the controls line
+    if (m.gemsTotal > 0) {
+        const char* gems = TextFormat("%d/%d", m.gemsCollected, m.gemsTotal);
+        int w = MeasureText(gems, 26);
+        DrawText(gems, screenW - w - 20, 86, 26, hud);
+        if (Sprites().loaded) DrawArt(Sprites().gem, { (float)(screenW - w - 52), 84.0f });
+    }
     if (!m.won) return;
     DrawRectangle(0, 0, screenW, screenH, Fade(BLACK, 0.4f));
     // Buttons (Play again / Next level / Level select) are drawn below by app.cpp.
     const char* title = "You made it!";
-    const char* sub = TextFormat("Time: %s", time);
+    const char* sub = m.gemsTotal > 0 ? TextFormat("Time: %s     Gems: %d/%d", time, m.gemsCollected, m.gemsTotal)
+                                       : TextFormat("Time: %s", time);
     DrawText(title, (screenW - MeasureText(title, 60)) / 2, 100, 60, RAYWHITE);
     DrawText(sub, (screenW - MeasureText(sub, 32)) / 2, 175, 32, RAYWHITE);
 }

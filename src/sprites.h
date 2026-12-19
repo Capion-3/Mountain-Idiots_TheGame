@@ -7,10 +7,13 @@
 #include "level.h"
 #include "raylib.h"
 
+#include <string>
+
 constexpr float ART_SCALE = 2.0f;
 
 // Which tile picture a rock tile uses, from its neighbours.
-enum class TileArt { None, SnowTop, SnowCornerLeft, SnowCornerRight, RockLeft, RockRight, Rock, RockStone, RockCrack };
+enum class TileArt { None, SnowTop, SnowCornerLeft, SnowCornerRight, RockLeft, RockRight, Rock, RockStone, RockCrack,
+                     Ice, IceTop, Crumble, Count };
 TileArt TileArtAt(const Level& level, int col, int row);
 
 // Animation frames every character has (assets/<name>_<frame>.png).
@@ -38,7 +41,7 @@ struct SkinTextures { Texture2D frames[(int)PlayerFrame::Count]; };
 
 struct SpriteSet {
     bool loaded = false;
-    Texture2D tiles[9] = {};  // indexed by TileArt
+    Texture2D tiles[(int)TileArt::Count] = {};  // indexed by TileArt (Crumble = first crack stage)
     Texture2D flagOff = {}, flagOn = {}, cabbage = {};
     Texture2D kaboomer[4] = {};    // indexed by KaboomerFace
     Texture2D kaboomerLegs[2] = {}; // two walking poses
@@ -47,6 +50,7 @@ struct SpriteSet {
     Texture2D summitFlag = {}, cloud = {}, bird[2] = {}, gem = {};
     Texture2D fart[3] = {};       // small, medium, large puff
     Texture2D padPixel = {}, ice = {}, plank = {};
+    Texture2D spikes = {}, icicles = {}, crumble[3] = {};  // crumble: calm, cracking, about to fall
     SkinTextures skins[SKIN_COUNT] = {};
 };
 
@@ -54,6 +58,11 @@ struct SpriteSet {
 void LoadSprites();
 void UnloadSprites();
 const SpriteSet& Sprites();
+
+// Sky colours for a level theme ("day", "dusk", "night"; anything else = day).
+Color ThemeSkyTop(const std::string& theme);
+Color ThemeSkyBottom(const std::string& theme);
+Color ThemeRidge(const std::string& theme, int layer);  // 0 far, 1 near
 
 // The decoration picture for a level character ('T', 'b', ...), or an empty texture.
 Texture2D DecorationArt(char kind);

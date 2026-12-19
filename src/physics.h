@@ -36,6 +36,10 @@ void LimitPushOutSpeed(Body& b, Vector2 before, Vector2 stepVel, float maxSpeed)
 
 // Does this rectangle overlap any rock tile of the mountain?
 bool RectHitsRock(const Level& level, Rectangle r);
+// Like RectHitsRock, but ice doesn't count: you can't grip or climb on ice (Josefine).
+bool RectHitsGrippable(const Level& level, Rectangle r);
+// Any ice tile in the rectangle?
+bool RectHitsIce(const Level& level, Rectangle r);
 
 // Push a small circle out of rock (only toward open neighbouring tiles, so it
 // never gets shoved into the next rock tile). Writes the push direction to

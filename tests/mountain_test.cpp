@@ -144,3 +144,77 @@ TEST(camera_follows_right) {
     CHECK(m.cam.target.x > startX + 500);
     CHECK(m.cam.target.x > 810 && m.cam.target.x < 830);
 }
+
+// 10 x 6: spikes at (5,4), crumbling rock at (2..3,5), gem at (7,4).
+static const char* HAZARDS = "..........\n..........\n..........\n..........\n.S...^.*..\n##%%######\n";
+static Mountain MakeHaz() {
+    Level l;
+    ParseLevel(l, HAZARDS);
+    Mountain m;
+    InitMountainFromLevel(m, l, 320, 160);
+    return m;
+}
+
+TEST(touching_spikes_sends_back) {
+    Mountain m = MakeHaz();
+    CHECK(!StepMountain(m, At(60, 180), At(100, 180), 0.01f, false, false));
+    CHECK(StepMountain(m, At(60, 180), At(220, 180), 0.01f, false, false));  // p2 in the spike tile
+}
+
+TEST(crumbling_rock_breaks_after_standing_on_it) {
+    Mountain m = MakeHaz();
+    CHECK(IsSolidTile(m.level, 2, 5));
+    StepMountain(m, At(100, 180), At(300, 180), 0.5f, false, false);   // p1 stands on (2,5)
+    CHECK(IsSolidTile(m.level, 2, 5));                                 // shaking, still there
+    StepMountain(m, At(100, 180), At(300, 180), 0.3f, false, false);
+    CHECK(!IsSolidTile(m.level, 2, 5));                                // gone
+    CHECK(IsSolidTile(m.level, 3, 5));                                 // its neighbour wasn't stood on... yet
+}
+
+TEST(crumbled_rock_comes_back_when_nobody_is_in_it) {
+    Mountain m = MakeHaz();
+    StepMountain(m, At(100, 180), At(300, 180), 0.8f, false, false);
+    CHECK(!IsSolidTile(m.level, 2, 5));
+    StepMountain(m, At(100, 220), At(300, 180), 5.0f, false, false);   // p1 is inside the hole
+    CHECK(!IsSolidTile(m.level, 2, 5));
+    StepMountain(m, At(300, 180), At(340, 180), 0.1f, false, false);   // hole is empty again
+    CHECK(IsSolidTile(m.level, 2, 5));
+}
+
+TEST(gems_are_collected_once) {
+    Mountain m = MakeHaz();
+    CHECK(m.gemsTotal == 1);
+    StepMountain(m, At(300, 180), At(340, 180), 0.01f, false, false);  // p1 at the gem
+    CHECK(m.gemsCollected == 1);
+    StepMountain(m, At(300, 180), At(300, 180), 0.01f, false, false);
+    CHECK(m.gemsCollected == 1);
+}
+
+TEST(checkpoint_respawn_keeps_gems_and_restores_crumbled_rock) {
+    Mountain m = MakeHaz();
+    StepMountain(m, At(300, 180), At(340, 180), 0.01f, false, false);  // gem
+    StepMountain(m, At(100, 180), At(340, 180), 0.8f, false, false);   // crumble (2,5)
+    CHECK(StepMountain(m, At(60, 180), At(340, 180), 0.01f, true, false));  // R
+    CHECK(m.gemsCollected == 1);
+    CHECK(IsSolidTile(m.level, 2, 5));
+}
+
+TEST(restore_crumbles_brings_back_rock) {
+    Mountain m = MakeHaz();
+    StepMountain(m, At(100, 180), At(300, 180), 0.8f, false, false);
+    CHECK(!IsSolidTile(m.level, 2, 5));
+    RestoreCrumbles(m);
+    CHECK(IsSolidTile(m.level, 2, 5));
+}
+
+TEST(hazards_only_hurt_where_they_are_drawn) {
+    // Icicles hang in the top half of their tile, spikes stand in the bottom half.
+    Level l;
+    ParseLevel(l, "....\n.v..\n....\nS.^.\n####");
+    Mountain m;
+    InitMountainFromLevel(m, l, 320, 160);
+    CHECK(!StepMountain(m, At(60, 84), At(20, 140), 0.01f, false, false));   // head in the empty lower half of the icicle tile
+    CHECK(StepMountain(m, At(60, 70), At(20, 140), 0.01f, false, false));    // jumped up into the icicles
+    CHECK(!StepMountain(m, At(100, 110), At(20, 140), 0.01f, false, false)); // feet in the empty top of the spike tile
+    CHECK(StepMountain(m, At(100, 140), At(20, 140), 0.01f, false, false));  // standing in them
+}

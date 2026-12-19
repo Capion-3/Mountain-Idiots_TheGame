@@ -116,3 +116,27 @@ TEST(parse_decorations) {
     }
     for (int c = 0; c < 6; c++) CHECK(!IsSolidTile(l, c, 0));
 }
+
+TEST(parse_hazards_ice_crumble_gems_theme) {
+    Level l;
+    CHECK(ParseLevel(l, "@theme night\n.v..*.\nS^.%~.\n######"));
+    CHECK(l.theme == "night");
+    CHECK(l.height == 3);                 // the @ line is not part of the map
+    CHECK(!IsSolidTile(l, 1, 1));         // spikes are not solid
+    CHECK(!IsSolidTile(l, 1, 0));         // icicles neither
+    CHECK(IsHazardTile(l, 1, 1));
+    CHECK(IsHazardTile(l, 1, 0));
+    CHECK(!IsHazardTile(l, 2, 1));
+    CHECK(IsSolidTile(l, 3, 1));          // crumbling rock is solid (until it crumbles)
+    CHECK(IsSolidTile(l, 4, 1));          // ice is solid
+    CHECK(IsIceTile(l, 4, 1));
+    CHECK(!IsIceTile(l, 3, 1));
+    CHECK(l.gems.size() == 1);
+    CHECK_NEAR(l.gems[0].x, 4 * 40 + 20);
+}
+
+TEST(theme_defaults_to_day) {
+    Level l;
+    CHECK(ParseLevel(l, "S\n#"));
+    CHECK(l.theme == "day");
+}
