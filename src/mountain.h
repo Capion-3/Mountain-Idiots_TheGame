@@ -19,6 +19,7 @@ struct Mountain {
     int activeCheckpoint = -1;  // -1 = the start (S)
     float time = 0.0f;
     bool won = false;
+    bool showTimer = true;      // timer in the corner (Settings)
     float lastGroundY[2] = { 0, 0 };
 };
 

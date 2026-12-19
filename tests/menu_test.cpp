@@ -135,3 +135,11 @@ TEST(only_visible_rows_are_clickable) {
     CHECK(MenuRowRect(m, 14, 1280, row));
     CHECK(!MenuRowRect(m, 0, 1280, row));
 }
+
+TEST(menu_rows_start_at_menu_top) {
+    Menu m = MenuWith(2);
+    m.top = 580;
+    Rectangle row;
+    CHECK(MenuRowRect(m, 0, 1280, row));
+    CHECK(row.y >= 570 && row.y <= 580);
+}

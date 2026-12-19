@@ -63,7 +63,7 @@ void InitMenu(Menu& m, const char* dir) {
 }
 
 // Menu layout (shared by drawing and mouse hit-testing).
-static constexpr int ROWS = 9, ROW_H = 44, ROW_TOP = 240, ROW_W = 420;
+static constexpr int ROWS = 9, ROW_H = 44, ROW_W = 420;
 
 // First visible row: keeps the scroll position unless the selection is outside it.
 static int FirstVisible(const Menu& m) {
@@ -75,7 +75,7 @@ static int FirstVisible(const Menu& m) {
 bool MenuRowRect(const Menu& m, int i, int screenW, Rectangle& out) {
     int first = FirstVisible(m);
     if (i < first || i >= std::min((int)m.items.size(), first + ROWS)) return false;
-    out = { (float)(screenW - ROW_W) / 2, (float)(ROW_TOP + (i - first) * ROW_H - 6), (float)ROW_W, (float)ROW_H };
+    out = { (float)(screenW - ROW_W) / 2, (float)(m.top + (i - first) * ROW_H - 6), (float)ROW_W, (float)ROW_H };
     return true;
 }
 
@@ -113,6 +113,6 @@ void DrawMenuItems(const Menu& m, int screenW) {
         DrawText(label, (screenW - w) / 2, (int)row.y + 6, 32, sel ? (Color){ 220, 70, 60, 255 } : ink);
     }
     int first = FirstVisible(m);
-    if (first > 0) DrawText("^", screenW / 2 - 6, ROW_TOP - 34, 24, DARKGRAY);
-    if (first + ROWS < (int)m.items.size()) DrawText("v", screenW / 2 - 6, ROW_TOP + ROWS * ROW_H, 24, DARKGRAY);
+    if (first > 0) DrawText("^", screenW / 2 - 6, m.top - 34, 24, DARKGRAY);
+    if (first + ROWS < (int)m.items.size()) DrawText("v", screenW / 2 - 6, m.top + ROWS * ROW_H, 24, DARKGRAY);
 }

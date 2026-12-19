@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Banemenu er bygget (branch `menu`). Næste: lave flere baner og testbaner.
+Navigation er bygget (branch `menu`): hovedmenu, levels, settings, controls, pause og sejrsskærm. Næste: vælge art style.
 
 ## Mit ansvar
 - **Bjerget/banen:** afsatser og klipper at klatre på (`src/level.cpp` / `src/level.h`)
@@ -20,6 +20,8 @@ Banemenu er bygget (branch `menu`). Næste: lave flere baner og testbaner.
 - **Bane i tekstfil:** `levels/level1.txt`, `#` = klippe, `.` = luft, `S` start, `C` checkpoint, `G` mål. Rettes uden at bygge spillet om (`L` genindlæser).
 - **Ingen usynlige vægge:** uden for banen og i kløfterne er der afgrund. Falder man ud over en kant, er det et stort fald, og man starter fra sidste checkpoint.
 - **Spillets sprog:** al tekst i spillet er på engelsk.
+- **Navigation:** Main menu (Levels, Settings, Controls, Quit game) → Levels → spil. `Esc`/`P` pauser (Resume, Restart from checkpoint, Restart level, Controls, Level select, Main menu). Esc lukker ikke længere spillet. Ved målet: Next level / Play again / Level select. Al kode i `src/app.*`; `main.cpp` åbner kun vinduet.
+- **Settings:** Show timer og Show controls in game (On/Off). Gemmes ikke endnu, når spillet lukkes.
 - **Banemenu:** spillet starter i en menu, der viser alle `.txt`-filer i `levels/`. `levelN.txt` vises som **Level N** (sorteret efter nummer), alle andre filer som **Test level: navn** nederst. `M` i spillet går tilbage til menuen. Musen virker også: klik på en bane for at spille.
 - **Retning:** bjerget går mod højre og opad. Kameraet følger med begge veje.
 - **Fald:** små fald koster bare højde. Store fald (over 8 felter) sender begge tilbage til sidste checkpoint.
@@ -39,6 +41,7 @@ Banemenu er bygget (branch `menu`). Næste: lave flere baner og testbaner.
 
 ## Log
 ### 2026-12-19
+- Navigation (`src/app.*`): hovedmenu, Settings, Controls-skærm med alle taster, pause-menu, sejrsskærm med Next level. Musepilen er mindre og skjult under spillet. 79 tests.
 - Pixel-art-musepil (`src/cursor.*`): den almindelige musepil er skjult, og en lille pil tegnes i stedet, i både menu og spil. Formen er et tegngitter i `cursor.cpp` og kan rettes direkte der. 59 tests.
 - Al tekst i spillet er nu på engelsk (menu, "You made it!", advarsler i terminalen). Dokumenterne er stadig på dansk.
 - Mus i banemenuen: peg for at markere, klik for at spille, scrollhjul for at flytte. Listen ruller kun, når markeringen ellers ville forsvinde. 56 tests.

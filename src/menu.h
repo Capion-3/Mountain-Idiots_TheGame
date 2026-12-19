@@ -19,6 +19,7 @@ struct Menu {
     std::vector<MenuItem> items;
     int selected = 0;
     int scroll = 0;  // first visible row (the list scrolls only to keep the selection visible)
+    int top = 240;   // y of the first row on screen
 };
 
 // "level12.txt" -> "Level 12"; any other file is a test level: "kloefter.txt" -> "Test level: kloefter".

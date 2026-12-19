@@ -14,6 +14,7 @@ struct Game {
     std::vector<Kaboomer> kaboomers;
     float    accumulator = 0.0f;
     bool     debug = false;
+    bool     showControls = true;  // controls hint at the top (Settings)
 };
 
 void InitGame(Game& g, const char* levelPath);

@@ -173,7 +173,7 @@ static const char* FormatTime(float t) {
 
 void DrawMountainHud(const Mountain& m, int screenW, int screenH) {
     const char* time = FormatTime(m.time);
-    DrawText(time, screenW - MeasureText(time, 30) - 20, 16, 30, DARKGRAY);
+    if (m.showTimer) DrawText(time, screenW - MeasureText(time, 30) - 20, 16, 30, DARKGRAY);
     if (!m.won) return;
     DrawRectangle(0, 0, screenW, screenH, Fade(BLACK, 0.4f));
     // Buttons (Play again / Next level / Level select) are drawn below by app.cpp.
