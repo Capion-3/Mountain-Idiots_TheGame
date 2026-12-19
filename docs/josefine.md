@@ -18,15 +18,20 @@ Navigation er bygget (branch `menu`): hovedmenu, levels, settings, controls, pau
 ## Beslutninger
 - **Grafik:** simple farvede former nu, pixel art senere. Bjerget bygges i et gitter af tiles, så former kan skiftes ud med pixel art uden at bygge om.
 - **Bane i tekstfil:** `levels/level1.txt`, `#` = klippe, `.` = luft, `S` start, `C` checkpoint, `G` mål. Rettes uden at bygge spillet om (`L` genindlæser).
-- **Ingen usynlige vægge:** uden for banen og i kløfterne er der afgrund. Falder man ud over en kant, er det et stort fald, og man starter fra sidste checkpoint.
+- **Ingen usynlige vægge:** uden for banen og i kløfterne er der afgrund.
 - **Spillets sprog:** al tekst i spillet er på engelsk.
 - **Navigation:** Main menu (Levels, Settings, Controls, Quit game) → Levels → spil. `Esc`/`P` pauser (Resume, Restart from checkpoint, Restart level, Controls, Level select, Main menu). Esc lukker ikke længere spillet. Ved målet: Next level / Play again / Level select. Al kode i `src/app.*`; `main.cpp` åbner kun vinduet.
 - **Settings:** Show timer og Show controls in game (On/Off). Gemmes ikke endnu, når spillet lukkes.
 - **Banemenu:** spillet starter i en menu, der viser alle `.txt`-filer i `levels/`. `levelN.txt` vises som **Level N** (sorteret efter nummer), alle andre filer som **Test level: navn** nederst. `M` i spillet går tilbage til menuen. Musen virker også: klik på en bane for at spille.
 - **Retning:** bjerget går mod højre og opad. Kameraet følger med begge veje.
-- **Fald:** små fald koster bare højde. Store fald (over 8 felter) sender begge tilbage til sidste checkpoint.
+- **Fald:** falder man inde i banen, lander man bare, hvor man lander, og fortsætter. Kun hvis man falder ud af banen (ned i en kløft eller ud over kanten, 8 felter under bunden), starter man fra sidste checkpoint.
 - **Design:** `docs/superpowers/specs/2026-12-19-bjerg-og-kamera-design.md`
 - **Klatring:** lidt af det hele. Man kravler op ad klippevægge, men der er også platforme at hoppe på (aftalt med Bastian). Kravlemekanikken hører til spillerne, altså Bastians del.
+
+## Idéer (ikke besluttet)
+- **Art style:** pixel art. Proportioner med stort hoved og lille krop (inspo-billede 2), bløde farver uden sorte kanter (inspo 1), enkle bjerg-tiles med top/klippe/kanter (inspo 4, men meget enklere). Sprite-størrelse er ikke besluttet (20×20 ×2 eller 16×16 ×3).
+- **Karaktervalg:** man vælger mellem flere karakterer, som hver har en egenskab.
+- **To af karaktererne er baseret på Josefine og Bastian.**
 
 ## Næste skridt
 - [ ] Spille `levels/level1.txt` igennem og rette svære/umulige hop
@@ -41,6 +46,7 @@ Navigation er bygget (branch `menu`): hovedmenu, levels, settings, controls, pau
 
 ## Log
 ### 2026-12-19
+- Fald: ikke længere tilbage til checkpoint efter 8 felters fald. Kun når man falder ud af bunden af banen (`FALL_OUT_DEPTH`).
 - Navigation (`src/app.*`): hovedmenu, Settings, Controls-skærm med alle taster, pause-menu, sejrsskærm med Next level. Musepilen er mindre og skjult under spillet. 79 tests.
 - Pixel-art-musepil (`src/cursor.*`): den almindelige musepil er skjult, og en lille pil tegnes i stedet, i både menu og spil. Formen er et tegngitter i `cursor.cpp` og kan rettes direkte der. 59 tests.
 - Al tekst i spillet er nu på engelsk (menu, "You made it!", advarsler i terminalen). Dokumenterne er stadig på dansk.

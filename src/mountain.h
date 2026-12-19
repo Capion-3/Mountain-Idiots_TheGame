@@ -7,7 +7,9 @@
 
 #include <string>
 
-constexpr float BIG_FALL = 8 * TILE;  // falling further than this below where you last stood = back to checkpoint
+// Falling this far below the bottom of the level = back to the checkpoint.
+// Deeper than the chain, so hanging under a partner on the lowest ledge is safe.
+constexpr float FALL_OUT_DEPTH = 8 * TILE;
 
 struct PlayerView { Vector2 pos; bool grounded; };
 
@@ -20,7 +22,6 @@ struct Mountain {
     float time = 0.0f;
     bool won = false;
     bool showTimer = true;      // timer in the corner (Settings)
-    float lastGroundY[2] = { 0, 0 };
 };
 
 void InitMountain(Mountain& m, const char* path, int screenW, int screenH);
