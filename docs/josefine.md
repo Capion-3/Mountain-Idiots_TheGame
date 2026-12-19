@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Pixel art og karaktervalg er bygget (branch `grafik`). Næste: spille det igennem sammen og rette det, der føles forkert.
+Grafik og karaktervalg er færdige (branch `grafik`, ikke pushet). I gang med: nye navne til figurerne (de har ingen evner endnu) og en ny Kaboomer med mere personlighed.
 
 ## Mit ansvar
 - **Bjerget/banen:** baner i tekstfiler, kollision med klippen (`src/level.*`)
@@ -30,7 +30,7 @@ Pixel art og karaktervalg er bygget (branch `grafik`). Næste: spille det igenne
 - **Musepil:** pixel art, vises kun i menuerne, skjult under spillet.
 - **Klatring:** man kravler op ad klippevægge, men der er også platforme at hoppe på. Kravlingen er Bastians del.
 - **Grafik i spillet:** PNG'er i `assets/`, lavet af `python3 art/pixelart.py art/preview assets`. `src/sprites.*` indlæser dem og vælger tile ud fra naboerne (sne på toppen, kanter, klippe med sten/revner, aldrig to sten ved siden af hinanden). Mangler `assets/`, tegnes de gamle former. Jump padden har stadig Bastians tegning (den er animeret).
-- **Karaktervalg:** efter man har valgt bane: "Choose your idiot". Spiller 1 vælger med A/D og W = klar, spiller 2 med ←/→ og ↑ = klar, eller klik på pilene og Ready. Banen starter, når begge er klar (eller Enter). Man kan ikke vælge samme karakter. Valget huskes til Next level / Play again. Kun udseende: Red, Blue, Anchor, Hopper, Swinger, Yanker. Evner er gemt til senere.
+- **Karaktervalg:** efter man har valgt bane: "Choose your idiot". Spiller 1 vælger med A/D og W = klar, spiller 2 med ←/→ og ↑ = klar, eller klik på pilene og Ready. Banen starter, når begge er klar (eller Enter). Man kan ikke vælge samme karakter. Valget huskes til Next level / Play again. Kun udseende. Evner er gemt til senere, så figurerne får navne efter personlighed i stedet: Rudy (rød), Bo (blå), Big Bjorn, Zippy, Ace og Grumbo (i gang).
 - **Grafikstørrelse:** felter og spillere er 40×40 på skærmen. Pixel art tegnes i 20×20 (figurer 20×24, så hovedet stikker op) og vises 2×.
 
 ## Idéer (ikke besluttet)
@@ -45,6 +45,8 @@ Pixel art og karaktervalg er bygget (branch `grafik`). Næste: spille det igenne
 - **Karaktervalgs-skærm:** mellem Levels og banen; spiller 1 vælger med A/D, spiller 2 med ←/→, banen starter, når begge er klar. Skærmen er min del, egenskaberne er Bastians.
 
 ## Næste skridt
+- [ ] Nye navne til figurerne og ny Kaboomer med personlighed (i gang)
+- [ ] Få Bastians nye `dev` (kravling, bære på hovedet, hale op) og vores `grafik` samlet i `main`: begge har rettet i `src/player.cpp` og `src/game.cpp`
 - [ ] Sige ja/nej til art style-prøven og rette det, der ikke rammer
 - [ ] Spille `levels/level1.txt` igennem og rette hop og kløfter
 - [ ] Gemme settings, når spillet lukkes
@@ -52,6 +54,7 @@ Pixel art og karaktervalg er bygget (branch `grafik`). Næste: spille det igenne
 - [ ] Ruter, hvor man skal kravle, når Bastians kravling er klar
 
 ## Til Bastian
+- **Din `dev` (kravling, bære, hale op) har ikke `main` med** (min merge af menuer, bane mod højre, nyt fald). Merg gerne `main` ind i `dev`, eller sig til, så gør jeg det. Min `grafik`-branch rører `DrawPlayer`, `DrawPlants`, `DrawKaboomer` og `DrawGame`, så der kommer små konflikter dér.
 - **`menu` er merget ind i `main`** (2026-12-20). Dine `P` og `J` er sat ind i den nye `levels/level1.txt` (`bjerg1.txt` er væk). Alle 94 tests var grønne efter mergen.
 - **Grafik (branch `grafik`)** rører dine filer lidt, kun tegningen: `DrawPlayer` tegner en sprite (nye felter `skin` og `facing` i `Player`, `facing` sættes i `SetPlayerInput`), `DrawPlants` tegner kål-spriten, `DrawKaboomer` tegner en pixel-krop tintet med din humør-farve (dine ben, øje og bryn er uændrede), `DrawGame` tegner min baggrund i stedet for `ClearBackground`. `main.cpp` kalder `LoadSprites`/`UnloadSprites`. Uden `assets/` tegnes de gamle former, så dine tests er uændrede.
 - **Fald er ændret:** kun tilbage, når man falder ud af bunden af banen (`FALL_OUT_DEPTH`).
@@ -59,6 +62,7 @@ Pixel art og karaktervalg er bygget (branch `grafik`). Næste: spille det igenne
 
 ## Log
 ### 2026-12-20
+- Musepilen var usynlig i menuen, hvis musen allerede stod over vinduet, da spillet startede. Nu tjekkes musens position i stedet for raylibs `IsCursorOnScreen`. 108 tests.
 - Karaktervalg ("Choose your idiot") mellem banevalg og bane, med tastatur og mus. Spillernes `skin` sættes ud fra valget. 107 tests.
 - Grafik i spillet (`src/sprites.*`, `assets/`): bjerg-tiles, flag (grønt når nået, guld ved målet), idioter med stå/gå/hop og retning, kålplante, Kaboomerens krop (Bastians ben, øje og bryn tegnes stadig ovenpå), himmel med to lag bjerge, der glider langsommere end banen. Tiden flyttet ned under styringsteksten. 100 tests.
 - Merget `menu` ind i `main` (konflikter løst: banefil, `game.cpp`, README). Bastians `P` og `J` sat ind i `level1.txt`.
