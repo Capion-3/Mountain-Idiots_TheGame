@@ -39,6 +39,12 @@ constexpr float CHAIN_LINK_DRAG   = 2.0f;     // air drag on the links themselve
 constexpr float CHAIN_FRICTION    = 0.03f;     // links sliding over terrain (Coulomb mu)
 constexpr float CHAIN_LINK_RADIUS = 4.0f;
 
+// Cabbage plants and fart double jumps (plant.cpp, player.cpp)
+constexpr int   CABBAGE_FARTS      = 3;      // farts you get from eating one plant
+constexpr int   MAX_FARTS          = 6;
+constexpr float FART_JUMP_SPEED    = 620.0f; // the mid-air second jump
+constexpr float PLANT_REGROW_TIME  = 8.0f;   // an eaten plant grows back after this
+
 // Push / grab between the players (coop.cpp)
 constexpr float INTERACT_REACH = 60.0f;   // centers this close can push/grab (touching = 40)
 constexpr float GRAB_HOLD_TIME = 0.18f;   // let go sooner than this = push, later = throw

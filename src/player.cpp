@@ -56,6 +56,9 @@ void ResetPlayer(Player& p, Vector2 pos) {
     p.gripping = false;
     p.jumpBuffer = 0.0f;
     p.regripCooldown = 0.0f;
+    p.farts = 0;
+    p.airJumpUsed = false;
+    p.justFarted = false;
     p.interactPending = false;
     p.interactArmed = false;
     p.interactHeldTime = 0.0f;
@@ -78,7 +81,7 @@ static float Approach(float value, float target, float maxDelta) {
 
 void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
     const PlayerInput& in = p.input;
-    p.justJumped     = false;
+    p.justFarted     = false;
     p.jumpBuffer     = fmaxf(p.jumpBuffer - dt, 0.0f);
     p.regripCooldown = fmaxf(p.regripCooldown - dt, 0.0f);
 
@@ -103,9 +106,16 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
         }
         p.body.vel.y = -cfg::JUMP_SPEED;
         p.jumpBuffer = 0.0f;
-        p.justJumped = true;
         p.contacts.ground = false;
+    } else if (p.jumpBuffer > 0.0f && p.farts > 0 && !p.airJumpUsed) {
+        // --- Double jump in the air, powered by a cabbage fart.
+        p.body.vel.y = -cfg::FART_JUMP_SPEED;
+        p.farts--;
+        p.airJumpUsed = true;
+        p.justFarted = true;
+        p.jumpBuffer = 0.0f;
     }
+    if (p.contacts.ground || p.gripping) p.airJumpUsed = false;
 
     if (p.gripping) {
         p.body.invMass = 0.0f;  // an anchor: the chain can't move us
@@ -152,5 +162,10 @@ void DrawPlayer(const Player& p) {
     DrawRectangleLinesEx(r, 3.0f, ColorBrightness(p.color, -0.4f));
     if (p.gripping) {
         DrawRectangleLinesEx({ r.x - 4, r.y - 4, r.width + 8, r.height + 8 }, 2.0f, WHITE);
+    }
+    // Farts left: little green dots above the head.
+    for (int i = 0; i < p.farts; i++) {
+        float x = p.body.pos.x + (i - (p.farts - 1) * 0.5f) * 9.0f;
+        DrawCircleV({ x, r.y - 9.0f }, 3.5f, { 120, 170, 60, 255 });
     }
 }

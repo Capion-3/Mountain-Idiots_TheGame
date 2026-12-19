@@ -32,6 +32,7 @@ void ResetGame(Game& g) {
     ResetChain(g.chain, g.p1.body.pos, g.p2.body.pos);
     g.kaboomers.clear();
     for (Vector2 k : g.mountain.level.kaboomerSpawns) g.kaboomers.push_back(MakeKaboomer(k));
+    g.plants = MakePlants(g.mountain.level.plantSpawns);
     g.accumulator = 0.0f;
 }
 
@@ -43,15 +44,16 @@ void StepGame(Game& g) {
     // Enemies first, so an explosion's launch is applied this step.
     for (Kaboomer& k : g.kaboomers) UpdateKaboomer(k, g.p1, g.p2, level, dt);
 
+    UpdatePlants(g.plants, g.p1, g.p2, dt);
     UpdateCoop(g.p1, g.p2, dt);  // push / grab decisions
 
     bool taut = Vector2Distance(g.p1.body.pos, g.p2.body.pos) >= cfg::CHAIN_LENGTH * 0.97f;
     PlayerPreStep(g.p1, level, taut, dt);
     PlayerPreStep(g.p2, level, taut, dt);
 
-    // Every jump is fart-powered: a cloud blasts out opposite to the jump.
+    // A fart double jump: a cloud blasts out opposite to the jump.
     for (const Player* p : { &g.p1, &g.p2 }) {
-        if (!p->justJumped) continue;
+        if (!p->justFarted) continue;
         Vector2 back = Vector2Normalize(Vector2Negate(p->body.vel));
         Vector2 rear = Vector2Add(p->body.pos, Vector2Scale(back, cfg::PLAYER_SIZE * 0.5f));
         SpawnFart(g.effects, rear, back);
@@ -111,6 +113,7 @@ void DrawGame(const Game& g) {
 
     BeginMode2D(g.mountain.cam);
     DrawMountainWorld(g.mountain);
+    DrawPlants(g.plants);
     DrawEffects(g.effects);
     for (const Kaboomer& k : g.kaboomers) DrawKaboomer(k);
     DrawChain(g.chain, g.p1.body, g.p2.body);

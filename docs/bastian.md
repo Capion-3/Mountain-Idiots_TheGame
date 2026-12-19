@@ -4,17 +4,18 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Sur Kaboomer og prutskyer er færdige (og skub/grib). Næste: kravling op ad klippevægge.
+Kålplanter og prut-dobbelthop er færdige. Næste: kravling op ad klippevægge.
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
 - **Kæden:** fysikken der binder spillerne sammen, og hvordan den ser ud
 - **Kravling:** op ad klippevægge (aftalt med Josefine)
 - **Kaboomer:** fjenden der går hen til en og eksploderer
+- **Kålplanter:** spis dem for prut-dobbelthop
 - **Samarbejde mellem spillerne:** kollision, stå på hinandens hoveder, skub og grib
 
 ## Filer jeg arbejder i
-- `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/coop.*`, `src/effects.*`, `src/physics.*`, `src/config.h`
+- `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/coop.*`, `src/plant.*`, `src/effects.*`, `src/physics.*`, `src/config.h`
 - `src/game.*` (binder det hele sammen: kalder Josefines `Mountain` til bane, kamera, checkpoints og mål), `src/main.cpp`
 - `tests/physics_test.cpp`
 - `Makefile`, `vendor/raylib` (opsætning)
@@ -32,10 +33,12 @@ Sur Kaboomer og prutskyer er færdige (og skub/grib). Næste: kravling op ad kli
 - **Greb tæller som at stå** for dit store-fald-tjek, så det ikke er et fald at hænge under en, der griber.
 - **Tests:** mine fysiktests er flyttet over i dit `TEST`/`CHECK`-system. `make test` kører begge dele (40 tests, alle grønne).
 - Mit testrum (`level.*` med firkantede klipper) er slettet. Dit bjerg har erstattet det.
+- **Ny tile `P` = kålplante.** Én linje i `ParseLevel` + `plantSpawns` i `Level`, ligesom `K`. Jeg har sat to `P` i `levels/bjerg1.txt` på `dev` (nær start). Din nye bane på `bjerg-hoejre` giver nok en konflikt i banefilen: tag bare din version og sæt nogle `P` ind, der hvor et ekstra hop giver mening (fx før en svær kløft).
 - **Kaboomeren er blevet sværere:** den ser en på op til 450 px (ikke gennem klippe) og styrter mod en. Sæt den gerne et sted, hvor man har plads til at hoppe over den. Den kan også glide ud over kanter.
 
 ## Log
 ### 2026-12-19
+- **Prut-mekanikken er ændret:** almindelige hop prutter ikke længere. Spiser man en kålplante (`P` i banefilen), får man 3 prutter (max 6). En prut er et dobbelthop i luften med prutsky. Ét prut-hop pr. gang man er i luften. Grønne prikker over hovedet viser, hvor mange man har. Planten gror igen efter 8 sekunder (`src/plant.*`).
 - **Prutskyer:** hvert hop er prut-drevet. En grøn-brun sky blæser ud modsat hoppet (hopper man op og til højre, kommer den ud nede til venstre). Kun grafik, ingen fysik (`src/effects.*`).
 - **Kaboomeren har humør:** rolig går den langsomt frem og tilbage og vender ved kanter. Ser den en spiller (ikke gennem klippe), fryser den kort, øjet bliver større og kigger på en, og et surt øjenbryn kommer frem. Så styrter den mod en. Den speeder op og bremser langsomt og løber videre et øjeblik, når den er forbi, så hopper man over den, glider den forbi. Den eksploderer kun, hvis den rører en (kort lunte). Mister den en af syne i 2 sekunder, falder den til ro. Den kan glide ud over en kant og falde ned.
 - **Skub/grib** (S for spiller 1, ↓ for spiller 2): hold knappen for at holde makkeren i hånden (sker straks, når de er inden for rækkevidde, så man kan gribe en, der falder forbi). Slip hurtigt = skub op og væk. Slip efter at have holdt = kast. Skubber man en, der står på ens hoved, er det et boost lige op.

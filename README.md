@@ -46,7 +46,10 @@ swing below you. Jumping while gripping a wall kicks you off it.
 ## The mountain
 
 The level is a text file: `levels/bjerg1.txt`. `#` rock, `.` air, `S` start,
-`C` checkpoint, `G` goal, `K` Kaboomer. Edit it and press `L` in the game.
+`C` checkpoint, `G` goal, `K` Kaboomer, `P` cabbage plant. Edit it and press `L` in the game.
+
+Eat a cabbage plant to get farts (green dots above your head). Each fart is a
+mid-air double jump.
 
 ## Code layout
 
@@ -57,7 +60,8 @@ The level is a text file: `levels/bjerg1.txt`. `#` rock, `.` air, `S` start,
 | `src/chain.*`  | The physics chain (elastic links between the players) | Bastian |
 | `src/enemy.*`  | Kaboomer: strolls until it sees you, then charges and explodes (jump over it!) | Bastian |
 | `src/coop.*`   | Players vs each other: collision, push, grab | Bastian |
-| `src/effects.*`| Visual effects: the fart clouds every jump makes | Bastian |
+| `src/plant.*`  | Cabbage plants: eat one for fart double jumps | Bastian |
+| `src/effects.*`| Visual effects: fart clouds | Bastian |
 | `src/physics.*`| Shared physics helpers | Bastian |
 | `src/level.*`  | Loads the mountain from text, tile collision | Josefine |
 | `src/mountain.*` | Camera, checkpoints, big falls, goal, timer | Josefine |

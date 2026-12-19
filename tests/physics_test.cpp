@@ -381,15 +381,62 @@ TEST(kaboomer_skids_past_if_you_jump) {
     CHECK(!fusedBeforePassing);  // ...without touching them
 }
 
-TEST(jumping_farts_backwards) {
+TEST(normal_jump_does_not_fart) {
     Game g = FlatGame();
     Place(g, { 300, 460 }, { 400, 460 });
     Run(g, 0.2f);
-    SetPlayerInput(g.p1, { 1.0f, true, false });  // jump while running right
+    SetPlayerInput(g.p1, { 0.0f, true, false });
     Run(g, 0.05f);
+    CHECK(g.p1.body.vel.y < -300.0f);  // jumped
+    CHECK(g.effects.puffs.empty());
+}
+
+TEST(no_double_jump_without_cabbage) {
+    Game g = FlatGame();
+    Place(g, { 300, 460 }, { 400, 460 });
+    Run(g, 0.2f);
+    SetPlayerInput(g.p1, { 0.0f, true, false });
+    Run(g, 0.3f);  // in the air, going up slower now
+    float vyBefore = g.p1.body.vel.y;
+    SetPlayerInput(g.p1, { 0.0f, true, false });  // try a second jump
+    StepGame(g);
+    CHECK(g.p1.body.vel.y > vyBefore - 50.0f);  // nothing happened
+    CHECK(g.effects.puffs.empty());
+}
+
+TEST(cabbage_gives_fart_double_jump) {
+    // A plant at column 9 (x = 380) on the floor; P1 starts just left of it.
+    std::string t;
+    for (int r = 0; r < 11; r++) t += Row(60, '.');
+    std::string last = Row(60, '.');
+    last[9] = 'P';
+    last[50] = 'S';
+    t += last + Row(60, '#') + Row(60, '#');
+    Game g = GameFor(t);
+    CHECK(g.plants.size() == 1);
+    Place(g, { 330, 460 }, { 250, 460 });
+    g.p1.input.move = 1.0f;
+    Run(g, 0.5f);  // walk into the cabbage
+    CHECK(g.p1.farts == cfg::CABBAGE_FARTS);
+    CHECK(g.plants[0].regrow > 0.0f);  // eaten
+
+    g.p1.input.move = 0.0f;
+    SetPlayerInput(g.p1, { 0.0f, true, false });
+    Run(g, 0.3f);
+    SetPlayerInput(g.p1, { 1.0f, true, false });  // second jump in the air: a fart
+    StepGame(g);
+    CHECK(g.p1.body.vel.y < -500.0f);
+    CHECK(g.p1.farts == cfg::CABBAGE_FARTS - 1);
     CHECK(!g.effects.puffs.empty());
-    float avgVx = 0.0f, avgVy = 0.0f;
-    for (const Puff& p : g.effects.puffs) { avgVx += p.vel.x; avgVy += p.vel.y; }
-    CHECK(avgVy > 0.0f);  // cloud goes down (the jump goes up)
-    CHECK(avgVx < 0.0f);  // and back (running right)
+    float avgVy = 0.0f;
+    for (const Puff& p : g.effects.puffs) avgVy += p.vel.y;
+    CHECK(avgVy > 0.0f);  // the cloud goes down, opposite to the jump
+
+    SetPlayerInput(g.p1, { 0.0f, true, false });  // only one fart jump per air time
+    StepGame(g);
+    CHECK(g.p1.farts == cfg::CABBAGE_FARTS - 1);
+
+    Place(g, { 900, 460 }, { 1000, 460 });  // walk away so nobody eats it again
+    Run(g, cfg::PLANT_REGROW_TIME + 0.5f);
+    CHECK(g.plants[0].regrow == 0.0f);  // grew back
 }

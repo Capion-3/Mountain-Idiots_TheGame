@@ -6,6 +6,7 @@
 #include "effects.h"
 #include "enemy.h"
 #include "mountain.h"
+#include "plant.h"
 #include "player.h"
 
 struct Game {
@@ -13,6 +14,7 @@ struct Game {
     Player   p1, p2;
     Chain    chain;
     std::vector<Kaboomer> kaboomers;
+    std::vector<Plant> plants;  // cabbage: eat it for fart double jumps
     Effects  effects;   // fart clouds (visual only)
     float    accumulator = 0.0f;
     bool     debug = false;
