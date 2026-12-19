@@ -19,7 +19,10 @@ else
     LDLIBS := -lopengl32 -lgdi32 -lwinmm
 endif
 
-.PHONY: all run clean distclean
+TEST_TARGET := mountainidiots_tests
+TEST_SRC    := $(wildcard tests/*.cpp) $(filter-out src/main.cpp,$(SRC))
+
+.PHONY: all run test clean distclean
 
 all: $(TARGET)
 
@@ -33,8 +36,13 @@ $(RAYLIB_LIB):
 run: $(TARGET)
 	./$(TARGET)
 
+# Builds the tests (everything in src/ except main.cpp) and runs them.
+test: $(RAYLIB_LIB)
+	$(CXX) $(CXXFLAGS) $(TEST_SRC) -o $(TEST_TARGET) $(RAYLIB_LIB) $(LDLIBS)
+	./$(TEST_TARGET)
+
 clean:
-	rm -f $(TARGET)
+	rm -f $(TARGET) $(TEST_TARGET)
 
 # Also rebuilds raylib next time
 distclean: clean

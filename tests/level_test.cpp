@@ -1,0 +1,81 @@
+#include "check.h"
+#include "../src/level.h"
+
+TEST(parse_basic) {
+    Level l;
+    CHECK(ParseLevel(l, "..G\n#.#\n#S#\n###"));
+    CHECK(l.width == 3);
+    CHECK(l.height == 4);
+    CHECK(IsSolidTile(l, 0, 1));
+    CHECK(!IsSolidTile(l, 1, 1));
+    CHECK_NEAR(l.start.x, 1 * 40 + 20);
+    CHECK_NEAR(l.start.y, 2 * 40 + 20);
+    CHECK(l.hasGoal);
+    CHECK_NEAR(l.goal.x, 80);
+    CHECK_NEAR(l.goal.y, 0);
+}
+
+TEST(parse_ragged_and_comments) {
+    Level l;
+    CHECK(ParseLevel(l, "; kommentar\n#\n###S"));
+    CHECK(l.width == 4);
+    CHECK(l.height == 2);
+    CHECK(!IsSolidTile(l, 3, 0));
+    CHECK(!IsSolidTile(l, 3, 1));
+}
+
+TEST(parse_unknown_is_air) {
+    Level l;
+    CHECK(ParseLevel(l, "x#\nS#"));
+    CHECK(!IsSolidTile(l, 0, 0));
+}
+
+TEST(parse_needs_one_start) {
+    Level l;
+    CHECK(!ParseLevel(l, "###"));
+    CHECK(!ParseLevel(l, "S.S"));
+}
+
+TEST(outside_bounds) {
+    Level l;
+    CHECK(ParseLevel(l, "..\nS."));
+    CHECK(IsSolidTile(l, -1, 0));
+    CHECK(IsSolidTile(l, 2, 0));
+    CHECK(IsSolidTile(l, 0, 2));
+    CHECK(!IsSolidTile(l, 0, -1));
+}
+
+TEST(solid_at_pixels) {
+    Level l;
+    CHECK(ParseLevel(l, ".#\nS."));
+    CHECK(IsSolidAt(l, { 60, 10 }));
+    CHECK(!IsSolidAt(l, { 10, 10 }));
+}
+
+TEST(load_missing_file_uses_fallback) {
+    Level l;
+    CHECK(!LoadLevel(l, "findes/ikke.txt"));
+    CHECK(l.width > 0);
+    CHECK(!IsSolidAt(l, l.start));
+}
+
+TEST(checkpoints_in_order) {
+    Level l;
+    CHECK(ParseLevel(l, "C.\n.C\nS."));
+    CHECK(l.checkpoints.size() == 2);
+}
+
+TEST(crlf_line_endings) {
+    Level l;
+    CHECK(ParseLevel(l, "#.\r\nS.\r\n"));
+    CHECK(l.width == 2);
+    CHECK(l.height == 2);
+}
+
+TEST(real_level_parses) {
+    Level l;
+    CHECK(LoadLevel(l, "levels/bjerg1.txt"));
+    CHECK(l.width == 32);
+    CHECK(l.checkpoints.size() == 2);
+    CHECK(l.hasGoal);
+}
