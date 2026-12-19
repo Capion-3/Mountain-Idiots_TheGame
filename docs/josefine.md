@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Alt er samlet i `main` (Bastians kravling/bære/hale op + grafik, karaktervalg, navne, ny Kaboomer). I gang med: flere tegninger (pynt, effekter, ting til senere).
+Ekstra tegninger er lavet (branch `tegninger`): de ligger i `assets/`, men bruges ikke i spillet endnu. Se `art/preview/extras_4x.png` og `scene_deco_2x.png`.
 
 ## Mit ansvar
 - **Bjerget/banen:** baner i tekstfiler, kollision med klippen (`src/level.*`)
@@ -45,7 +45,7 @@ Alt er samlet i `main` (Bastians kravling/bære/hale op + grafik, karaktervalg, 
 - **Karaktervalgs-skærm:** mellem Levels og banen; spiller 1 vælger med A/D, spiller 2 med ←/→, banen starter, når begge er klar. Skærmen er min del, egenskaberne er Bastians.
 
 ## Næste skridt
-- [ ] Flere tegninger (i gang)
+- [ ] Bruge de nye tegninger i spillet: pynt i banefilen (fx `T` grantræ, `b` busk, `o` sten), skyer og fugle på himlen, Bastians prutskyer og jump pad i pixel art, topflag ved målet, is og planker hvis vi laver de banetyper
 - [ ] Pixel art til jump pad og prutsky, flere frames til Big Bjorn, Zippy, Ace og Grumbo
 - [ ] Greb vises stadig som en hvid firkant om spilleren — kunne være pænere med sprites
 - [ ] Sige ja/nej til art style-prøven og rette det, der ikke rammer
@@ -61,6 +61,7 @@ Alt er samlet i `main` (Bastians kravling/bære/hale op + grafik, karaktervalg, 
 
 ## Log
 ### 2026-12-20
+- Ekstra tegninger i `assets/` (17 stk.): grantræ, busk, kampesten, træskilt, snemand, bjerggede, isblok, træplanke, jump pad, topflag i guld, ædelsten, sky, fugl (2 frames), prutskyer i 3 størrelser. Ikke koblet på spillet endnu.
 - Samlede Bastians `dev` og `grafik` i `main` og pushede. Controls-skærm opdateret med kravling og skub/grib/hal op. 124 tests.
 - Nye navne efter personlighed: Rudy, Bo, Big Bjorn, Zippy, Ace, Grumbo (`SKIN_*` og filerne i `assets/` omdøbt).
 - Ny Kaboomer i pixel art: lille kasse-fyr på støvler med lunte. Rolig = lilla, søvnigt øje, smil og røde kinder. Sur (fra `anger` 0.4) = rød, opspilet øje, skråt bryn, sammenbidte tænder. Blinker hvidt med mørk kant, når lunten brænder. Pupillen tegnes i koden og kigger på spilleren; benene skifter, når den går. Bastians figur-tegning er tilbage som reserve uden `assets/`. 111 tests.

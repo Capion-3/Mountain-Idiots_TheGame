@@ -796,3 +796,315 @@ if len(sys.argv) > 2:
     for n, img in game.items():
         write_png(os.path.join(ADIR, n + ".png"), img)
     print("assets ok", len(game))
+
+# ===========================================================================
+# EXTRA PACK: decorations, effects and things for later (2026-12-20)
+# ===========================================================================
+def add_outline(img, color):
+    """Coloured outline around every shape (pixels next to transparency)."""
+    h, w = len(img), len(img[0])
+    out = [row[:] for row in img]
+    for y in range(h):
+        for x in range(w):
+            if img[y][x][3]:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                xx, yy = x + dx, y + dy
+                if 0 <= xx < w and 0 <= yy < h and img[yy][xx][3]:
+                    out[y][x] = color
+                    break
+    return out
+
+def blob(w, h, cx, cy, rx, ry, light, mid, dark):
+    """Soft round shape lit from the top-left."""
+    img = blank(w, h)
+    for y in range(h):
+        for x in range(w):
+            dx, dy = (x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
+            d = dx * dx + dy * dy
+            if d <= 1.0:
+                shade = dx * 0.6 + dy * 0.8
+                img[y][x] = light if shade < -0.35 else (dark if shade > 0.35 else mid)
+    return img
+
+EX = {
+    # pine
+    "N": rgb("4f8a5b"), "n": rgb("2f5e3d"), "M": rgb("75b07a"), "W": rgb("f7f9fc"), "V": rgb("d6e3ef"),
+    "t": rgb("7a5236"), "T": rgb("4e3328"),
+    # sign / plank
+    "P": rgb("c99a5e"), "p": rgb("8a6236"), "q": rgb("5c4028"), "a": rgb("3a2c36"),
+    # ice
+    "I": rgb("bfe6f5"), "i": rgb("8ccbe6"), "j": rgb("5a9fc4"), "w": rgb("ffffff"),
+    # goat
+    "G": rgb("efe8dc"), "g": rgb("c9bfae"), "h": rgb("6b5a4e"), "e": rgb("2a2230"), "k": rgb("3a2c36"),
+    "r": rgb("f29bb2"),
+    # snowman
+    "S": rgb("ffffff"), "s": rgb("c9d8e8"), "o": rgb("f08a3c"), "c": rgb("d6564a"), "C": rgb("7a2a2e"),
+    # pad
+    "R": rgb("e0574a"), "Q": rgb("ffb0a6"), "x": rgb("8a2f2a"), "m": rgb("9aa3b5"), "z": rgb("5f6678"),
+    "y": rgb("f6c453"), "Y": rgb("b98c2a"),
+}
+
+PINE = [
+    ".........WW.........",
+    "........WWWV........",
+    "........NMNn........",
+    ".......WWWWVV.......",
+    "......NMNNNNnn......",
+    "......NNNNNNnn......",
+    ".....WWWWWWVVVV.....",
+    ".....NMNNNNNNnnn....",
+    "....NMNNNNNNNNnnn...",
+    "....NNNNNNNNNNNnn...",
+    "...WWWWWWWWVVVVVV...",
+    "...NMNNNNNNNNNNnnn..",
+    "..NMNNNNNNNNNNNNnnn.",
+    "..NNNNNNNNNNNNNNNnn.",
+    "..nNNNNNNNNNNNNNnnn.",
+    ".WWWWWWWWWWVVVVVVVV.",
+    ".NMNNNNNNNNNNNNNNnnn",
+    "NMNNNNNNNNNNNNNNNNnn",
+    "NNNNNNNNNNNNNNNNNNnn",
+    "nnNNNNNNNNNNNNNNNnnn",
+    ".nnnnnnnttTTnnnnnnn.",
+    "........ttTT........",
+    "........ttTT........",
+    ".......ttttTT.......",
+]
+BUSH = [
+    "......WWWWVV........",
+    "....WWWWWWWWVV......",
+    "...NMMWWWWVVNnn.....",
+    "..NMMNNNNNNNNNnn.WV.",
+    ".NMNNNNNNNNNNNNnWWVV",
+    ".NNNNNNNNNNNNNNnNNnn",
+    "nNNNNNNNNNNNNNNNNNnn",
+    "nnNNNNNNNNNNNNNNNnnn",
+    ".nnnnnnnnnnnnnnnnnn.",
+]
+SIGN = [
+    "....................",
+    "..aaaaaaaaaaaaaaa...",
+    "..aPPPPPPPPPPPPPpa..",
+    "..aPPPPPPPaPPPPPpa..",
+    "..aPPPPPPPaaPPPPpa..",
+    "..aPPaaaaaaaaPPPpa..",
+    "..aPPaaaaaaaaaPPpa..",
+    "..aPPaaaaaaaaPPPpa..",
+    "..aPPPPPPPaaPPPPpa..",
+    "..apPPPPPPaPPPPPpa..",
+    "..appppppppppppppa..",
+    "..aaaaaaaaaaaaaaaa..",
+    "........aqpa........",
+    "........aqpa........",
+    "........aqpa........",
+    "........aqpa........",
+    "........aqpa........",
+    "........aqpa........",
+    ".......aaqpaa.......",
+    "......aaaaaaaa......",
+]
+ICE = [
+    "wwwwwwwwwwwwwwwwwwww",
+    "wIIIIIIIIIIIIIIIIIIi",
+    "wIwwIIIIIIIIIIIIIIIi",
+    "wIwIIIIIIIIIIIIIIIIi",
+    "wIIIIIIIIIIIIIjIIIIi",
+    "wIIIIIIIIIIIIjIIIIIi",
+    "wIIIIIIIIIIIjIIIIIIi",
+    "wIIIIIIIIIIjjIIIIIIi",
+    "wIIIIIIIIIIIIjIIIIIi",
+    "wIIIIIwwIIIIIIIIIIIi",
+    "wIIIIwwIIIIIIIIIIIIi",
+    "wIIIIIIIIIIIIIIIIIIi",
+    "wIIIIIIIIIIIIIIIIIIi",
+    "wIIIjIIIIIIIIIIIIIIi",
+    "wIIIIjIIIIIIIIIwwIIi",
+    "wIIIIIjIIIIIIIIIwIIi",
+    "wIIIIIIIIIIIIIIIIIIi",
+    "wIIIIIIIIIIIIIIIIIIi",
+    "wIIIIIIIIIIIIIIIIIIi",
+    "iiiiiiiiiiiiiiiiiiij",
+]
+PLANK = [
+    "WWWWVVWWWWWWWVVWWWWW",
+    "aPPPPPPPPaPPPPPPPPPa",
+    "aPPpPPPPPaPPPPPpPPPa",
+    "apppppppppppppppppppa"[:20],
+    "aaaaaaaaaaaaaaaaaaaa",
+    ".aq..............qa.",
+    ".aq..............qa.",
+    ".aa..............aa.",
+]
+GOAT = [
+    "....hh....hh........",
+    "...h.hh..hh.h.......",
+    "......hhhh..........",
+    ".....kGGGGk.........",
+    "....kGGGGGGk........",
+    "...kGGeGGeGGk.......",
+    "...kGGGGGGGGk.......",
+    "...kGrGGGGrGk.......",
+    "....kGGkkGGk........",
+    ".....kGggGk.........",
+    "......kggk..........",
+    ".....kGGGGkkkkkkk...",
+    "....kGGGGGGGGGGGGk..",
+    "....kGGGGGGGGGGGGGk.",
+    "....kgGGGGGGGGGGGgk.",
+    ".....kggggggggggggk.",
+    ".....kk.kk....kk.kk.",
+    ".....kh.kh....kh.kh.",
+    ".....kk.kk....kk.kk.",
+    "....................",
+]
+SNOWMAN = [
+    "........aaaa........",
+    ".......aaaaaa.......",
+    ".......aaaaaa.......",
+    ".....aaaaaaaaaa.....",
+    "......sSSSSSSs......",
+    ".....sSSaSSaSSs.....",
+    ".....sSSSSSSSSs.....",
+    ".....sSSSoooSSs.....",
+    "......sSSSSSSs......",
+    ".....cccccccccc.....",
+    "....sSSSSccSSSSs....",
+    "...sSSSSSCcSSSSSs...",
+    "pp.sSSSSSaSSSSSSs.pp",
+    ".pppSSSSSSSSSSSppp..",
+    "...sSSSSSaSSSSSSs...",
+    "....sSSSSSSSSSSs....",
+    "...sSSSSSSSSSSSSs...",
+    "..sSSSSSSSSSSSSSSs..",
+    "..sSSSSSSaSSSSSSSs..",
+    "..sSSSSSSSSSSSSSSs..",
+    "..sSSSSSSaSSSSSSSs..",
+    "...sSSSSSSSSSSSSs...",
+    "....ssSSSSSSSSss....",
+    "......ssssssss......",
+]
+PAD_PIX = [
+    "QQQQQQQQQQQQQQQQQQQQ",
+    "RRRRRRRRRRRRRRRRRRRR",
+    "xxxxxxxxxxxxxxxxxxxx",
+    "..zm..zm....zm..zm..",
+    "...zm..zm....zm..zm.",
+    "..zm..zm....zm..zm..",
+    "...zm..zm....zm..zm.",
+    "yYyYyYyYyYyYyYyYyYyY",
+    "zzzzzzzzzzzzzzzzzzzz",
+]
+SUMMIT = [
+    "......yy............",
+    ".....yaay...........",
+    "......aa............",
+    "......aYYYYYYYYYy...",
+    "......aYYyyYYYYYYYy.",
+    "......aYyywyyYYYYYYy",
+    "......aYYyyYYYYYYYy.",
+    "......aYYYyYYYYYYy..",
+    "......aYYYYYYYYy....",
+    "......aYYYYy........",
+    "......aY............",
+] + ["......aa............"] * 18 + [
+    ".....aaaa...........",
+    "...aaaaaaaa.........",
+    "....................",
+]
+EX["Y"] = rgb("f6c453"); EX["y"] = rgb("fff0a0")
+
+# Procedural ones
+BOULDER = add_outline(blob(20, 14, 10, 8, 9.2, 6.2, rgb("b3a596"), rgb("8a776a"), rgb("6e5e55")), rgb("4e4440"))
+for x in range(4, 16):  # snow cap
+    if BOULDER[2][x][3] and BOULDER[2][x] != rgb("4e4440"):
+        BOULDER[2][x] = rgb("f7f9fc")
+for x in range(6, 13):
+    BOULDER[1][x] = rgb("f7f9fc") if BOULDER[1][x][3] else BOULDER[1][x]
+
+FART_PAL = (rgb("c8d68a"), rgb("a3b65a"), rgb("7d8a3c"))
+fart_s = add_outline(blob(8, 8, 4, 4, 3.2, 3.2, *FART_PAL), rgb("5d6a2c"))
+fart_m = add_outline(blob(12, 12, 6, 6, 5, 5, *FART_PAL), rgb("5d6a2c"))
+fart_l = blank(18, 14)
+for (cx, cy, r) in [(6, 8, 4.5), (11, 6, 5), (13, 9.5, 3.5)]:
+    paste(fart_l, blob(18, 14, cx, cy, r, r * 0.9, *FART_PAL), 0, 0)
+fart_l = add_outline(fart_l, rgb("5d6a2c"))
+
+CLOUD = blank(40, 16)
+for (cx, cy, rx, ry) in [(10, 10, 8, 5), (20, 7, 10, 7), (30, 10, 8, 5)]:
+    paste(CLOUD, blob(40, 16, cx, cy, rx, ry, rgb("ffffff"), rgb("f2f6fb"), rgb("dce7f2")), 0, 0)
+for x in range(4, 37):  # flat bottom
+    for y in (14, 15):
+        CLOUD[y][x] = CLEAR
+
+BIRD_A = sprite([
+    "k..........k",
+    "kk........kk",
+    ".kk.kkkk.kk.",
+    "..kkkkkkkk..",
+    "....kkkko...",
+    "............",
+], {"k": rgb("3a2c36"), "o": rgb("f08a3c")})
+BIRD_B = sprite([
+    "............",
+    "............",
+    "....kkkk....",
+    "..kkkkkkkk..",
+    ".kk.kkkko.k.",
+    "kk.......kk.",
+], {"k": rgb("3a2c36"), "o": rgb("f08a3c")})
+
+GEM = add_outline(sprite([
+    "....ww......",
+    "...wIIi.....",
+    "..wIIIIi....",
+    ".wIIwIIIi...",
+    "wIIIIIIIIj..",
+    ".iIIIIIIj...",
+    "..iIIIIj....",
+    "...iIIj.....",
+    "....ij......",
+    "............",
+], {"w": rgb("ffffff"), "I": rgb("8ef0c8"), "i": rgb("4fc49a"), "j": rgb("2e8a6a")}), rgb("1e5a46"))
+
+extras = {
+    "pine": sprite(PINE, EX), "bush": sprite(BUSH, EX), "sign": sprite(SIGN, EX),
+    "ice": sprite(ICE, EX), "plank": sprite(PLANK, EX), "goat": sprite(GOAT, EX),
+    "snowman": sprite(SNOWMAN, EX), "pad_pixel": sprite(PAD_PIX, EX), "summit_flag": sprite(SUMMIT, EX),
+    "boulder": BOULDER, "fart_small": fart_s, "fart_medium": fart_m, "fart_large": fart_l,
+    "cloud": CLOUD, "bird_a": BIRD_A, "bird_b": BIRD_B, "gem": GEM,
+}
+for n, img in extras.items():
+    write_png(os.path.join(OUT, n + ".png"), img)
+
+# Preview: a little decorated scene + a sheet of everything
+sheet = blank(6 * 44, 3 * 46, rgb("efe6d8"))
+order = ["pine", "bush", "boulder", "sign", "snowman", "goat",
+         "ice", "plank", "pad_pixel", "summit_flag", "gem", "cloud",
+         "fart_small", "fart_medium", "fart_large", "bird_a", "bird_b"]
+for i, n in enumerate(order):
+    img = extras[n]
+    cx, cy = (i % 6) * 44 + 22, (i // 6) * 46 + 44
+    paste(sheet, img, cx - len(img[0]) // 2, cy - len(img))
+write_png(os.path.join(OUT, "extras_4x.png"), scale(sheet, 4))
+print("extras ok", len(extras))
+
+# Decorated test scene with the extras, at game scale (2x)
+deco = [row[:] for row in scene]
+paste(deco, extras["pine"], 1 * TW, 8 * TW - 24)
+paste(deco, extras["bush"], 5 * TW, 8 * TW - 9)
+paste(deco, extras["snowman"], 12 * TW - 4, 6 * TW - 24)
+paste(deco, extras["sign"], 14 * TW + 2, 6 * TW - 20)
+paste(deco, extras["goat"], 19 * TW, 3 * TW - 19)
+paste(deco, extras["boulder"], 16 * TW + 4, 3 * TW - 14)
+paste(deco, extras["cloud"], 2 * TW, 1 * TW)
+paste(deco, extras["cloud"], 14 * TW, 0)
+paste(deco, extras["bird_a"], 8 * TW, 1 * TW + 6)
+paste(deco, extras["gem"], 7 * TW + 4, 5 * TW)
+paste(deco, extras["fart_large"], 2 * TW - 4, 8 * TW - 18)
+write_png(os.path.join(OUT, "scene_deco_2x.png"), scale(deco, 2))
+
+if len(sys.argv) > 2:
+    for n, img in extras.items():
+        write_png(os.path.join(sys.argv[2], n + ".png"), img)
+    print("extra assets ok", len(extras))
