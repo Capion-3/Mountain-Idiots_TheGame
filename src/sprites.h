@@ -13,8 +13,12 @@ constexpr float ART_SCALE = 2.0f;
 enum class TileArt { None, SnowTop, SnowCornerLeft, SnowCornerRight, RockLeft, RockRight, Rock, RockStone, RockCrack };
 TileArt TileArtAt(const Level& level, int col, int row);
 
-enum class PlayerFrame { Idle, Step, Jump };
-PlayerFrame PlayerFrameFor(bool grounded, float velX, double time);
+// Animation frames every character has (assets/<name>_<frame>.png).
+enum class PlayerFrame { Idle, Blink, StepA, StepB, Jump, Fall, Count };
+// Standing: idle with a short blink every few seconds (blinkOffset keeps two
+// players out of sync). Walking: StepA, Idle, StepB, Idle. In the air: Jump
+// going up, Fall coming down.
+PlayerFrame PlayerFrameFor(bool grounded, float velX, float velY, double time, double blinkOffset = 0.0);
 
 // Kaboomer: sleepy and smiling when calm, wide-eyed with gritted teeth when
 // angry, flashing white while the fuse burns.
@@ -30,7 +34,7 @@ Vector2 KaboomerPupilOffset(Vector2 eye, Vector2 target, float anger);
 enum Skin { SKIN_RUDY, SKIN_BO, SKIN_BJORN, SKIN_ZIPPY, SKIN_ACE, SKIN_GRUMBO, SKIN_COUNT };
 const char* SkinName(int skin);
 
-struct SkinTextures { Texture2D idle, step, jump; };
+struct SkinTextures { Texture2D frames[(int)PlayerFrame::Count]; };
 
 struct SpriteSet {
     bool loaded = false;

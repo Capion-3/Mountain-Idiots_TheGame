@@ -43,17 +43,39 @@ TEST(tile_art_inside_varies_but_is_stable) {
     CHECK(other > 0);      // but some stones and cracks
 }
 
-TEST(player_frame_choice) {
-    CHECK(PlayerFrameFor(false, 0.0f, 0.0) == PlayerFrame::Jump);     // in the air
-    CHECK(PlayerFrameFor(true, 0.0f, 0.0) == PlayerFrame::Idle);      // standing still
-    // walking alternates between idle and step
-    bool sawStep = false, sawIdle = false;
-    for (double t = 0; t < 1.0; t += 0.05) {
-        PlayerFrame f = PlayerFrameFor(true, 200.0f, t);
-        sawStep |= f == PlayerFrame::Step;
-        sawIdle |= f == PlayerFrame::Idle;
+TEST(player_frame_in_the_air) {
+    CHECK(PlayerFrameFor(false, 0.0f, -300.0f, 0.0) == PlayerFrame::Jump);  // going up
+    CHECK(PlayerFrameFor(false, 0.0f, 300.0f, 0.0) == PlayerFrame::Fall);   // coming down
+}
+
+TEST(player_frame_standing_blinks_now_and_then) {
+    int blinks = 0, idles = 0;
+    for (double t = 0; t < 10.0; t += 0.01) {
+        PlayerFrame f = PlayerFrameFor(true, 0.0f, 0.0f, t);
+        CHECK(f == PlayerFrame::Idle || f == PlayerFrame::Blink);
+        (f == PlayerFrame::Blink ? blinks : idles)++;
     }
-    CHECK(sawStep && sawIdle);
+    CHECK(blinks > 0);
+    CHECK(blinks * 10 < idles);  // eyes open most of the time
+}
+
+TEST(player_frame_walk_cycle_uses_both_steps) {
+    bool a = false, b = false, idle = false;
+    for (double t = 0; t < 1.0; t += 0.02) {
+        PlayerFrame f = PlayerFrameFor(true, 200.0f, 0.0f, t);
+        a |= f == PlayerFrame::StepA;
+        b |= f == PlayerFrame::StepB;
+        idle |= f == PlayerFrame::Idle;
+    }
+    CHECK(a && b && idle);
+}
+
+TEST(player_frame_blink_differs_per_player) {
+    // Two players standing still shouldn't blink in sync.
+    int same = 0, n = 0;
+    for (double t = 0; t < 10.0; t += 0.01, n++)
+        same += (PlayerFrameFor(true, 0, 0, t, 0.0) == PlayerFrameFor(true, 0, 0, t, 1.7));
+    CHECK(same < n);
 }
 
 TEST(tile_art_stones_do_not_clump) {

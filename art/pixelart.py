@@ -787,12 +787,7 @@ if len(sys.argv) > 2:
                                     "snow_top", "snow_corner_left", "snow_corner_right", "flag_off", "flag_on"]}
     game["cabbage"] = props["cabbage"]
     game.update(kab)
-    for frame in ["idle", "step", "jump"]:
-        game["rudy_" + frame] = sprites["red_" + frame]
-        game["bo_" + frame] = sprites["blue_" + frame]
-    names = {"anchor": "bjorn", "hopper": "zippy", "swinger": "ace", "yanker": "grumbo"}
-    for name, rows, p in cast:
-        game[names[name]] = sprite(rows, p)
+    # (character frames are exported further down, with the animations)
     for n, img in game.items():
         write_png(os.path.join(ADIR, n + ".png"), img)
     print("assets ok", len(game))
@@ -1108,3 +1103,87 @@ if len(sys.argv) > 2:
     for n, img in extras.items():
         write_png(os.path.join(sys.argv[2], n + ".png"), img)
     print("extra assets ok", len(extras))
+
+# ===========================================================================
+# ANIMATION FRAMES for every character (2026-12-20)
+# Frames: idle, blink, step_a (legs apart, body bobs down), step_b (one leg
+# lifted), jump (legs tucked), fall (legs spread). Made from each character's
+# own grid so their legs, shoes and faces stay theirs. The last 4 rows are legs.
+# ===========================================================================
+LEG = set("pPdD")
+EMPTY = "." * 20
+
+def _legs(grid):
+    return grid[20:24]
+
+def _shift_leg_pixels(rows, left_dx, right_dx):
+    out = []
+    for r in rows:
+        new = ["."] * 20
+        for x, ch in enumerate(r):
+            if ch in LEG:
+                dx = left_dx if x < 10 else right_dx
+                if 0 <= x + dx < 20:
+                    new[x + dx] = ch
+            elif ch != ".":
+                new[x] = ch
+        out.append("".join(new))
+    return out
+
+def frame_blink(grid):
+    """Close the eyes: only the rows with eyes in them (and the ones right next
+    to them), so white teeth further down (Ace's grin) stay."""
+    eye_rows = [i for i, r in enumerate(grid[:16]) if "e" in r]
+    near = {j for i in eye_rows for j in (i - 1, i, i + 1)}
+    return [r.replace("e", "s").replace("w", "S") if i in near else r for i, r in enumerate(grid)]
+
+def frame_step_a(grid):   # bob down one pixel, legs apart
+    legs = _shift_leg_pixels(_legs(grid), -1, 1)
+    return [EMPTY] + grid[:20] + legs[1:]
+
+def frame_step_b(grid):   # right leg lifted one pixel
+    legs = _legs(grid)
+    lifted = []
+    for y in range(4):
+        below = legs[y + 1] if y + 1 < 4 else EMPTY
+        row = list(legs[y])
+        for x in range(10, 20):
+            row[x] = below[x] if below[x] in LEG else (row[x] if row[x] not in LEG else ".")
+        lifted.append("".join(row))
+    return grid[:20] + lifted
+
+def frame_jump(grid):     # legs tucked up one pixel
+    legs = _legs(grid)
+    return grid[:20] + [legs[0], legs[2], legs[3], EMPTY]
+
+def frame_fall(grid):     # legs spread wide
+    return grid[:20] + _shift_leg_pixels(_legs(grid), -1, 1)
+
+CHAR_GRIDS = {
+    "rudy": (IDIOT_IDLE, RED), "bo": (IDIOT_IDLE, BLUE),
+    "bjorn": (ANCHOR, ANCHOR_PAL), "zippy": (HOPPER, HOPPER_PAL),
+    "ace": (SWINGER, SWINGER_PAL), "grumbo": (YANKER, YANKER_PAL),
+}
+anim = {}
+for name, (grid, pal_) in CHAR_GRIDS.items():
+    frames = {
+        "idle": grid, "blink": frame_blink(grid), "step_a": frame_step_a(grid),
+        "step_b": frame_step_b(grid), "jump": frame_jump(grid), "fall": frame_fall(grid),
+    }
+    if name in ("rudy", "bo"):           # hand-drawn ones
+        frames["step_a"] = IDIOT_STEP
+        frames["jump"] = IDIOT_JUMP
+    for f, rows in frames.items():
+        assert len(rows) == 24 and all(len(r) == 20 for r in rows), (name, f)
+        anim[name + "_" + f] = sprite(rows, pal_)
+
+FRAME_ORDER = ["idle", "blink", "step_a", "step_b", "jump", "fall"]
+anim_sheet = blank(len(FRAME_ORDER) * 22 + 2, len(CHAR_GRIDS) * 26 + 2, rgb("efe6d8"))
+for j, name in enumerate(CHAR_GRIDS):
+    for i, f in enumerate(FRAME_ORDER):
+        paste(anim_sheet, anim[name + "_" + f], 2 + i * 22, 2 + j * 26)
+write_png(os.path.join(OUT, "animations_4x.png"), scale(anim_sheet, 4))
+if len(sys.argv) > 2:
+    for n, img in anim.items():
+        write_png(os.path.join(sys.argv[2], n + ".png"), img)
+    print("animation assets ok", len(anim))

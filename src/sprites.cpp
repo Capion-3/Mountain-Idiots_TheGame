@@ -33,10 +33,14 @@ TileArt TileArtAt(const Level& level, int col, int row) {
     return here;
 }
 
-PlayerFrame PlayerFrameFor(bool grounded, float velX, double time) {
-    if (!grounded) return PlayerFrame::Jump;
-    if (fabsf(velX) < 20.0f) return PlayerFrame::Idle;
-    return fmod(time, 0.3) < 0.15 ? PlayerFrame::Step : PlayerFrame::Idle;  // ~7 steps a second
+PlayerFrame PlayerFrameFor(bool grounded, float velX, float velY, double time, double blinkOffset) {
+    if (!grounded) return velY < 0.0f ? PlayerFrame::Jump : PlayerFrame::Fall;
+    if (fabsf(velX) < 20.0f) {
+        double t = fmod(time + blinkOffset, 3.3);
+        return t < 0.13 ? PlayerFrame::Blink : PlayerFrame::Idle;
+    }
+    static const PlayerFrame cycle[4] = { PlayerFrame::StepA, PlayerFrame::Idle, PlayerFrame::StepB, PlayerFrame::Idle };
+    return cycle[(int)(time / 0.1) % 4];  // 10 frames a second
 }
 
 KaboomerFace KaboomerFaceFor(float anger, bool flash) {
@@ -99,14 +103,11 @@ void LoadSprites() {
     s.kaboomer[(int)KaboomerFace::AngryFlash] = LoadArt("kaboomer_angry_flash", ok);
     s.kaboomerLegs[0] = LoadArt("kaboomer_legs_a", ok);
     s.kaboomerLegs[1] = LoadArt("kaboomer_legs_b", ok);
-    s.skins[SKIN_RUDY] = { LoadArt("rudy_idle", ok), LoadArt("rudy_step", ok), LoadArt("rudy_jump", ok) };
-    s.skins[SKIN_BO]   = { LoadArt("bo_idle", ok), LoadArt("bo_step", ok), LoadArt("bo_jump", ok) };
-    // The cast only has a standing picture so far: it is used for every frame.
-    const char* cast[] = { "bjorn", "zippy", "ace", "grumbo" };
-    for (int i = 0; i < 4; i++) {
-        Texture2D t = LoadArt(cast[i], ok);
-        s.skins[SKIN_BJORN + i] = { t, t, t };
-    }
+    static const char* names[SKIN_COUNT] = { "rudy", "bo", "bjorn", "zippy", "ace", "grumbo" };
+    static const char* frames[(int)PlayerFrame::Count] = { "idle", "blink", "step_a", "step_b", "jump", "fall" };
+    for (int i = 0; i < SKIN_COUNT; i++)
+        for (int f = 0; f < (int)PlayerFrame::Count; f++)
+            s.skins[i].frames[f] = LoadArt((std::string(names[i]) + "_" + frames[f]).c_str(), ok);
     s.loaded = ok;
 }
 
@@ -117,12 +118,8 @@ void UnloadSprites() {
     unload(s.flagOff); unload(s.flagOn); unload(s.cabbage);
     for (Texture2D& t : s.kaboomer) unload(t);
     for (Texture2D& t : s.kaboomerLegs) unload(t);
-    for (int i = 0; i < SKIN_COUNT; i++) {
-        SkinTextures& k = s.skins[i];
-        bool shared = k.step.id == k.idle.id;
-        unload(k.idle);
-        if (shared) { k.step = {}; k.jump = {}; } else { unload(k.step); unload(k.jump); }
-    }
+    for (SkinTextures& k : s.skins)
+        for (Texture2D& t : k.frames) unload(t);
     s.loaded = false;
 }
 
