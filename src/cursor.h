@@ -16,5 +16,9 @@ struct CursorPixel {
 // The cursor's pixels with its tip (top-left pixel) at pos.
 std::vector<CursorPixel> CursorPixels(Vector2 pos);
 
+// Is the mouse over the window? (Checked by position: raylib's IsCursorOnScreen
+// stays false until the mouse has moved into the window at least once.)
+bool CursorInWindow(Vector2 mouse, int screenW, int screenH);
+
 // Draws the cursor at the mouse, if the mouse is inside the window.
 void DrawPixelCursor();
