@@ -1159,6 +1159,43 @@ def frame_jump(grid):     # legs tucked up one pixel
 def frame_fall(grid):     # legs spread wide
     return grid[:20] + _shift_leg_pixels(_legs(grid), -1, 1)
 
+# Hand-made changes for the four cast members: arms thrown up (hands beside the
+# head, sleeves down to the shoulders, the hanging hands removed), wide-open eyes.
+def edit_grid(grid, edits):
+    rows = [list(r) for r in grid]
+    for (y, x, ch) in edits:
+        rows[y][x] = ch
+    return ["".join(r) for r in rows]
+
+def arms_up(hand_rows, sleeve_rows, left, right, hand, sleeve, clear):
+    e = []
+    for y in hand_rows:
+        e += [(y, left, hand), (y, left + 1, hand), (y, right - 1, hand), (y, right, hand)]
+    for y in sleeve_rows:
+        e += [(y, left + 1, sleeve), (y, right - 1, sleeve)]
+    return e + [(y, x, ".") for (y, x) in clear]
+
+ARMS_UP = {
+    "bjorn": arms_up([10, 11], [12, 13, 14], 0, 19, "b", "j",
+                     [(y, x) for y in range(15, 20) for x in (0, 1, 18, 19)])
+             + [(y, 2, "j") for y in range(15, 20)] + [(y, 17, "j") for y in range(15, 20)],
+    "zippy": arms_up([9, 10], [11, 12, 13], 1, 18, "b", "j", [(16, 4), (16, 14)])
+             + [(14, 3, "j"), (14, 16, "j")],
+    "ace":   arms_up([8, 9], [10, 11, 12, 13], 0, 19, "S", "j", [(16, 3), (17, 3), (16, 17), (17, 17)]),
+    "grumbo": arms_up([7, 8], [9, 10, 11, 12, 13], 0, 19, "S", "j", [(17, 2), (18, 2), (17, 17), (18, 17)]),
+}
+EYES_WIDE = {  # rows that replace the eye rows
+    "bjorn":  {8: "..sSSwwSSSSSSwwSSs..", 9: "..sSSweSSrrSSweSSs.."},
+    "zippy":  {},
+    "ace":    {9: "..sSwweSSSSSSwweSs.."},
+    "grumbo": {8: "...sSweSSSSSSSweSs..", 9: "...sSwwSSSSSSSwwSs.."},
+}
+def eyes_wide(name, grid):
+    rows = list(grid)
+    for y, r in EYES_WIDE[name].items():
+        rows[y] = r
+    return rows
+
 CHAR_GRIDS = {
     "rudy": (IDIOT_IDLE, RED), "bo": (IDIOT_IDLE, BLUE),
     "bjorn": (ANCHOR, ANCHOR_PAL), "zippy": (HOPPER, HOPPER_PAL),
@@ -1173,6 +1210,14 @@ for name, (grid, pal_) in CHAR_GRIDS.items():
     if name in ("rudy", "bo"):           # hand-drawn ones
         frames["step_a"] = IDIOT_STEP
         frames["jump"] = IDIOT_JUMP
+        # Fall: the jump pose with eyes wide open in panic.
+        frames["fall"] = HEAD + FACE_OPEN[:4] + IDIOT_JUMP[12:]
+    else:
+        up = edit_grid(grid, ARMS_UP[name])
+        frames["jump"] = frame_jump(up)
+        frames["fall"] = frame_fall(eyes_wide(name, up))
+        if name == "bjorn":              # he sleeps standing up: his "blink" is opening his eyes
+            frames["blink"] = eyes_wide(name, grid)
     for f, rows in frames.items():
         assert len(rows) == 24 and all(len(r) == 20 for r in rows), (name, f)
         anim[name + "_" + f] = sprite(rows, pal_)

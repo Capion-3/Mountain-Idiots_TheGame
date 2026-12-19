@@ -42,6 +42,11 @@ struct SpriteSet {
     Texture2D flagOff = {}, flagOn = {}, cabbage = {};
     Texture2D kaboomer[4] = {};    // indexed by KaboomerFace
     Texture2D kaboomerLegs[2] = {}; // two walking poses
+    // Decorations and effects (assets made by art/pixelart.py)
+    Texture2D pine = {}, bush = {}, boulder = {}, sign = {}, snowman = {}, goat = {};
+    Texture2D summitFlag = {}, cloud = {}, bird[2] = {}, gem = {};
+    Texture2D fart[3] = {};       // small, medium, large puff
+    Texture2D padPixel = {}, ice = {}, plank = {};
     SkinTextures skins[SKIN_COUNT] = {};
 };
 
@@ -49,6 +54,9 @@ struct SpriteSet {
 void LoadSprites();
 void UnloadSprites();
 const SpriteSet& Sprites();
+
+// The decoration picture for a level character ('T', 'b', ...), or an empty texture.
+Texture2D DecorationArt(char kind);
 
 // Draws a texture at 2x with its top-left at pos, optionally mirrored.
 void DrawArt(Texture2D tex, Vector2 topLeft, bool flipX = false, Color tint = WHITE);

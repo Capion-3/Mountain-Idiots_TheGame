@@ -102,3 +102,17 @@ TEST(finds_level_when_started_from_another_folder) {
     CHECK(ok);
     CHECK(l.width >= 4 * 32);
 }
+
+TEST(parse_decorations) {
+    // Decorations stand on the ground, are drawn behind the players and are not solid.
+    Level l;
+    CHECK(ParseLevel(l, "Tbo>mg\nS.....\n######"));
+    CHECK(l.decorations.size() == 6);
+    if (l.decorations.size() == 6) {
+        CHECK(l.decorations[0].kind == 'T');
+        CHECK(l.decorations[5].kind == 'g');
+        CHECK_NEAR(l.decorations[1].pos.x, 1 * 40 + 20);
+        CHECK_NEAR(l.decorations[1].pos.y, 20);
+    }
+    for (int c = 0; c < 6; c++) CHECK(!IsSolidTile(l, c, 0));
+}

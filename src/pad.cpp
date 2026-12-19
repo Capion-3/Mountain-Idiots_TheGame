@@ -1,4 +1,5 @@
 #include "pad.h"
+#include "sprites.h"
 
 #include <algorithm>
 #include <cmath>
@@ -76,6 +77,21 @@ void DrawPads(const Pads& pads) {
         if (pad.occupied) plateY += 4.0f;
         if (pad.launch > 0.0f) plateY -= 10.0f * (pad.launch / 0.3f);
 
+        if (Sprites().loaded) {
+            // Pixel art (Josefine): base stays on the ground, the red plate follows plateY,
+            // the springs stretch between them. pad_pixel.png: rows 0-2 plate, 3-6 springs, 7-8 base.
+            Texture2D t = Sprites().padPixel;
+            Color tint = pad.launch > 0.0f ? Color{ 255, 245, 200, 255 } : WHITE;
+            for (float tx = pad.left; tx < pad.right - 1.0f; tx += TILE) {
+                float plateTop = plateY - 6.0f, plateBottom = plateTop + 3 * ART_SCALE;
+                float baseTop = bottom - 2 * ART_SCALE;
+                DrawTexturePro(t, { 0, 7, 20, 2 }, { tx, baseTop, TILE, 2 * ART_SCALE }, { 0, 0 }, 0, WHITE);
+                if (baseTop > plateBottom)
+                    DrawTexturePro(t, { 0, 3, 20, 4 }, { tx, plateBottom, TILE, baseTop - plateBottom }, { 0, 0 }, 0, WHITE);
+                DrawTexturePro(t, { 0, 0, 20, 3 }, { tx, plateTop, TILE, 3 * ART_SCALE }, { 0, 0 }, 0, tint);
+            }
+            continue;
+        }
         DrawRectangle((int)x0, (int)(bottom - 5), (int)width, 5, DARKGRAY);  // base
         // One spring zig-zag per tile.
         for (float cx = pad.left + TILE * 0.5f; cx < pad.right; cx += TILE) {

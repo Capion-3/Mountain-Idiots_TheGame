@@ -1,4 +1,5 @@
 #include "effects.h"
+#include "sprites.h"
 
 #include <algorithm>
 #include <cmath>
@@ -64,6 +65,14 @@ void UpdateEffects(Effects& fx, float dt) {
 void DrawEffects(const Effects& fx) {
     for (const Puff& p : fx.puffs) {
         float a = p.life / p.maxLife;  // fades out
+        if (Sprites().loaded) {
+            // Pixel-art puff (Josefine): the picture grows in three steps with the radius.
+            int size = p.radius < 7.0f ? 0 : (p.radius < 12.0f ? 1 : 2);
+            Texture2D t = Sprites().fart[size];
+            DrawArt(t, { p.pos.x - t.width * ART_SCALE * 0.5f, p.pos.y - t.height * ART_SCALE * 0.5f },
+                    ((int)(p.maxLife * 100.0f)) % 2 == 0, Fade(WHITE, 0.85f * a));
+            continue;
+        }
         DrawCircleV(p.pos, p.radius, Fade(p.color, 0.55f * a));
         DrawCircleV(Vector2Add(p.pos, { -p.radius * 0.3f, -p.radius * 0.3f }), p.radius * 0.45f,
                     Fade(WHITE, 0.15f * a));

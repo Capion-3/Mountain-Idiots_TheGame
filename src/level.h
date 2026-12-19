@@ -10,6 +10,11 @@
 
 constexpr float TILE = 40.0f;  // tile size in pixels
 
+struct Decoration {
+    char kind;
+    Vector2 pos;  // centre of its tile
+};
+
 struct Level {
     int width = 0, height = 0;          // in tiles
     std::vector<char> tiles;            // width*height, '#' or '.'
@@ -20,6 +25,9 @@ struct Level {
     std::vector<Vector2> kaboomerSpawns;  // centers of K tiles
     std::vector<Vector2> plantSpawns;     // centers of P tiles
     std::vector<Vector2> padSpawns;       // centers of J tiles
+    // Decorations (Josefine): only drawn, not solid. kind is the level character:
+    // 'T' pine, 'b' bush, 'o' boulder, '>' sign, 'm' snowman, 'g' mountain goat.
+    std::vector<Decoration> decorations;
 };
 
 // Parses level text. Returns false (level unchanged) unless there is exactly one 'S'.
