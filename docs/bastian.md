@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Bue, pisk og måger med prutbomber er færdige (på `dev`).
+Bue, pisk og måger med prutbomber er færdige og merget ind i `main`.
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
@@ -30,6 +30,7 @@ Bue, pisk og måger med prutbomber er færdige (på `dev`).
 
 ## Til Josefine
 - **Nyt banetegn `M` = måge-rute.** Et `M` betyder, at der med jævne mellemrum (6-11 sekunder) flyver en måge forbi i den højde, når den højde er på skærmen. Den kommer ind fra en af siderne. Hvor i rækken `M` står, er ligegyldigt. Jeg har sat to i `level1.txt` (over starten og længere oppe). Mågen tegnes med simple former i `DrawGulls` (`src/gull.cpp`), og prutbomben også, klar til pixel art.
+- **Bue, pisk og måger er i `main` nu** (2026-12-20). Hent `main`, før du bygger videre.
 - **Nye banetegn `B` = bue og `W` = pisk.** Man samler dem op ved at gå hen over dem, bærer én ting ad gangen, og de kommer igen efter 10 sekunder. Med buen skyder man en pil med et reb, der sætter sig fast i klippen. Begge kan gribe rebet og svinge i det, så læg buen ved steder med et loft eller et overhæng at skyde op i (eller hvor man skal over en kløft). Pisken hager sig fast i klippen skråt over en (op til ca. 6 felter væk). Jeg har sat `B` og `W` ved starten af `level1.txt`. Flyt dem gerne.
 - **Ny knap "use":** E for P1, Enter for P2, Y på gamepad. Den mangler på din Controls-skærm (`app.cpp`), hvis du vil tilføje den. Tegningerne af buen, pisken, pilene og rebet er mine simple former i `DrawItems` (`src/items.cpp`), så de er klar til pixel art, hvis du har lyst.
 - **Rettelsen af "skudt af sted" er i `main` nu** (2026-12-20). Den ændrer lidt i `physics.*`, `chain.*`, `coop.*` og `game.cpp`. Din grafik og menu er uændret. Hent `main`, før du bygger videre.
@@ -49,6 +50,7 @@ Bue, pisk og måger med prutbomber er færdige (på `dev`).
 
 ## Log
 ### 2026-12-20
+- Mergede `dev` ind i `main` (bue, pisk, måger).
 - **Måger** (`src/gull.*`, banetegn `M` = rute): flyver forbi langs ruten (når den er på skærmen) og kaster prutbomber, timet til at lande på en spiller. Bliver man ramt, får man et skub og slipper greb, reb eller pisk. Pile og piskeslag skyder mågerne ned (fjer flyver, og den falder med krydsede øjne). 4 nye tests (139 i alt).
 - **Bue og pisk** (`src/items.*`, banetegn `B`/`W`, ny "use"-knap: E / Enter / Y). Man samler op ved at gå hen over tingen, bærer én ad gangen, og den løber tør (5 pile / 8 piskeslag) og kommer igen på sin plads efter 10 sekunder.
   - *Bue:* hold use for at sigte (jo længere, jo højere, med en prikket sigtelinje), slip for at skyde. Pilen sætter sig fast i klippen med et reb, som begge kan gribe med greb-knappen og svinge i. Pile sprænger Kaboomere.
