@@ -115,12 +115,21 @@ static void UpdateCrumbles(Mountain& m, const PlayerView* players, float dt) {
     }
 }
 
+// Spikes stand in the bottom half of their tile, icicles hang in the top half:
+// only that part hurts. The player's box is shrunk a little to be forgiving.
 static bool TouchesHazard(const Level& level, Vector2 pos) {
-    const float h = TILE * 0.5f - 4.0f;  // a little forgiving
-    const Vector2 corners[4] = { { pos.x - h, pos.y - h }, { pos.x + h, pos.y - h },
-                                 { pos.x - h, pos.y + h }, { pos.x + h, pos.y + h } };
-    for (Vector2 c : corners)
-        if (IsHazardTile(level, (int)floorf(c.x / TILE), (int)floorf(c.y / TILE))) return true;
+    const float h = TILE * 0.5f - 4.0f;
+    Rectangle box = { pos.x - h, pos.y - h, 2 * h, 2 * h };
+    int c0 = (int)floorf(box.x / TILE), c1 = (int)floorf((box.x + box.width) / TILE);
+    int r0 = (int)floorf(box.y / TILE), r1 = (int)floorf((box.y + box.height) / TILE);
+    for (int r = r0; r <= r1; r++) {
+        for (int c = c0; c <= c1; c++) {
+            char t = TileAt(level, c, r);
+            if (t != '^' && t != 'v') continue;
+            Rectangle hurt = { c * TILE, r * TILE + (t == '^' ? TILE * 0.5f : 0.0f), TILE, TILE * 0.5f };
+            if (CheckCollisionRecs(box, hurt)) return true;
+        }
+    }
     return false;
 }
 

@@ -206,3 +206,15 @@ TEST(restore_crumbles_brings_back_rock) {
     RestoreCrumbles(m);
     CHECK(IsSolidTile(m.level, 2, 5));
 }
+
+TEST(hazards_only_hurt_where_they_are_drawn) {
+    // Icicles hang in the top half of their tile, spikes stand in the bottom half.
+    Level l;
+    ParseLevel(l, "....\n.v..\n....\nS.^.\n####");
+    Mountain m;
+    InitMountainFromLevel(m, l, 320, 160);
+    CHECK(!StepMountain(m, At(60, 84), At(20, 140), 0.01f, false, false));   // head in the empty lower half of the icicle tile
+    CHECK(StepMountain(m, At(60, 70), At(20, 140), 0.01f, false, false));    // jumped up into the icicles
+    CHECK(!StepMountain(m, At(100, 110), At(20, 140), 0.01f, false, false)); // feet in the empty top of the spike tile
+    CHECK(StepMountain(m, At(100, 140), At(20, 140), 0.01f, false, false));  // standing in them
+}
