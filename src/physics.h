@@ -18,6 +18,9 @@ struct Contacts {
     bool ceiling   = false;
     bool wallLeft  = false;  // rock on the left side
     bool wallRight = false;  // rock on the right side
+    bool onPartner = false;  // standing on the other player's head
+    bool carrying  = false;  // the other player is standing on my head
+    float platformVx = 0.0f; // when onPartner: how fast the partner below moves sideways
 };
 
 void IntegrateBody(Body& b, float h);       // gravity + move; stores prev

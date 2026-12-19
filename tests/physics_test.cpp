@@ -204,19 +204,23 @@ TEST(kaboomer_launches_players) {
     g.p1.input.gripHeld = true;  // the blast should knock P1 loose
 
     bool fused = false, exploded = false;
-    float highest = 460.0f, xAtBlast = 0.0f, maxX = 0.0f;
+    float highest = 460.0f, blastX = 0.0f, startDist = 0.0f, maxDist = 0.0f;
     for (int i = 0; i < (int)(8.0f / cfg::FIXED_DT); i++) {
         StepGame(g);
         const Kaboomer& k = g.kaboomers[0];
         if (k.state == KaboomerState::Fuse) fused = true;
-        if (k.state == KaboomerState::Exploded && !exploded) { exploded = true; xAtBlast = g.p1.body.pos.x; }
-        if (exploded) { highest = fminf(highest, g.p1.body.pos.y); maxX = fmaxf(maxX, g.p1.body.pos.x); }
+        if (k.state == KaboomerState::Exploded && !exploded) {
+            exploded = true;
+            blastX = k.pos.x;
+            startDist = fabsf(g.p1.body.pos.x - blastX);
+        }
+        if (exploded) { highest = fminf(highest, g.p1.body.pos.y); maxDist = fmaxf(maxDist, fabsf(g.p1.body.pos.x - blastX)); }
     }
     CHECK(Finite(g));
     CHECK(fused);
     CHECK(exploded);
     CHECK(460.0f - highest > 60.0f);  // thrown into the air
-    CHECK(maxX - xAtBlast > 30.0f);   // and away from the bomb
+    CHECK(maxDist - startDist > 30.0f);  // and away from the bomb
 }
 
 TEST(level_file_spawns_kaboomer) {
@@ -600,4 +604,55 @@ TEST(climbing_hauls_partner_up) {
     Run(g, 2.0f);
     CHECK(Finite(g));
     CHECK(p2Start - g.p2.body.pos.y > 60.0f);  // P2 got lifted off the floor
+}
+
+// ---------------------------------------------------------------------------
+// Carrying your partner on your head
+// ---------------------------------------------------------------------------
+static Game StackedGame() {
+    Game g = FlatGame();
+    Place(g, { 300, 380 }, { 300, 460 });  // P1 drops onto P2's head
+    Run(g, 1.0f);
+    return g;
+}
+
+TEST(rider_stays_on_top_while_partner_walks) {
+    Game g = StackedGame();
+    SetPlayerInput(g.p2, { 1.0f, false, false });   // P2 walks right...
+    Run(g, 1.0f);
+    SetPlayerInput(g.p2, { -1.0f, false, false });  // ...then turns around
+    Run(g, 0.8f);
+    CHECK(Finite(g));
+    CHECK(fabsf(g.p2.body.pos.x - 300.0f) > 50.0f);         // P2 really moved
+    CHECK(fabsf(g.p1.body.pos.x - g.p2.body.pos.x) < 4.0f);  // P1 still right on top
+    CHECK(g.p1.contacts.onPartner);
+}
+
+TEST(rider_can_walk_off_the_partner) {
+    Game g = StackedGame();
+    SetPlayerInput(g.p1, { 1.0f, false, false });  // P1 walks while P2 stands still
+    Run(g, 0.6f);
+    CHECK(!g.p1.contacts.onPartner);
+    CHECK(g.p1.body.pos.x - g.p2.body.pos.x > cfg::PLAYER_SIZE);
+}
+
+static float JumpHeight(Game& g, Player& p) {
+    float start = p.body.pos.y, highest = start;
+    SetPlayerInput(p, { 0.0f, true, false });
+    for (int i = 0; i < 120; i++) { StepGame(g); highest = fminf(highest, p.body.pos.y); }
+    return start - highest;
+}
+
+TEST(carrying_partner_halves_jump_height) {
+    Game alone = FlatGame();
+    Place(alone, { 100, 460 }, { 300, 460 });
+    Run(alone, 1.0f);
+    float normal = JumpHeight(alone, alone.p2);
+
+    Game g = StackedGame();
+    float riderStart = g.p1.body.pos.y;
+    float carrying = JumpHeight(g, g.p2);
+    CHECK(carrying > normal * 0.4f && carrying < normal * 0.6f);
+    CHECK(fabsf(g.p1.body.pos.y - riderStart) < 1.5f);  // the rider went up with P2 and landed back on top
+    CHECK(g.p1.contacts.onPartner);
 }

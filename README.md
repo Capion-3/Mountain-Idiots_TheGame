@@ -43,6 +43,9 @@ head to boost them up. You can stand and jump on each other's heads.
 Hold grip against any surface to lock in place, so your partner can hang and
 swing below you. Jumping while gripping a wall kicks you off it.
 
+Stand still on your partner's head and you ride along when they walk. Carrying
+someone makes your jump half as high.
+
 **Climbing:** while gripping a wall, hold the direction into the wall to climb
 up it. Let go of the direction to hang still. At the top you swing up over the
 edge. Hanging and climbing cost stamina (the bar above your head), twice as

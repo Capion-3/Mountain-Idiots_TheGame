@@ -40,6 +40,10 @@ Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kå
 - **Kaboomeren er blevet sværere:** den ser en på op til 450 px (ikke gennem klippe) og styrter mod en. Sæt den gerne et sted, hvor man har plads til at hoppe over den. Den kan også glide ud over kanter.
 
 ## Log
+### 2026-12-20
+- **Bære makkeren på hovedet:** står man stille oven på makkeren, rider man med, når makkeren går og vender. Går man selv, går man i forhold til makkeren (og kan gå af). Den, der bærer, hopper kun halvt så højt, og rytteren følger med op og lander på hovedet igen.
+- Rettede Kaboomer-testen: den målte, om P1 endte længere til højre, men skal måle, om P1 blev kastet væk fra bomben (det kan være til begge sider).
+
 ### 2026-12-19
 - **Kravling op ad klippevægge:** grib en væg (greb-knappen), og hold retningen ind mod væggen for at kravle op. Slip retningen for at hænge stille. Når man når toppen, svinger man sig op over kanten. Man kan trække makkeren op med kæden, mens man kravler.
 - **Udholdenhed:** en bar over hovedet. At hænge koster lidt, at kravle koster mere, og det går dobbelt så hurtigt, når makkeren hænger i kæden. Løber den tør, slipper man. Den fyldes op, når man står på jorden. Greb på jorden (som anker) er gratis. Efter man er løbet tør, skal man have lidt tilbage, før man kan gribe i luften igen.

@@ -93,7 +93,17 @@ PlayerTouch CollidePlayers(Player& a, Player& b) {
         top.body.pos.y    -= overlapY * wt / (wt + wb);
         bottom.body.pos.y += overlapY * wb / (wt + wb);
         top.contacts.ground = true;   // you can walk and jump on your partner's head
+        top.contacts.onPartner = true;
+        top.contacts.platformVx = bottom.body.vel.x;
         bottom.contacts.ceiling = true;
+        bottom.contacts.carrying = true;
+
+        // Standing still on your partner's head, you ride along when they walk.
+        if (top.input.move == 0.0f && !top.gripping) {
+            float bottomMoved = bottom.body.pos.x - bottom.body.prev.x;
+            float topMoved = top.body.pos.x - top.body.prev.x;
+            top.body.pos.x += bottomMoved - topMoved;
+        }
         touch = { true, { 0.0f, (d.y > 0.0f) ? 1.0f : -1.0f } };
     }
     return touch;

@@ -64,6 +64,7 @@ constexpr float INTERACT_REACH = 60.0f;   // centers this close can push/grab (t
 constexpr float GRAB_HOLD_TIME = 0.18f;   // let go sooner than this = push, later = throw
 constexpr float PUSH_SPEED     = 900.0f;
 constexpr float PUSH_LIFT      = 0.8f;    // how much a push aims upward
+constexpr float CARRY_JUMP_FACTOR = 0.707f;  // jump speed with your partner on your head (half the height)
 constexpr float MAX_SEPARATION_SPEED = 150.0f;  // overlapping players drift apart, not explode
 
 // Kaboomer (exploding enemy)

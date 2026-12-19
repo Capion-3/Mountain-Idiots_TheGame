@@ -150,7 +150,9 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
             p.regripCooldown = cfg::REGRIP_COOLDOWN;
             p.body.vel.x = -wall * cfg::WALL_JUMP_PUSH;
         }
-        p.body.vel.y = -cfg::JUMP_SPEED;
+        // Carrying your partner on your head makes the jump lower.
+        float jump = (p.contacts.carrying && !p.gripping) ? cfg::JUMP_SPEED * cfg::CARRY_JUMP_FACTOR : cfg::JUMP_SPEED;
+        p.body.vel.y = -jump;
         p.jumpBuffer = 0.0f;
         p.contacts.ground = false;
     } else if (p.jumpBuffer > 0.0f && p.farts > 0 && !p.airJumpUsed) {
@@ -175,7 +177,9 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
     // drag you around and swings keep their momentum.
     float& vx = p.body.vel.x;
     if (p.contacts.ground) {
-        float target = in.move * cfg::GROUND_SPEED;
+        // On your partner's head you walk relative to them.
+        float base = p.contacts.onPartner ? p.contacts.platformVx : 0.0f;
+        float target = base + in.move * cfg::GROUND_SPEED;
         float accel = (in.move != 0.0f) ? cfg::GROUND_ACCEL : cfg::GROUND_FRICTION;
         vx = Approach(vx, target, accel * dt);
     } else if (in.move != 0.0f) {
