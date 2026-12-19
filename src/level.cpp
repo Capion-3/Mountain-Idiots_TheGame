@@ -54,15 +54,20 @@ bool ParseLevel(Level& level, const std::string& text) {
 
 bool LoadLevel(Level& level, const char* path) {
     std::ifstream file(path);
+    if (!file && path[0] != '/') {
+        // Started from somewhere else (e.g. double-clicked in Finder):
+        // look next to the game binary instead of in the current folder.
+        file.open(std::string(GetApplicationDirectory()) + path);
+    }
     if (!file) {
-        TraceLog(LOG_WARNING, "LEVEL: kunne ikke åbne '%s' - bruger nødbanen", path);
+        TraceLog(LOG_WARNING, "LEVEL: could not open '%s' - using the fallback level", path);
         ParseLevel(level, FALLBACK_LEVEL);
         return false;
     }
     std::stringstream buffer;
     buffer << file.rdbuf();
     if (!ParseLevel(level, buffer.str())) {
-        TraceLog(LOG_WARNING, "LEVEL: '%s' skal have præcis ét S - bruger nødbanen", path);
+        TraceLog(LOG_WARNING, "LEVEL: '%s' must have exactly one S - using the fallback level", path);
         ParseLevel(level, FALLBACK_LEVEL);
         return false;
     }
@@ -70,9 +75,8 @@ bool LoadLevel(Level& level, const char* path) {
 }
 
 bool IsSolidTile(const Level& level, int col, int row) {
-    if (row < 0) return false;                       // open sky above the top
-    if (col < 0 || col >= level.width) return true;  // walls at the sides
-    if (row >= level.height) return true;            // rock below the bottom
+    // Outside the level there is only air: no invisible walls, an abyss below.
+    if (row < 0 || row >= level.height || col < 0 || col >= level.width) return false;
     return level.tiles[(size_t)row * level.width + col] == '#';
 }
 

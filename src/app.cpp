@@ -1,0 +1,299 @@
+#include "app.h"
+
+#include "config.h"
+#include "cursor.h"
+
+// Button action ids (MenuItem::value).
+static const char* QUIT       = "quit";
+static const char* RESUME     = "resume";
+static const char* CHECKPOINT = "checkpoint";
+static const char* RESTART    = "restart";
+static const char* LEVELS     = "levels";
+static const char* AGAIN      = "again";
+static const char* NEXT       = "next";
+static const char* BACK       = "back";
+static const char* MAIN       = "main";
+static const char* SETTINGS   = "settings";
+static const char* CONTROLS   = "controls";
+static const char* TIMER      = "timer";
+static const char* HINTS      = "hints";
+
+static bool IsNumberedLevel(const MenuItem& it) { return it.label.rfind("Level ", 0) == 0; }
+
+static void ShowMenu(App& app, Menu& m, Screen screen, std::vector<MenuItem> items) {
+    m.items = std::move(items);
+    m.selected = 0;
+    m.scroll = 0;
+    app.screen = screen;
+}
+
+static void ShowMainMenu(App& app) {
+    ShowMenu(app, app.mainMenu, Screen::MainMenu,
+             { { LEVELS, "Levels" }, { SETTINGS, "Settings" }, { CONTROLS, "Controls" }, { QUIT, "Quit game" } });
+}
+
+static const char* OnOff(bool on) { return on ? "On" : "Off"; }
+
+static std::vector<MenuItem> SettingsItems(const Settings& s) {
+    return { { TIMER, std::string("Show timer: ") + OnOff(s.showTimer) },
+             { HINTS, std::string("Show controls in game: ") + OnOff(s.showControls) },
+             { BACK, "Back" } };
+}
+
+static void ShowSettings(App& app) { ShowMenu(app, app.settingsMenu, Screen::Settings, SettingsItems(app.settings)); }
+
+static void ShowControls(App& app, Screen returnTo) {
+    app.controlsReturn = returnTo;
+    ShowMenu(app, app.controls, Screen::Controls, { { BACK, "Back" } });
+    app.controls.top = 580;  // below the key table
+}
+
+static void ApplySettings(App& app) {
+    app.game.mountain.showTimer = app.settings.showTimer;
+    app.game.showControls = app.settings.showControls;
+}
+
+static void StartLevel(App& app, const std::string& path) {
+    app.levelPath = path;
+    InitGame(app.game, path.c_str());
+    ApplySettings(app);
+    app.screen = Screen::Playing;
+}
+
+static void ShowLevelSelect(App& app) {
+    InitMenu(app.levelSelect, app.levelsDir.c_str());  // rescan: new level files show up
+    for (int i = 0; i < (int)app.levelSelect.items.size(); i++)
+        if (app.levelSelect.items[i].value == app.levelPath) app.levelSelect.selected = i;
+    app.levelSelect.items.push_back({ BACK, "Back" });
+    app.screen = Screen::LevelSelect;
+}
+
+// The numbered level right after the current one in the level list, or "".
+static std::string NextLevelPath(const App& app) {
+    const std::vector<MenuItem>& items = app.levelSelect.items;
+    for (int i = 0; i + 1 < (int)items.size(); i++)
+        if (items[i].value == app.levelPath && IsNumberedLevel(items[i]) && IsNumberedLevel(items[i + 1]))
+            return items[i + 1].value;
+    return "";
+}
+
+static void ShowPause(App& app) {
+    ShowMenu(app, app.pause, Screen::Paused,
+             { { RESUME, "Resume" }, { CHECKPOINT, "Restart from checkpoint" }, { RESTART, "Restart level" },
+               { CONTROLS, "Controls" }, { LEVELS, "Level select" }, { MAIN, "Main menu" } });
+}
+
+static void ShowWon(App& app) {
+    app.won.items = { { AGAIN, "Play again" } };
+    if (!NextLevelPath(app).empty()) app.won.items.insert(app.won.items.begin(), { NEXT, "Next level" });
+    app.won.items.push_back({ LEVELS, "Level select" });
+    app.won.selected = 0;
+    app.won.scroll = 0;
+    app.screen = Screen::Won;
+}
+
+void InitApp(App& app, const char* levelsDir) {
+    app.levelsDir = levelsDir;
+    app.levelSelect = Menu{};
+    app.quit = false;
+    ShowMainMenu(app);
+}
+
+Menu* CurrentMenu(App& app) {
+    switch (app.screen) {
+        case Screen::MainMenu:    return &app.mainMenu;
+        case Screen::LevelSelect: return &app.levelSelect;
+        case Screen::Settings:    return &app.settingsMenu;
+        case Screen::Controls:    return &app.controls;
+        case Screen::Paused:      return &app.pause;
+        case Screen::Won:         return &app.won;
+        case Screen::Playing:     return nullptr;
+    }
+    return nullptr;
+}
+
+bool CursorVisible(const App& app) { return app.screen != Screen::Playing; }
+
+// Keyboard first, then mouse. Returns the chosen item's value, or "".
+static std::string PickFromMenu(Menu& m, const AppInput& in) {
+    int pick = StepMenu(m, in.up, in.down, in.confirm);
+    if (pick < 0) pick = StepMenuMouse(m, in.mouse, in.mouseMoved, in.clicked, in.wheel, cfg::SCREEN_W);
+    return pick >= 0 ? m.items[pick].value : "";
+}
+
+void StepApp(App& app, const AppInput& in, float frameTime) {
+    switch (app.screen) {
+        case Screen::MainMenu: {
+            std::string v = PickFromMenu(app.mainMenu, in);
+            if (v == LEVELS) ShowLevelSelect(app);
+            else if (v == SETTINGS) ShowSettings(app);
+            else if (v == CONTROLS) ShowControls(app, Screen::MainMenu);
+            else if (v == QUIT) app.quit = true;
+            break;
+        }
+        case Screen::LevelSelect: {
+            if (in.back) { ShowMainMenu(app); break; }
+            std::string v = PickFromMenu(app.levelSelect, in);
+            if (v == BACK) ShowMainMenu(app);
+            else if (!v.empty()) StartLevel(app, v);
+            break;
+        }
+        case Screen::Settings: {
+            if (in.back) { ShowMainMenu(app); break; }
+            std::string v = PickFromMenu(app.settingsMenu, in);
+            if (v == TIMER) app.settings.showTimer = !app.settings.showTimer;
+            else if (v == HINTS) app.settings.showControls = !app.settings.showControls;
+            else if (v == BACK) { ShowMainMenu(app); break; }
+            if (!v.empty()) app.settingsMenu.items = SettingsItems(app.settings);  // refresh On/Off labels
+            break;
+        }
+        case Screen::Controls: {
+            std::string v = PickFromMenu(app.controls, in);
+            if (in.back || v == BACK) {
+                if (app.controlsReturn == Screen::Paused) app.screen = Screen::Paused;
+                else ShowMainMenu(app);
+            }
+            break;
+        }
+        case Screen::Playing:
+            if (in.back) { ShowPause(app); break; }
+            if (in.menuKey) { ShowLevelSelect(app); break; }
+            UpdateGame(app.game, frameTime);
+            if (app.game.mountain.won) ShowWon(app);
+            break;
+        case Screen::Paused: {
+            if (in.back) { app.screen = Screen::Playing; break; }
+            std::string v = PickFromMenu(app.pause, in);
+            if (v == RESUME) app.screen = Screen::Playing;
+            else if (v == CHECKPOINT) { ResetGame(app.game); app.screen = Screen::Playing; }
+            else if (v == RESTART) StartLevel(app, app.levelPath);
+            else if (v == CONTROLS) ShowControls(app, Screen::Paused);
+            else if (v == LEVELS) ShowLevelSelect(app);
+            else if (v == MAIN) ShowMainMenu(app);
+            break;
+        }
+        case Screen::Won: {
+            if (in.back || in.menuKey) { ShowLevelSelect(app); break; }
+            std::string v = PickFromMenu(app.won, in);
+            if (v == NEXT) StartLevel(app, NextLevelPath(app));
+            else if (v == AGAIN) StartLevel(app, app.levelPath);
+            else if (v == LEVELS) ShowLevelSelect(app);
+            break;
+        }
+    }
+}
+
+AppInput ReadAppInput() {
+    AppInput in;
+    in.up      = IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W);
+    in.down    = IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S);
+    in.confirm = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressed(KEY_SPACE);
+    in.back    = IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P);
+    in.menuKey = IsKeyPressed(KEY_M);
+    in.mouse   = GetMousePosition();
+    Vector2 d  = GetMouseDelta();
+    in.mouseMoved = d.x != 0.0f || d.y != 0.0f;
+    in.clicked = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    in.wheel   = GetMouseWheelMove();
+    return in;
+}
+
+static void DrawCentered(const char* text, int y, int size, Color color) {
+    DrawText(text, (cfg::SCREEN_W - MeasureText(text, size)) / 2, y, size, color);
+}
+
+static void DrawHelp(const char* text) {
+    DrawCentered(text, cfg::SCREEN_H - 50, 20, (Color){ 60, 60, 70, 255 });
+}
+
+// Key reference: one row per action, both players side by side.
+static void DrawControlsTable() {
+    const Color ink = { 50, 50, 60, 255 };
+    const Color p1 = { 220, 70, 60, 255 }, p2 = { 60, 120, 220, 255 };
+    DrawText("CONTROLS", (cfg::SCREEN_W - MeasureText("CONTROLS", 56)) / 2, 40, 56, ink);
+    const int xAction = 300, xP1 = 560, xP2 = 800, top = 120, rowH = 34, size = 24;
+    DrawText("Player 1", xP1, top, size, p1);
+    DrawText("Player 2", xP2, top, size, p2);
+    const char* rows[][3] = {
+        { "Move",  "A / D",       "Left / Right" },
+        { "Jump",  "W",           "Up" },
+        { "Grip",  "Left Shift",  "Right Shift" },
+    };
+    int y = top + rowH + 6;
+    for (auto& r : rows) {
+        DrawText(r[0], xAction, y, size, ink);
+        DrawText(r[1], xP1, y, size, ink);
+        DrawText(r[2], xP2, y, size, ink);
+        y += rowH;
+    }
+    y += 10;
+    const char* both[][2] = {
+        { "Back to checkpoint", "R" },
+        { "Pause",              "Esc or P" },
+        { "Level select",       "M" },
+        { "Reload level file",  "L" },
+        { "Debug info",         "F1" },
+    };
+    for (auto& r : both) {
+        DrawText(r[0], xAction, y, size, ink);
+        DrawText(r[1], xP1, y, size, DARKGRAY);
+        y += rowH;
+    }
+}
+
+void DrawApp(const App& app) {
+    const int W = cfg::SCREEN_W, H = cfg::SCREEN_H;
+    const Color ink = { 50, 50, 60, 255 };
+    const Color sky = { 180, 215, 240, 255 };
+    switch (app.screen) {
+        case Screen::MainMenu:
+            ClearBackground(sky);
+            DrawCentered("MOUNTAIN IDIOTS", 90, 72, ink);
+            DrawCentered("a co-op climbing game for two idiots on a chain", 175, 24, DARKGRAY);
+            DrawMenuItems(app.mainMenu, W);
+            DrawHelp("Click or Enter: choose     Up/down, W/S or scroll: move");
+            break;
+        case Screen::LevelSelect:
+            ClearBackground(sky);
+            DrawCentered("LEVELS", 90, 64, ink);
+            DrawCentered("Choose a level", 170, 28, DARKGRAY);
+            if (app.levelSelect.items.size() <= 1) DrawCentered("No levels found in levels/", 200, 22, MAROON);
+            DrawMenuItems(app.levelSelect, W);
+            DrawHelp("Click or Enter: play     Esc: back");
+            break;
+        case Screen::Settings:
+            ClearBackground(sky);
+            DrawCentered("SETTINGS", 90, 64, ink);
+            DrawCentered("Click a setting to turn it on or off", 170, 24, DARKGRAY);
+            DrawMenuItems(app.settingsMenu, W);
+            DrawHelp("Click or Enter: change     Esc: back");
+            break;
+        case Screen::Controls:
+            if (app.controlsReturn == Screen::Paused) {
+                DrawGame(app.game);
+                DrawRectangle(0, 0, W, H, Fade(sky, 0.92f));
+            } else {
+                ClearBackground(sky);
+            }
+            DrawControlsTable();
+            DrawMenuItems(app.controls, W);
+            DrawHelp("Click or Enter: back     Esc: back");
+            break;
+        case Screen::Playing:
+            DrawGame(app.game);
+            break;
+        case Screen::Paused:
+            DrawGame(app.game);
+            DrawRectangle(0, 0, W, H, Fade((Color){ 180, 215, 240, 255 }, 0.85f));
+            DrawCentered("PAUSED", 110, 64, ink);
+            DrawMenuItems(app.pause, W);
+            DrawHelp("Esc or P: resume     Click or Enter: choose");
+            break;
+        case Screen::Won:
+            DrawGame(app.game);  // the HUD shows "You made it!" and the time
+            DrawMenuItems(app.won, W);
+            DrawHelp("Click or Enter: choose     Esc: level select");
+            break;
+    }
+    if (CursorVisible(app)) DrawPixelCursor();
+}

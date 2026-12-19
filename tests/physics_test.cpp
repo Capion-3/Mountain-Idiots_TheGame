@@ -221,7 +221,7 @@ TEST(kaboomer_launches_players) {
 
 TEST(level_file_spawns_kaboomer) {
     Level level;
-    CHECK(LoadLevel(level, "levels/bjerg1.txt"));
+    CHECK(LoadLevel(level, "levels/level1.txt"));
     CHECK(level.kaboomerSpawns.size() >= 1);
 }
 

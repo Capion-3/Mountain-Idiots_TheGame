@@ -29,7 +29,7 @@ bool ParseLevel(Level& level, const std::string& text);
 // built-in fallback level and returns false.
 bool LoadLevel(Level& level, const char* path);
 
-// Outside the level: the sides and the bottom are rock, above the top is air.
+// Outside the level there is only air (falling off an edge is a real fall).
 bool IsSolidTile(const Level& level, int col, int row);
 bool IsSolidAt(const Level& level, Vector2 point);
 

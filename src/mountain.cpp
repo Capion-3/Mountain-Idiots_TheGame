@@ -31,10 +31,6 @@ static Vector2 ClampCameraTarget(const Mountain& m, Vector2 target) {
     return target;
 }
 
-static void ResetFallTracking(Mountain& m) {
-    m.lastGroundY[0] = m.lastGroundY[1] = RespawnPoint(m).y;
-}
-
 void InitMountainFromLevel(Mountain& m, const Level& level, int screenW, int screenH) {
     m.level = level;
     m.screenW = screenW;
@@ -46,7 +42,6 @@ void InitMountainFromLevel(Mountain& m, const Level& level, int screenW, int scr
     m.cam.zoom = 1.0f;
     m.cam.offset = { screenW * 0.5f, screenH * CAMERA_LOW };
     m.cam.target = ClampCameraTarget(m, level.start);
-    ResetFallTracking(m);
 }
 
 void InitMountain(Mountain& m, const char* path, int screenW, int screenH) {
@@ -75,8 +70,7 @@ bool StepMountain(Mountain& m, PlayerView p1, PlayerView p2, float frameTime,
         m.won = false;
         m.time = 0.0f;
         m.activeCheckpoint = -1;
-        ResetFallTracking(m);
-        return true;
+            return true;
     }
 
     m.time += frameTime;
@@ -101,23 +95,13 @@ bool StepMountain(Mountain& m, PlayerView p1, PlayerView p2, float frameTime,
         return false;
     }
 
-    if (resetPressed) {
-        ResetFallTracking(m);
-        return true;
-    }
+    if (resetPressed) return true;
 
-    for (int i = 0; i < 2; i++) {
-        if (players[i].grounded) { m.lastGroundY[i] = players[i].pos.y; continue; }
-        // Measure from the lower of: where you last stood, or a partner standing
-        // below you right now. Hanging on the chain under your partner is not a fall.
-        const PlayerView& other = players[1 - i];
-        float from = m.lastGroundY[i];
-        if (other.grounded) from = std::max(from, other.pos.y);
-        if (players[i].pos.y - from > BIG_FALL) {
-            ResetFallTracking(m);
-            return true;
-        }
-    }
+    // Falling inside the level just lands you lower. Only falling out of the
+    // bottom of the level (into a chasm or off the edge) sends you back.
+    const float outY = m.level.height * TILE + FALL_OUT_DEPTH;
+    for (const PlayerView& p : players)
+        if (p.pos.y > outY) return true;
     return false;
 }
 
@@ -173,11 +157,12 @@ static const char* FormatTime(float t) {
 
 void DrawMountainHud(const Mountain& m, int screenW, int screenH) {
     const char* time = FormatTime(m.time);
-    DrawText(time, screenW - MeasureText(time, 30) - 20, 16, 30, DARKGRAY);
+    if (m.showTimer) DrawText(time, screenW - MeasureText(time, 30) - 20, 16, 30, DARKGRAY);
     if (!m.won) return;
     DrawRectangle(0, 0, screenW, screenH, Fade(BLACK, 0.4f));
-    const char* title = "I klarede det!";
-    const char* sub = TextFormat("Tid: %s     R: spil igen", time);
-    DrawText(title, (screenW - MeasureText(title, 60)) / 2, screenH / 2 - 60, 60, RAYWHITE);
-    DrawText(sub, (screenW - MeasureText(sub, 28)) / 2, screenH / 2 + 16, 28, RAYWHITE);
+    // Buttons (Play again / Next level / Level select) are drawn below by app.cpp.
+    const char* title = "You made it!";
+    const char* sub = TextFormat("Time: %s", time);
+    DrawText(title, (screenW - MeasureText(title, 60)) / 2, 100, 60, RAYWHITE);
+    DrawText(sub, (screenW - MeasureText(sub, 32)) / 2, 175, 32, RAYWHITE);
 }

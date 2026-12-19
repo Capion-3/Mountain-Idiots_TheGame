@@ -20,6 +20,7 @@ struct Game {
     Effects  effects;   // fart clouds (visual only)
     float    accumulator = 0.0f;
     bool     debug = false;
+    bool     showControls = true;  // controls hint at the top (Settings)
 };
 
 void InitGame(Game& g, const char* levelPath);
