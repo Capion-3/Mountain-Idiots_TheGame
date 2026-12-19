@@ -44,6 +44,13 @@ void InitMountainFromLevel(Mountain& m, const Level& level, int screenW, int scr
     m.cam.zoom = 1.0f;
     m.cam.offset = { screenW * 0.5f, screenH * CAMERA_LOW };
     m.cam.target = ClampCameraTarget(m, level.start);
+    m.crumbles.clear();
+    for (int r = 0; r < level.height; r++)
+        for (int c = 0; c < level.width; c++)
+            if (TileAt(level, c, r) == '%') m.crumbles.push_back({ c, r });
+    m.gemTaken.assign(level.gems.size(), false);
+    m.gemsCollected = 0;
+    m.gemsTotal = (int)level.gems.size();
 }
 
 void InitMountain(Mountain& m, const char* path, int screenW, int screenH) {
@@ -57,6 +64,64 @@ Vector2 RespawnPoint(const Mountain& m) {
     if (m.activeCheckpoint >= 0 && m.activeCheckpoint < (int)m.level.checkpoints.size())
         return m.level.checkpoints[m.activeCheckpoint];
     return m.level.start;
+}
+
+static void SetTile(Level& level, int col, int row, char t) {
+    level.tiles[(size_t)row * level.width + col] = t;
+}
+
+// After a respawn every crumbled rock is back.
+static void RestoreCrumbles(Mountain& m) {
+    for (Crumble& c : m.crumbles) {
+        SetTile(m.level, c.col, c.row, '%');
+        c = { c.col, c.row };
+    }
+}
+
+static bool BoxOverlapsTile(Vector2 pos, int col, int row) {
+    return fabsf(pos.x - (col + 0.5f) * TILE) < TILE * 0.95f && fabsf(pos.y - (row + 0.5f) * TILE) < TILE * 0.95f;
+}
+
+static bool StandsOn(const PlayerView& p, int col, int row) {
+    if (!p.grounded) return false;
+    float feetY = p.pos.y + TILE * 0.5f + 1.0f;
+    if ((int)floorf(feetY / TILE) != row) return false;
+    int c0 = (int)floorf((p.pos.x - TILE * 0.45f) / TILE), c1 = (int)floorf((p.pos.x + TILE * 0.45f) / TILE);
+    return col >= c0 && col <= c1;
+}
+
+static void UpdateCrumbles(Mountain& m, const PlayerView* players, float dt) {
+    for (Crumble& c : m.crumbles) {
+        if (!c.gone) {
+            if (c.shake < 0.0f && (StandsOn(players[0], c.col, c.row) || StandsOn(players[1], c.col, c.row)))
+                c.shake = 0.0f;
+            if (c.shake >= 0.0f) {
+                c.shake += dt;
+                if (c.shake >= CRUMBLE_SHAKE_TIME) {
+                    c.gone = true;
+                    c.shake = -1.0f;
+                    c.goneFor = 0.0f;
+                    SetTile(m.level, c.col, c.row, '.');
+                }
+            }
+        } else {
+            c.goneFor += dt;
+            bool blocked = BoxOverlapsTile(players[0].pos, c.col, c.row) || BoxOverlapsTile(players[1].pos, c.col, c.row);
+            if (c.goneFor >= CRUMBLE_RETURN_TIME && !blocked) {
+                c.gone = false;
+                SetTile(m.level, c.col, c.row, '%');
+            }
+        }
+    }
+}
+
+static bool TouchesHazard(const Level& level, Vector2 pos) {
+    const float h = TILE * 0.5f - 4.0f;  // a little forgiving
+    const Vector2 corners[4] = { { pos.x - h, pos.y - h }, { pos.x + h, pos.y - h },
+                                 { pos.x - h, pos.y + h }, { pos.x + h, pos.y + h } };
+    for (Vector2 c : corners)
+        if (IsHazardTile(level, (int)floorf(c.x / TILE), (int)floorf(c.y / TILE))) return true;
+    return false;
 }
 
 bool StepMountain(Mountain& m, PlayerView p1, PlayerView p2, float frameTime,
@@ -97,13 +162,31 @@ bool StepMountain(Mountain& m, PlayerView p1, PlayerView p2, float frameTime,
         return false;
     }
 
-    if (resetPressed) return true;
+    if (resetPressed) { RestoreCrumbles(m); return true; }
+
+    UpdateCrumbles(m, players, frameTime);
+
+    // Gems: either player picks them up.
+    for (int i = 0; i < (int)m.level.gems.size(); i++) {
+        if (m.gemTaken[i]) continue;
+        for (const PlayerView& p : players) {
+            if (fabsf(p.pos.x - m.level.gems[i].x) < 30.0f && fabsf(p.pos.y - m.level.gems[i].y) < 30.0f) {
+                m.gemTaken[i] = true;
+                m.gemsCollected++;
+                break;
+            }
+        }
+    }
+
+    // Spikes and icicles send you back to the checkpoint.
+    for (const PlayerView& p : players)
+        if (TouchesHazard(m.level, p.pos)) { RestoreCrumbles(m); return true; }
 
     // Falling inside the level just lands you lower. Only falling out of the
     // bottom of the level (into a chasm or off the edge) sends you back.
     const float outY = m.level.height * TILE + FALL_OUT_DEPTH;
     for (const PlayerView& p : players)
-        if (p.pos.y > outY) return true;
+        if (p.pos.y > outY) { RestoreCrumbles(m); return true; }
     return false;
 }
 

@@ -6,12 +6,23 @@
 #include "level.h"
 
 #include <string>
+#include <vector>
 
 // Falling this far below the bottom of the level = back to the checkpoint.
 // Deeper than the chain, so hanging under a partner on the lowest ledge is safe.
 constexpr float FALL_OUT_DEPTH = 8 * TILE;
 
 struct PlayerView { Vector2 pos; bool grounded; };
+
+constexpr float CRUMBLE_SHAKE_TIME  = 0.7f;  // standing on '%': it shakes this long, then falls
+constexpr float CRUMBLE_RETURN_TIME = 4.0f;  // and comes back after this, once nobody is in the way
+
+struct Crumble {
+    int col, row;
+    float shake = -1.0f;   // >= 0 while shaking (seconds so far)
+    bool gone = false;
+    float goneFor = 0.0f;
+};
 
 struct Mountain {
     Level level;
@@ -22,6 +33,9 @@ struct Mountain {
     float time = 0.0f;
     bool won = false;
     bool showTimer = true;      // timer in the corner (Settings)
+    std::vector<Crumble> crumbles;   // every '%' tile
+    std::vector<bool> gemTaken;      // per level.gems
+    int gemsCollected = 0, gemsTotal = 0;
 };
 
 void InitMountain(Mountain& m, const char* path, int screenW, int screenH);
