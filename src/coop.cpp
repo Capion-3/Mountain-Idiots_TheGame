@@ -61,9 +61,24 @@ void UpdateHaul(Chain& chain, Player& p1, Player& p2, float dt) {
     p1.hauling = WantsToHaul(p1, p2);
     p2.hauling = WantsToHaul(p2, p1);
     if (p1.hauling || p2.hauling) {
-        chain.length = fmaxf(chain.length - cfg::HAUL_SPEED * dt, cfg::CHAIN_MIN_LENGTH);
+        // Reel in, but only as fast as the chain actually follows: if the
+        // partner is snagged or the chain wraps a rock, stall instead of
+        // winding the chain up like a slingshot.
+        float path = ChainPathLength(chain, p1.body, p2.body);
+        float floor = fmaxf(cfg::CHAIN_MIN_LENGTH, path / cfg::HAUL_MAX_STRETCH);
+        chain.length = fmaxf(chain.length - cfg::HAUL_SPEED * dt, fminf(floor, chain.length));
     } else {
         chain.length = fminf(chain.length + cfg::CHAIN_PAYOUT_SPEED * dt, cfg::CHAIN_LENGTH);
+    }
+    // Hauled up against a rock wall (e.g. the chain runs over a ledge's edge
+    // and pulls you sideways into it): you're dragged up the wall, so you can
+    // be pulled over the edge instead of getting stuck under it.
+    for (Player* hauler : { &p1, &p2 }) {
+        Player& other = (hauler == &p1) ? p2 : p1;
+        bool atWall = other.contacts.wallLeft || other.contacts.wallRight;
+        if (hauler->hauling && atWall && !other.gripping && other.body.pos.y > hauler->body.pos.y - 10.0f) {
+            other.body.vel.y = fminf(other.body.vel.y, -cfg::HAUL_SPEED);
+        }
     }
     // Hauling while hanging on a wall is hard work.
     for (Player* p : { &p1, &p2 }) {
@@ -86,6 +101,25 @@ void SolveGrab(Player& a, Player& b) {
     Vector2 corr = Vector2Scale(d, (len - rest) / len / w);
     a.body.pos = Vector2Add(a.body.pos, Vector2Scale(corr, a.body.invMass));
     b.body.pos = Vector2Subtract(b.body.pos, Vector2Scale(corr, b.body.invMass));
+}
+
+void CarryRider(Player& a, Player& b) {
+    const float size = cfg::PLAYER_SIZE;
+    Player& top    = (a.body.pos.y < b.body.pos.y) ? a : b;
+    Player& bottom = (a.body.pos.y < b.body.pos.y) ? b : a;
+    float dx = fabsf(top.body.pos.x - bottom.body.pos.x);
+    float dy = bottom.body.pos.y - top.body.pos.y;
+    bool stacked = dx < size - 1.0f && dy > size - 2.0f && dy < size + 1.0f;
+    if (!stacked || top.gripping || top.body.invMass <= 0.0f) return;
+    // When your partner jumps (or gets lifted) you go up with them.
+    float bottomUp = bottom.body.pos.y - bottom.body.prev.y;
+    float topUp = top.body.pos.y - top.body.prev.y;
+    if (bottomUp < 0.0f && bottomUp < topUp) top.body.pos.y += bottomUp - topUp;
+    // Standing still on your partner's head, you ride along when they walk.
+    if (top.input.move != 0.0f) return;
+    float bottomMoved = bottom.body.pos.x - bottom.body.prev.x;
+    float topMoved = top.body.pos.x - top.body.prev.x;
+    top.body.pos.x += bottomMoved - topMoved;
 }
 
 PlayerTouch CollidePlayers(Player& a, Player& b) {
@@ -116,16 +150,9 @@ PlayerTouch CollidePlayers(Player& a, Player& b) {
         bottom.body.pos.y += overlapY * wb / (wt + wb);
         top.contacts.ground = true;   // you can walk and jump on your partner's head
         top.contacts.onPartner = true;
-        top.contacts.platformVx = bottom.body.vel.x;
+        top.contacts.platformVx = bottom.gripping ? 0.0f : bottom.body.vel.x;
         bottom.contacts.ceiling = true;
         bottom.contacts.carrying = true;
-
-        // Standing still on your partner's head, you ride along when they walk.
-        if (top.input.move == 0.0f && !top.gripping) {
-            float bottomMoved = bottom.body.pos.x - bottom.body.prev.x;
-            float topMoved = top.body.pos.x - top.body.prev.x;
-            top.body.pos.x += bottomMoved - topMoved;
-        }
         touch = { true, { 0.0f, (d.y > 0.0f) ? 1.0f : -1.0f } };
     }
     return touch;

@@ -68,7 +68,8 @@ constexpr float PUSH_LIFT      = 0.8f;    // how much a push aims upward
 // partner out of reach = reel in the chain, pulling them up to you.
 constexpr float HAUL_SPEED          = 160.0f;  // chain shortens this fast (px/s)
 constexpr float CHAIN_PAYOUT_SPEED  = 300.0f;  // lets back out to full length after
-constexpr float CHAIN_MIN_LENGTH    = 60.0f;   // reeled in all the way: partner within grab reach
+constexpr float CHAIN_MIN_LENGTH    = 40.0f;    // reeled in all the way: partner within grab reach
+constexpr float HAUL_MAX_STRETCH    = 1.5f;    // never reel in past what the chain follows (stuck partner = stall, not a slingshot)
 constexpr float STAMINA_HAUL_DRAIN  = 0.15f;   // extra per second while hauling on a wall
 constexpr float CARRY_JUMP_FACTOR = 0.707f;  // jump speed with your partner on your head (half the height)
 constexpr float MAX_SEPARATION_SPEED = 150.0f;  // overlapping players drift apart, not explode

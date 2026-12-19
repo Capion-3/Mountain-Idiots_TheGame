@@ -43,7 +43,9 @@ static void SolveLink(Body& p, Body& q, float restLength, float alphaTilde) {
 }
 
 void SolveChain(Chain& c, Body& a, Body& b, float h) {
-    const float alphaTilde = cfg::CHAIN_COMPLIANCE / (h * h);
+    // Shorter links are stiffer, like a real rope: a reeled-in chain stretches
+    // by the same fraction under a hanging partner as a full one.
+    const float alphaTilde = cfg::CHAIN_COMPLIANCE * (c.length / cfg::CHAIN_LENGTH) / (h * h);
     const int N = cfg::CHAIN_SEGMENTS;
     const float segment = c.length / N;
 
@@ -57,7 +59,9 @@ void SolveChain(Chain& c, Body& a, Body& b, float h) {
     }
 
     // Hard cap: the players can never be further apart than the max stretch.
-    SolveLink(a, b, c.length * (1.0f + cfg::CHAIN_MAX_STRETCH), 0.0f);
+    // Always of the full length: shrinking it while hauling would make it
+    // snap tight like a whip.
+    SolveLink(a, b, cfg::CHAIN_LENGTH * (1.0f + cfg::CHAIN_MAX_STRETCH), 0.0f);
 }
 
 void CollideChain(Chain& c, const Level& level) {

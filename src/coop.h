@@ -16,6 +16,10 @@ void UpdateHaul(Chain& chain, Player& p1, Player& p2, float dt);
 // Inside each substep:
 void SolveGrab(Player& p1, Player& p2);       // keeps a grabbed partner at hand distance
 
+// Standing still on your partner's head moves you along with them. Before the
+// collisions in each substep.
+void CarryRider(Player& p1, Player& p2);
+
 // The players can't overlap. Returns whether they touched, and the direction
 // from p1 to p2, for LimitPlayerSeparation.
 struct PlayerTouch { bool touching = false; Vector2 normal = { 0.0f, 0.0f }; };

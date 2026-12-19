@@ -65,6 +65,7 @@ void StepGame(Game& g) {
     g.p1.contacts = {};
     g.p2.contacts = {};
 
+    const Vector2 stepVel1 = g.p1.body.vel, stepVel2 = g.p2.body.vel;
     for (int s = 0; s < cfg::SUBSTEPS; s++) {
         PlayerTouch touch;
         IntegrateBody(g.p1.body, h);
@@ -72,6 +73,8 @@ void StepGame(Game& g) {
         IntegrateChain(g.chain, h);
 
         SolveChain(g.chain, g.p1.body, g.p2.body, h);
+        CarryRider(g.p1, g.p2);
+        Vector2 before1 = g.p1.body.pos, before2 = g.p2.body.pos;
         SolveGrab(g.p1, g.p2);
 
         // Rock, then each other, then rock again so nobody gets pushed into a wall.
@@ -84,6 +87,8 @@ void StepGame(Game& g) {
 
         UpdateBodyVelocity(g.p1.body, h);
         UpdateBodyVelocity(g.p2.body, h);
+        LimitPushOutSpeed(g.p1.body, before1, stepVel1, cfg::MAX_SEPARATION_SPEED);
+        LimitPushOutSpeed(g.p2.body, before2, stepVel2, cfg::MAX_SEPARATION_SPEED);
         LimitPlayerSeparation(g.p1, g.p2, touch);
         UpdateChainVelocities(g.chain, g.p1.body, g.p2.body, h);
     }

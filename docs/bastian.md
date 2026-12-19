@@ -42,6 +42,13 @@ Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kå
 
 ## Log
 ### 2026-12-20
+- **Rettede at spillerne blev skudt af sted** (op til 10.000 px/s). Fundet ved at lade en "fuzzer" trykke tilfældigt på knapperne i 400 spil på bjerget og logge alle pludselige fartspring. Tre årsager:
+  1. *Klemt mellem klippe og makker:* farten regnes ud fra, hvor meget man flytter sig i et delskridt (1/1920 s), så når klippen og makkeren skubbede en frem og tilbage under en pixel, blev det til tusindvis af px/s. Nu må det at blive skubbet ud af klippe/makker gerne *stoppe* en, men aldrig give mere end 150 px/s ekstra pr. skridt (`LimitPushOutSpeed` i `physics.cpp`).
+  2. *Haling:* kædens hårde maks-længde krympede med, når man halede, så den smækkede stramt som en pisk. Nu gælder den altid den fulde længde. Halingen går også i stå, hvis kæden ikke følger med (makkeren sidder fast), i stedet for at spænde den op som en slangebøsse. Og korte kæder er stivere, som et rigtigt reb, så makkeren faktisk kommer helt op.
+  3. *Greb mens man står på hinanden:* grebet og stablingen løftede begge lidt i hvert delskridt, og det lagde sig sammen.
+- Halet op mod en klippevæg (kæden over en afsats' kant) glider man op ad væggen, så man kan hales op over kanten i stedet for at sidde fast under den.
+- Rytteren på ens hoved følger nu også med op, når man hopper.
+- Ny test, der laver tilfældige knaptryk på bjerget og tjekker, at ingen kommer over 1700 px/s (den fejler på den gamle kode).
 - **Hal makkeren op:** står man fast (holder greb eller står på jorden) og holder skub/grib, mens makkeren er uden for rækkevidde, haler man kæden ind (den bliver kortere), og makkeren trækkes op. Når makkeren når op til en, går det automatisk over i et greb, og slipper man, er det et kast. Slipper man før, glider kæden langsomt ud igen til fuld længde. Det koster ekstra udholdenhed, når man haler fra en væg. Man ser to arme, der hiver i kæden på skift.
 - **Bære makkeren på hovedet:** står man stille oven på makkeren, rider man med, når makkeren går og vender. Går man selv, går man i forhold til makkeren (og kan gå af). Den, der bærer, hopper kun halvt så højt, og rytteren følger med op og lander på hovedet igen.
 - Rettede Kaboomer-testen: den målte, om P1 endte længere til højre, men skal måle, om P1 blev kastet væk fra bomben (det kan være til begge sider).

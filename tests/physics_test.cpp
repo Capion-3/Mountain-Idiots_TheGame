@@ -712,3 +712,45 @@ TEST(chain_pays_back_out_after_hauling) {
     CHECK_NEAR(g.chain.length, cfg::CHAIN_LENGTH);
     CHECK(Finite(g));
 }
+
+// ---------------------------------------------------------------------------
+// Nobody gets rocketed off: random button mashing on the real mountain
+// ---------------------------------------------------------------------------
+static PlayerInput RandomInput(unsigned& s, bool haulHeavy) {
+    auto r = [&]() { s = s * 1103515245u + 12345u; return (s >> 16) & 0x7fff; };
+    PlayerInput in{};
+    in.move = (float)((int)(r() % 3) - 1);
+    in.jumpPressed = r() % 10 == 0;
+    in.gripHeld = r() % (haulHeavy ? 2 : 3) == 0;
+    in.interactHeld = r() % (haulHeavy ? 2 : 3) == 0;
+    in.interactPressed = in.interactHeld && r() % 4 == 0;
+    return in;
+}
+
+TEST(random_mashing_never_rockets_anyone) {
+    // Worst intended speed without pads/Kaboomers: a push (900) on top of a
+    // jump or fall. Anything way past that is the physics flinging someone.
+    float worst = 0.0f;
+    for (int seed = 1; seed <= 16; seed++) {
+        bool haulHeavy = seed % 2 == 0;
+        Game g;
+        InitGame(g, "levels/bjerg1.txt");
+        g.kaboomers.clear();
+        g.pads.pads.clear();
+        unsigned s = seed * 7919u;
+        PlayerInput in1{}, in2{};
+        int hold = haulHeavy ? 60 : 15;
+        for (int step = 0; step < 120 * 12; step++) {
+            bool fresh = step % hold == 0;
+            if (fresh) { in1 = RandomInput(s, haulHeavy); in2 = RandomInput(s, haulHeavy); }
+            PlayerInput a = in1, b = in2;
+            if (!fresh) a.jumpPressed = b.jumpPressed = a.interactPressed = b.interactPressed = false;
+            SetPlayerInput(g.p1, a);
+            SetPlayerInput(g.p2, b);
+            StepGame(g);
+            worst = fmaxf(worst, fmaxf(Vector2Length(g.p1.body.vel), Vector2Length(g.p2.body.vel)));
+        }
+        CHECK(Finite(g));
+    }
+    CHECK(worst < 1700.0f);
+}

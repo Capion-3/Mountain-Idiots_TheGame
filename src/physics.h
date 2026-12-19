@@ -26,6 +26,14 @@ struct Contacts {
 void IntegrateBody(Body& b, float h);       // gravity + move; stores prev
 void UpdateBodyVelocity(Body& b, float h);  // vel = (pos - prev) / h
 
+// After UpdateBodyVelocity: `before` is where the body was before being
+// pushed out of rock / other players this substep, `stepVel` its velocity at
+// the start of the whole step. Being pushed out may stop you, but must never
+// make you faster than `maxSpeed` beyond that along the push. (A sub-pixel
+// squeeze in a 1/1920 s substep would otherwise be 1000s of px/s, and a limit
+// per substep would add up over 16 substeps.)
+void LimitPushOutSpeed(Body& b, Vector2 before, Vector2 stepVel, float maxSpeed);
+
 // Does this rectangle overlap any rock tile of the mountain?
 bool RectHitsRock(const Level& level, Rectangle r);
 

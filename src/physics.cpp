@@ -12,6 +12,16 @@ void IntegrateBody(Body& b, float h) {
     b.pos = Vector2Add(b.pos, Vector2Scale(b.vel, h));
 }
 
+void LimitPushOutSpeed(Body& b, Vector2 before, Vector2 stepVel, float maxSpeed) {
+    Vector2 push = Vector2Subtract(b.pos, before);
+    float len = Vector2Length(push);
+    if (len < 1e-6f) return;
+    Vector2 n = Vector2Scale(push, 1.0f / len);
+    float limit = fmaxf(Vector2DotProduct(stepVel, n), 0.0f) + maxSpeed;
+    float vn = Vector2DotProduct(b.vel, n);
+    if (vn > limit) b.vel = Vector2Subtract(b.vel, Vector2Scale(n, vn - limit));
+}
+
 void UpdateBodyVelocity(Body& b, float h) {
     if (b.invMass <= 0.0f) {
         b.vel = { 0.0f, 0.0f };
