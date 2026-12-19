@@ -25,5 +25,8 @@ void SpawnFart(Effects& fx, Vector2 origin, Vector2 dir);
 // A burst of yellow sparkles flying up from `origin` (jump pad launch).
 void SpawnSparkles(Effects& fx, Vector2 origin);
 
+// White feathers flying out (a seagull got hit).
+void SpawnFeathers(Effects& fx, Vector2 origin);
+
 void UpdateEffects(Effects& fx, float dt);
 void DrawEffects(const Effects& fx);

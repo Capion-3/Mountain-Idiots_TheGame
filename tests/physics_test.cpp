@@ -906,3 +906,70 @@ TEST(items_run_out_and_come_back) {
     Run(g, cfg::ITEM_RESPAWN_TIME);
     CHECK(g.items.spawns[0].regrow <= 0.0f);  // back on its spot
 }
+
+// ---------------------------------------------------------------------------
+// Seagulls and their fart bombs
+// ---------------------------------------------------------------------------
+TEST(gull_flies_past_and_bombs_a_player) {
+    Game g = FlatGame();
+    Place(g, { 600, 460 }, { 640, 460 });
+    g.gulls.lanes.clear();
+    g.gulls.gulls.push_back(MakeGull({ 100, 160 }, 1));  // flies right, high above
+    bool dropped = false;
+    float vxBefore = 0.0f, vxAfter = 0.0f;
+    for (int i = 0; i < 120 * 4 && g.gulls.hits == 0; i++) {
+        vxBefore = g.p1.body.vel.x;
+        StepGame(g);
+        vxAfter = g.p1.body.vel.x;
+        dropped = dropped || !g.gulls.bombs.empty();
+    }
+    CHECK(dropped);
+    CHECK(g.gulls.hits >= 1);
+    CHECK(fabsf(vxAfter - vxBefore) > 100.0f || fabsf(g.p2.body.vel.x) > 100.0f);  // shoved
+}
+
+TEST(fart_bomb_knocks_you_off_a_wall) {
+    Game g = ClimbGame();
+    Place(g, { 459, 450 }, { 300, 300 });
+    GripWall(g.p1, 0.0f);
+    Run(g, 0.3f);
+    CHECK(g.p1.gripping);
+    g.gulls.bombs.push_back({ { 459, 350 }, { 0, 0 } });  // dropped right above P1
+    Run(g, 0.5f);
+    CHECK(g.gulls.hits == 1);
+    CHECK(!g.p1.gripping);
+}
+
+TEST(arrow_shoots_down_a_gull) {
+    Game g = FlatGame();
+    Place(g, { 300, 460 }, { 340, 460 });
+    g.gulls.lanes.clear();
+    g.gulls.gulls.push_back(MakeGull({ 300, 250 }, 1));
+    g.gulls.gulls[0].vel = { 0, 0 };  // hovering, easy target
+    g.gulls.gulls[0].dropCooldown = 100.0f;
+    Arrow a;
+    a.pos = { 300, 420 };
+    a.vel = { 0, -900 };  // straight up at it
+    g.items.arrows.push_back(a);
+    Run(g, 0.4f);
+    CHECK(g.gulls.gulls.empty() || g.gulls.gulls[0].shot);
+    CHECK(g.items.arrows.empty());
+}
+
+TEST(level_lane_sends_gulls_past) {
+    std::string t;
+    for (int r = 0; r < 4; r++) t += Row(40, '.');
+    std::string lane = Row(40, '.');
+    lane[20] = 'M';
+    t += lane;
+    for (int r = 5; r < 11; r++) t += Row(40, '.');
+    std::string last = Row(40, '.');
+    last[10] = 'S';
+    t += last + Row(40, '#') + Row(40, '#');
+    Game g = GameFor(t);
+    CHECK(g.gulls.lanes.size() == 1);
+    // The camera normally follows the players (UpdateMountain); here it's
+    // left where InitGame put it, around the start, which shows the lane.
+    Run(g, cfg::GULL_MAX_INTERVAL * 2.0f);
+    CHECK(g.gulls.spawned >= 1);
+}

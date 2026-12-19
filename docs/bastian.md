@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Bue og pisk er færdige (på `dev`). Næste: måger, der flyver forbi og prutter projektiler.
+Bue, pisk og måger med prutbomber er færdige (på `dev`).
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
@@ -14,10 +14,11 @@ Bue og pisk er færdige (på `dev`). Næste: måger, der flyver forbi og prutter
 - **Kålplanter:** spis dem for prut-dobbelthop
 - **Jump pads:** fjederplader, der skyder en højt op, når man lander på dem
 - **Bue og pisk:** ting man samler op og kan svinge sig i
+- **Måger:** flyver forbi og kaster prutbomber
 - **Samarbejde mellem spillerne:** kollision, stå på (og blive båret på) hinandens hoveder, skub, grib og hal makkeren op
 
 ## Filer jeg arbejder i
-- `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/coop.*`, `src/plant.*`, `src/pad.*`, `src/items.*`, `src/effects.*`, `src/physics.*`, `src/config.h`
+- `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/coop.*`, `src/plant.*`, `src/pad.*`, `src/items.*`, `src/gull.*`, `src/effects.*`, `src/physics.*`, `src/config.h`
 - `src/game.*` (binder det hele sammen: kalder Josefines `Mountain` til bane, kamera, checkpoints og mål), `src/main.cpp`
 - `tests/physics_test.cpp`
 - `Makefile`, `vendor/raylib` (opsætning)
@@ -28,6 +29,7 @@ Bue og pisk er færdige (på `dev`). Næste: måger, der flyver forbi og prutter
 - [ ] Leddet lige under hver spiller dirrer ~2 px (skjult bag firkanten): finde årsagen
 
 ## Til Josefine
+- **Nyt banetegn `M` = måge-rute.** Et `M` betyder, at der med jævne mellemrum (6-11 sekunder) flyver en måge forbi i den højde, når den højde er på skærmen. Den kommer ind fra en af siderne. Hvor i rækken `M` står, er ligegyldigt. Jeg har sat to i `level1.txt` (over starten og længere oppe). Mågen tegnes med simple former i `DrawGulls` (`src/gull.cpp`), og prutbomben også, klar til pixel art.
 - **Nye banetegn `B` = bue og `W` = pisk.** Man samler dem op ved at gå hen over dem, bærer én ting ad gangen, og de kommer igen efter 10 sekunder. Med buen skyder man en pil med et reb, der sætter sig fast i klippen. Begge kan gribe rebet og svinge i det, så læg buen ved steder med et loft eller et overhæng at skyde op i (eller hvor man skal over en kløft). Pisken hager sig fast i klippen skråt over en (op til ca. 6 felter væk). Jeg har sat `B` og `W` ved starten af `level1.txt`. Flyt dem gerne.
 - **Ny knap "use":** E for P1, Enter for P2, Y på gamepad. Den mangler på din Controls-skærm (`app.cpp`), hvis du vil tilføje den. Tegningerne af buen, pisken, pilene og rebet er mine simple former i `DrawItems` (`src/items.cpp`), så de er klar til pixel art, hvis du har lyst.
 - **Rettelsen af "skudt af sted" er i `main` nu** (2026-12-20). Den ændrer lidt i `physics.*`, `chain.*`, `coop.*` og `game.cpp`. Din grafik og menu er uændret. Hent `main`, før du bygger videre.
@@ -47,6 +49,7 @@ Bue og pisk er færdige (på `dev`). Næste: måger, der flyver forbi og prutter
 
 ## Log
 ### 2026-12-20
+- **Måger** (`src/gull.*`, banetegn `M` = rute): flyver forbi langs ruten (når den er på skærmen) og kaster prutbomber, timet til at lande på en spiller. Bliver man ramt, får man et skub og slipper greb, reb eller pisk. Pile og piskeslag skyder mågerne ned (fjer flyver, og den falder med krydsede øjne). 4 nye tests (139 i alt).
 - **Bue og pisk** (`src/items.*`, banetegn `B`/`W`, ny "use"-knap: E / Enter / Y). Man samler op ved at gå hen over tingen, bærer én ad gangen, og den løber tør (5 pile / 8 piskeslag) og kommer igen på sin plads efter 10 sekunder.
   - *Bue:* hold use for at sigte (jo længere, jo højere, med en prikket sigtelinje), slip for at skyde. Pilen sætter sig fast i klippen med et reb, som begge kan gribe med greb-knappen og svinge i. Pile sprænger Kaboomere.
   - *Pisk:* tryk use, og den hager sig fast i den nærmeste klippe skråt over en. Man svinger, så længe man holder knappen. Den slår Kaboomere væk og trækker en makker, der er i luften foran en, hen til en.

@@ -6,6 +6,7 @@
 #include "effects.h"
 #include "enemy.h"
 #include "mountain.h"
+#include "gull.h"
 #include "items.h"
 #include "pad.h"
 #include "plant.h"
@@ -19,6 +20,7 @@ struct Game {
     std::vector<Plant> plants;  // cabbage: eat it for fart double jumps
     Pads     pads;      // jump pads: land on one to get launched
     Items    items;     // bow and whip pickups, arrows
+    Gulls    gulls;     // seagulls flying past, dropping fart bombs
     Effects  effects;   // fart clouds (visual only)
     float    accumulator = 0.0f;
     bool     debug = false;

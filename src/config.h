@@ -66,6 +66,16 @@ constexpr float WHIP_PULL         = 550.0f; // pulls an airborne partner toward 
 constexpr float WHIP_KNOCKBACK    = 450.0f; // knocks a Kaboomer away
 constexpr float SWING_JUMP_BOOST  = 400.0f; // jumping off a rope/whip
 
+// Seagulls (gull.cpp): fly past along 'M' lanes and drop fart bombs
+constexpr float GULL_SPEED          = 220.0f;
+constexpr float GULL_MIN_INTERVAL   = 6.0f;    // seconds between gulls on a lane...
+constexpr float GULL_MAX_INTERVAL   = 11.0f;   // ...picked at random in this range
+constexpr float GULL_DROP_COOLDOWN  = 1.2f;
+constexpr float GULL_AIM_SLACK      = 8.0f;    // drops when the bomb would land this close to a player's middle
+constexpr float GULL_HIT_RADIUS     = 22.0f;   // arrows / whip hit it this close
+constexpr float BOMB_GRAVITY        = 900.0f;
+constexpr float BOMB_KNOCKBACK      = 320.0f;  // getting hit: shoved sideways and down, and you let go
+
 // Cabbage plants and fart double jumps (plant.cpp, player.cpp)
 constexpr int   CABBAGE_FARTS      = 3;      // farts you get from eating one plant
 constexpr int   MAX_FARTS          = 6;

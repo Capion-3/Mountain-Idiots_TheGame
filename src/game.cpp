@@ -38,6 +38,7 @@ void ResetGame(Game& g) {
     g.plants = MakePlants(g.mountain.level.plantSpawns);
     g.pads = MakePads(g.mountain.level.padSpawns);
     g.items = MakeItems(g.mountain.level);
+    g.gulls = MakeGulls(g.mountain.level);
     g.accumulator = 0.0f;
 }
 
@@ -53,6 +54,7 @@ void StepGame(Game& g) {
     UpdateCoop(g.p1, g.p2, dt);  // push / grab decisions
     UpdateHaul(g.chain, g.p1, g.p2, dt);
     UpdateItems(g.items, g.p1, g.p2, g.kaboomers, level, dt);
+    UpdateGulls(g.gulls, g.p1, g.p2, g.items, g.effects, g.mountain.cam, level, dt);
 
     bool taut = Vector2Distance(g.p1.body.pos, g.p2.body.pos) >= g.chain.length * 0.97f;
     PlayerPreStep(g.p1, level, taut, dt);
@@ -134,6 +136,7 @@ void DrawGame(const Game& g) {
     DrawItems(g.items, g.p1, g.p2);
     DrawEffects(g.effects);
     for (const Kaboomer& k : g.kaboomers) DrawKaboomer(k);
+    DrawGulls(g.gulls);
     DrawChain(g.chain, g.p1.body, g.p2.body);
     DrawCoop(g.p1, g.p2, g.chain);
     DrawPlayer(g.p1);
