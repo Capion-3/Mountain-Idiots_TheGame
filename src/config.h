@@ -49,6 +49,23 @@ constexpr float STAMINA_TO_REGRIP   = 0.2f;   // after running out, need this mu
 constexpr float MANTLE_HOP_UP       = 480.0f; // reaching the top of a wall: swing up over the edge
 constexpr float MANTLE_HOP_SIDE     = 160.0f;
 
+// Bow and whip (items.cpp): pick up by walking over, one item at a time.
+constexpr int   BOW_ARROWS        = 5;
+constexpr int   WHIP_USES         = 8;
+constexpr float ITEM_RESPAWN_TIME = 10.0f;  // the pickup comes back this long after being taken
+constexpr float ARROW_SPEED       = 1000.0f;
+constexpr float ARROW_GRAVITY     = 700.0f;
+constexpr float BOW_MIN_ANGLE     = 5.0f;   // degrees above horizontal for a quick tap...
+constexpr float BOW_MAX_ANGLE     = 80.0f;  // ...rising to this while you hold the button
+constexpr float BOW_AIM_TIME      = 0.7f;   // seconds from min to max angle
+constexpr float ROPE_LENGTH       = 160.0f; // rope hanging from a stuck arrow
+constexpr float ROPE_GRAB_REACH   = 26.0f;  // how close to the rope you must be to grab it
+constexpr int   MAX_ARROWS        = 6;      // stuck arrows in the world (the oldest disappears)
+constexpr float WHIP_RANGE        = 260.0f;
+constexpr float WHIP_PULL         = 550.0f; // pulls an airborne partner toward you
+constexpr float WHIP_KNOCKBACK    = 450.0f; // knocks a Kaboomer away
+constexpr float SWING_JUMP_BOOST  = 400.0f; // jumping off a rope/whip
+
 // Cabbage plants and fart double jumps (plant.cpp, player.cpp)
 constexpr int   CABBAGE_FARTS      = 3;      // farts you get from eating one plant
 constexpr int   MAX_FARTS          = 6;

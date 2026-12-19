@@ -11,9 +11,9 @@ static void SetupPlayers(Game& g) {
     g.p1.color = { 220, 70, 60, 255 };
     g.p1.skin = SKIN_RUDY;
     g.p2.skin = SKIN_BO;
-    g.p1.controls = { KEY_A, KEY_D, KEY_W, KEY_LEFT_SHIFT, KEY_S, 0 };
+    g.p1.controls = { KEY_A, KEY_D, KEY_W, KEY_LEFT_SHIFT, KEY_S, 0, KEY_E };
     g.p2.color = { 60, 120, 220, 255 };
-    g.p2.controls = { KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_RIGHT_SHIFT, KEY_DOWN, 1 };
+    g.p2.controls = { KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_RIGHT_SHIFT, KEY_DOWN, 1, KEY_ENTER };
 }
 
 void InitGame(Game& g, const char* levelPath) {
@@ -37,6 +37,7 @@ void ResetGame(Game& g) {
     for (Vector2 k : g.mountain.level.kaboomerSpawns) g.kaboomers.push_back(MakeKaboomer(k));
     g.plants = MakePlants(g.mountain.level.plantSpawns);
     g.pads = MakePads(g.mountain.level.padSpawns);
+    g.items = MakeItems(g.mountain.level);
     g.accumulator = 0.0f;
 }
 
@@ -51,6 +52,7 @@ void StepGame(Game& g) {
     UpdatePlants(g.plants, g.p1, g.p2, dt);
     UpdateCoop(g.p1, g.p2, dt);  // push / grab decisions
     UpdateHaul(g.chain, g.p1, g.p2, dt);
+    UpdateItems(g.items, g.p1, g.p2, g.kaboomers, level, dt);
 
     bool taut = Vector2Distance(g.p1.body.pos, g.p2.body.pos) >= g.chain.length * 0.97f;
     PlayerPreStep(g.p1, level, taut, dt);
@@ -76,6 +78,8 @@ void StepGame(Game& g) {
         IntegrateChain(g.chain, h);
 
         SolveChain(g.chain, g.p1.body, g.p2.body, h);
+        SolveSwing(g.p1);
+        SolveSwing(g.p2);
         CarryRider(g.p1, g.p2);
         Vector2 before1 = g.p1.body.pos, before2 = g.p2.body.pos;
         SolveGrab(g.p1, g.p2);
@@ -127,6 +131,7 @@ void DrawGame(const Game& g) {
     DrawMountainWorld(g.mountain);
     DrawPads(g.pads);
     DrawPlants(g.plants);
+    DrawItems(g.items, g.p1, g.p2);
     DrawEffects(g.effects);
     for (const Kaboomer& k : g.kaboomers) DrawKaboomer(k);
     DrawChain(g.chain, g.p1.body, g.p2.body);
@@ -137,7 +142,7 @@ void DrawGame(const Game& g) {
 
     DrawMountainHud(g.mountain, cfg::SCREEN_W, cfg::SCREEN_H);
     if (g.showControls)
-        DrawText("P1: A/D W, LShift grip/climb, S push/grab   P2: arrows, RShift grip/climb, Down push/grab   R checkpoint  L reload  Esc pause  M levels  F1 debug",
+        DrawText("P1: A/D W, LShift grip/climb, S push/grab, E use   P2: arrows, RShift grip/climb, Down push/grab, Enter use   R checkpoint  L reload  Esc pause  M levels  F1 debug",
                  20, 20, 18, DARKGRAY);
     if (g.debug) {
         DrawText(TextFormat("chain stretch: %3.0f%%", (ChainStretch(g.chain, g.p1.body, g.p2.body) - 1.0f) * 100.0f),

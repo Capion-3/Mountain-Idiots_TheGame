@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kålplanter med prut-dobbelthop og jump pads. Kravling op ad klippevægge er færdig (på `dev`).
+Bue og pisk er færdige (på `dev`). Næste: måger, der flyver forbi og prutter projektiler.
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
@@ -13,10 +13,11 @@ Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kå
 - **Kaboomer:** fjenden der går hen til en og eksploderer
 - **Kålplanter:** spis dem for prut-dobbelthop
 - **Jump pads:** fjederplader, der skyder en højt op, når man lander på dem
+- **Bue og pisk:** ting man samler op og kan svinge sig i
 - **Samarbejde mellem spillerne:** kollision, stå på (og blive båret på) hinandens hoveder, skub, grib og hal makkeren op
 
 ## Filer jeg arbejder i
-- `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/coop.*`, `src/plant.*`, `src/pad.*`, `src/effects.*`, `src/physics.*`, `src/config.h`
+- `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/coop.*`, `src/plant.*`, `src/pad.*`, `src/items.*`, `src/effects.*`, `src/physics.*`, `src/config.h`
 - `src/game.*` (binder det hele sammen: kalder Josefines `Mountain` til bane, kamera, checkpoints og mål), `src/main.cpp`
 - `tests/physics_test.cpp`
 - `Makefile`, `vendor/raylib` (opsætning)
@@ -27,6 +28,8 @@ Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kå
 - [ ] Leddet lige under hver spiller dirrer ~2 px (skjult bag firkanten): finde årsagen
 
 ## Til Josefine
+- **Nye banetegn `B` = bue og `W` = pisk.** Man samler dem op ved at gå hen over dem, bærer én ting ad gangen, og de kommer igen efter 10 sekunder. Med buen skyder man en pil med et reb, der sætter sig fast i klippen. Begge kan gribe rebet og svinge i det, så læg buen ved steder med et loft eller et overhæng at skyde op i (eller hvor man skal over en kløft). Pisken hager sig fast i klippen skråt over en (op til ca. 6 felter væk). Jeg har sat `B` og `W` ved starten af `level1.txt`. Flyt dem gerne.
+- **Ny knap "use":** E for P1, Enter for P2, Y på gamepad. Den mangler på din Controls-skærm (`app.cpp`), hvis du vil tilføje den. Tegningerne af buen, pisken, pilene og rebet er mine simple former i `DrawItems` (`src/items.cpp`), så de er klar til pixel art, hvis du har lyst.
 - **Rettelsen af "skudt af sted" er i `main` nu** (2026-12-20). Den ændrer lidt i `physics.*`, `chain.*`, `coop.*` og `game.cpp`. Din grafik og menu er uændret. Hent `main`, før du bygger videre.
 - **Tak for den nye Kaboomer og grafikken!** Ser super godt ud.
 - **Nyt: man kan hale makkeren op.** Den, der står fast, holder skub/grib, og kæden kortes ind. Så dybe huller og høje afsatser, hvor kun én kan nå op, er nu en rigtig samarbejds-opgave. Kæden er stadig 240 px (6 felter) lang til at starte med.
@@ -44,6 +47,11 @@ Alt mit er merget ind i `main`: kæde, greb, skub/grib, Kaboomer med humør, kå
 
 ## Log
 ### 2026-12-20
+- **Bue og pisk** (`src/items.*`, banetegn `B`/`W`, ny "use"-knap: E / Enter / Y). Man samler op ved at gå hen over tingen, bærer én ad gangen, og den løber tør (5 pile / 8 piskeslag) og kommer igen på sin plads efter 10 sekunder.
+  - *Bue:* hold use for at sigte (jo længere, jo højere, med en prikket sigtelinje), slip for at skyde. Pilen sætter sig fast i klippen med et reb, som begge kan gribe med greb-knappen og svinge i. Pile sprænger Kaboomere.
+  - *Pisk:* tryk use, og den hager sig fast i den nærmeste klippe skråt over en. Man svinger, så længe man holder knappen. Den slår Kaboomere væk og trækker en makker, der er i luften foran en, hen til en.
+  - Hop for at slippe rebet eller pisken med et boost. At hænge i dem koster udholdenhed, ligesom at hænge på en væg. Svingningen bruger samme "pumpe"-styring som kæden.
+- 6 nye tests (135 i alt). Den tilfældige knap-test er også kørt med bue og pisk i hænderne, uden at nogen blev skudt af sted.
 - Hentede `main` ind i `dev` (Josefines menu, pixel art, karaktervalg, ny Kaboomer) og mergede `dev` tilbage i `main`. Testen med tilfældige knaptryk bruger nu `level1.txt` og starter forfra, hvis nogen falder ud af banen. 125 tests.
 - **Rettede at spillerne blev skudt af sted** (op til 10.000 px/s). Fundet ved at lade en "fuzzer" trykke tilfældigt på knapperne i 400 spil på bjerget og logge alle pludselige fartspring. Tre årsager:
   1. *Klemt mellem klippe og makker:* farten regnes ud fra, hvor meget man flytter sig i et delskridt (1/1920 s), så når klippen og makkeren skubbede en frem og tilbage under en pixel, blev det til tusindvis af px/s. Nu må det at blive skubbet ud af klippe/makker gerne *stoppe* en, men aldrig give mere end 150 px/s ekstra pr. skridt (`LimitPushOutSpeed` i `physics.cpp`).

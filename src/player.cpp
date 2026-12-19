@@ -37,6 +37,8 @@ PlayerInput ReadPlayerInput(const PlayerControls& c) {
     in.gripHeld    = IsKeyDown(c.grip);
     in.interactPressed = IsKeyPressed(c.interact);
     in.interactHeld    = IsKeyDown(c.interact);
+    in.usePressed = c.use != KEY_NULL && IsKeyPressed(c.use);
+    in.useHeld    = c.use != KEY_NULL && IsKeyDown(c.use);
 
     if (IsGamepadAvailable(c.gamepad)) {
         const int g = c.gamepad;
@@ -49,6 +51,8 @@ PlayerInput ReadPlayerInput(const PlayerControls& c) {
                               IsGamepadButtonPressed(g, GAMEPAD_BUTTON_LEFT_TRIGGER_1);
         in.interactHeld    |= IsGamepadButtonDown(g, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT) ||
                               IsGamepadButtonDown(g, GAMEPAD_BUTTON_LEFT_TRIGGER_1);
+        in.usePressed |= IsGamepadButtonPressed(g, GAMEPAD_BUTTON_RIGHT_FACE_UP);
+        in.useHeld    |= IsGamepadButtonDown(g, GAMEPAD_BUTTON_RIGHT_FACE_UP);
         in.gripHeld    |= IsGamepadButtonDown(g, GAMEPAD_BUTTON_RIGHT_TRIGGER_1) ||
                           IsGamepadButtonDown(g, GAMEPAD_BUTTON_RIGHT_TRIGGER_2) ||
                           IsGamepadButtonDown(g, GAMEPAD_BUTTON_RIGHT_FACE_LEFT);
@@ -67,6 +71,11 @@ void ResetPlayer(Player& p, Vector2 pos) {
     p.climbing = false;
     p.needGripRelease = false;
     p.farts = 0;
+    p.item = ItemKind::None;
+    p.itemUses = 0;
+    p.usePending = false;
+    p.aiming = false;
+    p.swinging = false;
     p.airJumpUsed = false;
     p.justFarted = false;
     p.interactPending = false;
@@ -82,6 +91,8 @@ void SetPlayerInput(Player& p, const PlayerInput& in) {
     if (in.move > 0.1f) p.facing = 1;
     p.input.gripHeld = in.gripHeld;
     p.input.interactHeld = in.interactHeld;
+    p.input.useHeld = in.useHeld;
+    if (in.usePressed) p.usePending = true;
     if (in.jumpPressed) p.jumpBuffer = cfg::JUMP_BUFFER;
     if (in.interactPressed) p.interactPending = true;
 }
@@ -106,6 +117,7 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
     if (in.gripHeld && !p.gripping && touching && canGrip && p.regripCooldown <= 0.0f) {
         p.gripping = true;
         p.gripPos = p.body.pos;
+        p.swinging = false;  // got hold of the rock itself
     }
     if (!in.gripHeld && p.gripping) {
         p.gripping = false;
@@ -133,13 +145,14 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
 
     // --- Stamina: hanging and climbing off the ground wear you out, more so
     // with your partner hanging on the chain. Standing on the ground recovers it.
-    if (p.gripping && !onGround) {
+    if ((p.gripping || p.swinging) && !onGround) {
         float drain = p.climbing ? cfg::STAMINA_CLIMB_DRAIN : cfg::STAMINA_HANG_DRAIN;
         if (chainTaut) drain *= cfg::STAMINA_LOAD_FACTOR;
         p.stamina = fmaxf(p.stamina - drain * dt, 0.0f);
         if (p.stamina <= 0.0f) {  // arms give out
             p.gripping = false;
             p.climbing = false;
+            p.swinging = false;
             p.body.vel = { 0.0f, 0.0f };
         }
     } else if (p.contacts.ground) {
@@ -159,6 +172,13 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
         p.body.vel.y = -jump;
         p.jumpBuffer = 0.0f;
         p.contacts.ground = false;
+    } else if (p.jumpBuffer > 0.0f && p.swinging) {
+        // --- Jump off a rope / the whip: keep the swing's momentum, plus a boost up.
+        p.swinging = false;
+        if (p.itemUses <= 0) p.item = ItemKind::None;
+        p.body.vel.y = fminf(p.body.vel.y, 0.0f) - cfg::SWING_JUMP_BOOST;
+        p.regripCooldown = cfg::REGRIP_COOLDOWN;
+        p.jumpBuffer = 0.0f;
     } else if (p.jumpBuffer > 0.0f && p.farts > 0 && !p.airJumpUsed) {
         // --- Double jump in the air, powered by a cabbage fart.
         p.body.vel.y = -cfg::FART_JUMP_SPEED;
@@ -167,7 +187,7 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
         p.justFarted = true;
         p.jumpBuffer = 0.0f;
     }
-    if (p.contacts.ground || p.gripping) p.airJumpUsed = false;
+    if (p.contacts.ground || p.gripping || p.swinging) p.airJumpUsed = false;
 
     if (p.gripping) {
         p.body.invMass = 0.0f;  // an anchor: the chain can't move us
@@ -189,8 +209,11 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
     } else if (in.move != 0.0f) {
         // Hanging on a taut chain you can pump a swing much harder than you
         // can steer a normal jump.
-        float accel = chainTaut ? cfg::SWING_ACCEL : cfg::AIR_ACCEL;
-        float maxSpeed = chainTaut ? cfg::SWING_MAX_SPEED : cfg::AIR_MAX_SPEED;
+        // The same on a rope arrow or the whip.
+        bool ropeTaut = p.swinging && Vector2Distance(p.body.pos, p.swingAnchor) >= p.swingLength * 0.97f;
+        bool swing = chainTaut || ropeTaut;
+        float accel = swing ? cfg::SWING_ACCEL : cfg::AIR_ACCEL;
+        float maxSpeed = swing ? cfg::SWING_MAX_SPEED : cfg::AIR_MAX_SPEED;
         if (vx * in.move < maxSpeed) {
             vx += in.move * accel * dt;
             if (vx * in.move > maxSpeed) vx = in.move * maxSpeed;

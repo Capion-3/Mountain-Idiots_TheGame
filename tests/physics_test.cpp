@@ -762,3 +762,147 @@ TEST(random_mashing_never_rockets_anyone) {
     }
     CHECK(worst < 1700.0f);
 }
+
+// ---------------------------------------------------------------------------
+// Bow and whip
+// ---------------------------------------------------------------------------
+// A hall: ceiling bottom at y = `ceilingRows` * 40, floor top at y = 600.
+static Game HallGame(int ceilingRows, const char* extraRow14 = nullptr) {
+    std::string t;
+    for (int r = 0; r < 15; r++) {
+        if (r < ceilingRows) { t += Row(30, '#'); continue; }
+        std::string row = Row(30, '.');
+        if (r == 14) {
+            row[2] = 'S';
+            if (extraRow14) for (int c = 0; extraRow14[c]; c++) if (extraRow14[c] != '.') row[c] = extraRow14[c];
+        }
+        t += row;
+    }
+    t += Row(30, '#') + Row(30, '#');
+    return GameFor(t);
+}
+
+static PlayerInput UseDown(float move = 0.0f) { return { move, false, false, false, false, true, true }; }
+static PlayerInput UseHeld(float move = 0.0f) { return { move, false, false, false, false, false, true }; }
+static void Give(Player& p, ItemKind kind) { p.item = kind; p.itemUses = kind == ItemKind::Bow ? cfg::BOW_ARROWS : cfg::WHIP_USES; }
+
+TEST(walk_over_a_bow_to_pick_it_up) {
+    Game g = HallGame(5, "..........B");  // bow at column 10 (x = 420)
+    CHECK(g.items.spawns.size() == 1);
+    Place(g, { 340, 580 }, { 300, 580 });
+    SetPlayerInput(g.p1, { 1.0f, false, false });
+    Run(g, 0.6f);
+    CHECK(g.p1.item == ItemKind::Bow);
+    CHECK(g.p1.itemUses == cfg::BOW_ARROWS);
+    CHECK(g.items.spawns[0].regrow > 0.0f);  // gone from the spot for now
+}
+
+TEST(arrow_sticks_in_the_ceiling_and_you_can_swing_on_its_rope) {
+    Game g = HallGame(5);  // ceiling at y = 200
+    Place(g, { 300, 580 }, { 260, 580 });
+    Give(g.p1, ItemKind::Bow);
+    SetPlayerInput(g.p1, UseDown(1.0f));   // face right, start aiming
+    StepGame(g);
+    SetPlayerInput(g.p1, UseHeld());
+    Run(g, 0.5f);                          // aim up
+    SetPlayerInput(g.p1, {});              // release: shoot
+    Run(g, 0.6f);
+    CHECK(g.items.arrows.size() == 1);
+    CHECK(g.items.arrows[0].stuck);
+    CHECK(g.items.arrows[0].pos.y < 210.0f);  // in the ceiling
+    CHECK(g.p1.itemUses == cfg::BOW_ARROWS - 1);
+
+    // Put P1 next to the rope, grab it with the grip button, and pump.
+    Vector2 anchor = g.items.arrows[0].pos;
+    Place(g, { anchor.x + 10.0f, anchor.y + 120.0f }, { anchor.x, 580.0f });
+    SetPlayerInput(g.p1, { 0.0f, false, true });
+    StepGame(g);
+    CHECK(g.p1.swinging);
+    float minX = 1e9f, maxX = -1e9f, worstOver = 0.0f;
+    for (int i = 0; i < 240; i++) {
+        float move = (i / 40) % 2 == 0 ? 1.0f : -1.0f;  // pump back and forth
+        SetPlayerInput(g.p1, { move, false, true });
+        StepGame(g);
+        minX = fminf(minX, g.p1.body.pos.x);
+        maxX = fmaxf(maxX, g.p1.body.pos.x);
+        worstOver = fmaxf(worstOver, Vector2Distance(g.p1.body.pos, anchor) - g.p1.swingLength);
+    }
+    CHECK(Finite(g));
+    CHECK(g.p1.swinging);
+    CHECK(maxX - minX > 80.0f);  // really swinging
+    CHECK(worstOver < 2.0f);     // the rope holds
+
+    SetPlayerInput(g.p1, { 0.0f, true, true });  // jump off
+    StepGame(g);
+    CHECK(!g.p1.swinging);
+    CHECK(g.p1.body.vel.y < -300.0f);
+}
+
+TEST(arrow_blows_up_a_kaboomer) {
+    Game g = FlatGame(true);  // Kaboomer at x = 100
+    Place(g, { 500, 460 }, { 560, 460 });
+    g.kaboomers.assign(1, MakeKaboomer({ 200, 460 }));
+    Give(g.p1, ItemKind::Bow);
+    SetPlayerInput(g.p1, UseDown(-1.0f));  // face left, quick tap: nearly flat shot
+    StepGame(g);
+    SetPlayerInput(g.p1, {});
+    bool exploded = false;
+    for (int i = 0; i < 120 && !exploded; i++) {
+        StepGame(g);
+        exploded = g.kaboomers[0].state == KaboomerState::Exploded;
+    }
+    CHECK(exploded);
+    CHECK(g.items.arrows.empty());  // the arrow is used up
+}
+
+TEST(whip_hooks_the_ceiling_and_holds_you) {
+    Game g = HallGame(9);  // ceiling at y = 360
+    Place(g, { 300, 500 }, { 260, 580 });  // P1 in the air
+    Give(g.p1, ItemKind::Whip);
+    SetPlayerInput(g.p1, UseDown(1.0f));
+    StepGame(g);
+    CHECK(g.p1.swinging);
+    CHECK(g.p1.swingFromWhip);
+    CHECK(g.p1.swingAnchor.y < 365.0f);  // hooked into the ceiling
+    SetPlayerInput(g.p1, UseHeld());
+    Run(g, 1.0f);
+    CHECK(Finite(g));
+    CHECK(g.p1.swinging);
+    CHECK(!g.p1.contacts.ground);  // still hanging, not on the floor
+    CHECK(Vector2Distance(g.p1.body.pos, g.p1.swingAnchor) < g.p1.swingLength + 2.0f);
+
+    SetPlayerInput(g.p1, {});  // let go of the button: drop
+    Run(g, 1.0f);
+    CHECK(!g.p1.swinging);
+    CHECK(g.p1.contacts.ground);
+    CHECK(g.p1.itemUses == cfg::WHIP_USES - 1);
+}
+
+TEST(whip_pulls_a_falling_partner_to_you) {
+    Game g = FlatGame();
+    Place(g, { 300, 460 }, { 460, 300 });  // P2 up in the air, to the right
+    Give(g.p1, ItemKind::Whip);
+    SetPlayerInput(g.p1, UseDown(1.0f));
+    StepGame(g);
+    CHECK(!g.p1.swinging);
+    CHECK(g.p2.body.vel.x < -300.0f);  // yanked toward P1
+}
+
+TEST(items_run_out_and_come_back) {
+    Game g = HallGame(5, "...B");  // bow at column 3 (x = 140)
+    Place(g, { 140, 580 }, { 200, 580 });
+    StepGame(g);
+    CHECK(g.p1.item == ItemKind::Bow);
+    Place(g, { 300, 580 }, { 340, 580 });  // walk away from the spot
+    Give(g.p1, ItemKind::Bow);
+    for (int shot = 0; shot < cfg::BOW_ARROWS; shot++) {
+        SetPlayerInput(g.p1, UseDown(1.0f));
+        StepGame(g);
+        SetPlayerInput(g.p1, {});
+        Run(g, 0.1f);
+    }
+    CHECK(g.p1.item == ItemKind::None);  // out of arrows
+    CHECK(g.items.spawns[0].regrow > 0.0f);
+    Run(g, cfg::ITEM_RESPAWN_TIME);
+    CHECK(g.items.spawns[0].regrow <= 0.0f);  // back on its spot
+}

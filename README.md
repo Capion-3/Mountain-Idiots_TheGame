@@ -26,13 +26,24 @@ The first build also compiles raylib, which takes a minute. Later builds are fas
 
 ## Controls
 
-| Player | Move | Jump | Grip (hold) | Push / grab |
-|--------|------|------|-------------|-------------|
-| P1 (red)  | A / D | W | Left Shift | S |
-| P2 (blue) | ← / → | ↑ | Right Shift | ↓ |
+| Player | Move | Jump | Grip (hold) | Push / grab | Use item |
+|--------|------|------|-------------|-------------|----------|
+| P1 (red)  | A / D | W | Left Shift | S | E |
+| P2 (blue) | ← / → | ↑ | Right Shift | ↓ | Enter |
 
 Gamepads work too: left stick / d-pad to move, A to jump, RB / RT / X to grip,
-B / LB to push or grab.
+B / LB to push or grab, Y to use an item.
+
+**Bow and whip** (`B` / `W` in the level): walk over one to pick it up. You
+carry one at a time; it runs out (5 arrows / 8 lashes) and comes back at its
+spot after 10 s.
+- *Bow:* hold use to aim (the longer you hold, the higher), release to shoot.
+  The arrow sticks in rock with a rope hanging from it: grab the rope with grip
+  and swing on it (both players can). Arrows blow up Kaboomers.
+- *Whip:* press use and it hooks the nearest rock up ahead; swing on it while
+  you hold use. It also knocks Kaboomers away and yanks an airborne partner in
+  front of you to you.
+- Jump to let go of a rope or the whip with a boost.
 
 Push / grab: hold it to hold your partner's hand (drag, carry, catch them as
 they fall). Tap it to shove them up and away; tap it while they stand on your
@@ -64,7 +75,7 @@ The game opens on a main menu (Levels, Settings, Controls, Quit game). Every
 other file as a test level. `Esc` or `P` pauses, `M` goes to the level select.
 
 A level is a text file, e.g. `levels/level1.txt`. `#` rock, `.` air, `S` start,
-`C` checkpoint, `G` goal, `K` Kaboomer, `P` cabbage plant, `J` jump pad. Edit it
+`C` checkpoint, `G` goal, `K` Kaboomer, `P` cabbage plant, `J` jump pad, `B` bow, `W` whip. Edit it
 and press `L` in the game. Outside the level there is only air: fall out of the
 bottom and you go back to the last checkpoint.
 
@@ -86,6 +97,7 @@ or the chain yanks whoever stayed behind.
 | `src/coop.*`   | Players vs each other: collision, push, grab | Bastian |
 | `src/plant.*`  | Cabbage plants: eat one for fart double jumps | Bastian |
 | `src/pad.*`    | Jump pads: land on one to get launched | Bastian |
+| `src/items.*`  | Bow (rope arrows) and whip (swing hook) | Bastian |
 | `src/effects.*`| Visual effects: fart clouds | Bastian |
 | `src/physics.*`| Shared physics helpers | Bastian |
 | `src/level.*`  | Loads the mountain from text, tile collision | Josefine |

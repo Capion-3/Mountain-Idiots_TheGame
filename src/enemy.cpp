@@ -56,6 +56,12 @@ static void Explode(Kaboomer& k, Player& p1, Player& p2) {
     LaunchPlayer(p2, k.pos);
 }
 
+void IgniteKaboomer(Kaboomer& k) {
+    if (k.state == KaboomerState::Exploded || k.state == KaboomerState::Fuse) return;
+    k.state = KaboomerState::Fuse;
+    k.timer = cfg::KABOOMER_FUSE_TIME - 0.12f;  // almost no fuse left
+}
+
 static void SetState(Kaboomer& k, KaboomerState s) {
     k.state = s;
     k.timer = 0.0f;
