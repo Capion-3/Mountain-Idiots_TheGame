@@ -1,5 +1,6 @@
-// Level select menu (Josefine): lists every .txt file in levels/ so new levels
-// show up without touching the code. level<N>.txt is shown as "Level N",
+// Menus (Josefine): a list of rows you pick with keyboard or mouse. Used for the
+// level select (every .txt file in levels/, so new levels show up without
+// touching the code) and for the pause and win buttons. level<N>.txt is shown as "Level N",
 // every other .txt file as "Test level: <name>".
 #pragma once
 
@@ -8,13 +9,14 @@
 
 #include "raylib.h"
 
-struct LevelEntry {
-    std::string path;  // file to load
-    std::string name;  // shown in the menu
+// One row in a menu: a level (value = file to load) or a button (value = action id).
+struct MenuItem {
+    std::string value;
+    std::string label;  // shown in the menu
 };
 
 struct Menu {
-    std::vector<LevelEntry> levels;
+    std::vector<MenuItem> items;
     int selected = 0;
     int scroll = 0;  // first visible row (the list scrolls only to keep the selection visible)
 };
@@ -24,7 +26,7 @@ std::string LevelDisplayName(const std::string& fileName);
 
 // All .txt files in dir: level<N> first by number, then other names alphabetically.
 // A relative dir that doesn't exist here is also looked for next to the game binary.
-std::vector<LevelEntry> FindLevels(const char* dir);
+std::vector<MenuItem> FindLevels(const char* dir);
 
 // (Re)scans dir and keeps the same level selected if it still exists.
 void InitMenu(Menu& m, const char* dir);
@@ -39,7 +41,6 @@ bool MenuRowRect(const Menu& m, int i, int screenW, Rectangle& out);
 // starts it, the wheel moves the selection. Returns the level to play, or -1.
 int StepMenuMouse(Menu& m, Vector2 mouse, bool mouseMoved, bool clicked, float wheel, int screenW);
 
-// Keyboard (W/S or arrows, Enter) and mouse together.
-int UpdateMenu(Menu& m, int screenW);
-
-void DrawMenu(const Menu& m, int screenW, int screenH);
+// Draws the rows (highlighting the selected one) and scroll arrows. The screen
+// around it (background, title, help text) is drawn by app.cpp.
+void DrawMenuItems(const Menu& m, int screenW);

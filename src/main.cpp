@@ -1,41 +1,23 @@
 // MountainIdiots: two players chained together, climbing a mountain.
 
+#include "app.h"
 #include "config.h"
-#include "cursor.h"
-#include "game.h"
-#include "menu.h"
 #include "raylib.h"
 
 int main() {
     SetConfigFlags(FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
     InitWindow(cfg::SCREEN_W, cfg::SCREEN_H, "MountainIdiots");
     SetTargetFPS(144);
-    HideCursor();  // we draw our own pixel cursor
+    SetExitKey(KEY_NULL);  // Esc pauses instead of closing; quit from the menus
+    HideCursor();          // the app draws a pixel cursor on menu screens
 
-    // Starts in the level menu; M in the game goes back to it.
-    Menu menu;
-    InitMenu(menu, "levels");
-    Game game;
-    bool playing = false;
+    App app;
+    InitApp(app, "levels");
 
-    while (!WindowShouldClose()) {
-        if (!playing) {
-            int pick = UpdateMenu(menu, cfg::SCREEN_W);
-            if (pick >= 0) {
-                InitGame(game, menu.levels[pick].path.c_str());
-                playing = true;
-            }
-        } else if (IsKeyPressed(KEY_M)) {
-            InitMenu(menu, "levels");  // rescan, so new level files show up
-            playing = false;
-        } else {
-            UpdateGame(game, GetFrameTime());
-        }
-
+    while (!WindowShouldClose() && !app.quit) {
+        StepApp(app, ReadAppInput(), GetFrameTime());
         BeginDrawing();
-        if (playing) DrawGame(game);
-        else DrawMenu(menu, cfg::SCREEN_W, cfg::SCREEN_H);
-        DrawPixelCursor();
+        DrawApp(app);
         EndDrawing();
     }
 

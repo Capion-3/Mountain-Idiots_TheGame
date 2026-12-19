@@ -26,14 +26,14 @@ TEST(display_name_numbered) {
 
 TEST(finds_levels_sorted_by_number) {
     fs::path dir = MakeLevelDir({ "level10.txt", "level2.txt", "level1.txt", "kloefter.txt", "noter.md" });
-    std::vector<LevelEntry> levels = FindLevels(dir.string().c_str());
+    std::vector<MenuItem> levels = FindLevels(dir.string().c_str());
     CHECK(levels.size() == 4);  // only .txt files
     if (levels.size() == 4) {
-        CHECK(levels[0].name == "Level 1");
-        CHECK(levels[1].name == "Level 2");
-        CHECK(levels[2].name == "Level 10");
-        CHECK(levels[3].name == "Test level: kloefter");  // other names are test levels, after the numbered ones
-        CHECK(fs::exists(levels[0].path));
+        CHECK(levels[0].label == "Level 1");
+        CHECK(levels[1].label == "Level 2");
+        CHECK(levels[2].label == "Level 10");
+        CHECK(levels[3].label == "Test level: kloefter");  // other names are test levels, after the numbered ones
+        CHECK(fs::exists(levels[0].value));
     }
     fs::remove_all(dir);
 }
@@ -44,7 +44,7 @@ TEST(missing_folder_gives_no_levels) {
 
 TEST(menu_moves_and_wraps) {
     Menu m;
-    m.levels = { { "a", "Level 1" }, { "b", "Level 2" }, { "c", "Level 3" } };
+    m.items = { { "a", "Level 1" }, { "b", "Level 2" }, { "c", "Level 3" } };
     CHECK(m.selected == 0);
     CHECK(StepMenu(m, false, true, false) == -1);
     CHECK(m.selected == 1);
@@ -57,7 +57,7 @@ TEST(menu_moves_and_wraps) {
 
 TEST(menu_enter_picks_selected) {
     Menu m;
-    m.levels = { { "a", "Level 1" }, { "b", "Level 2" } };
+    m.items = { { "a", "Level 1" }, { "b", "Level 2" } };
     m.selected = 1;
     CHECK(StepMenu(m, false, false, true) == 1);
 }
@@ -77,14 +77,14 @@ TEST(refresh_keeps_selected_level) {
     std::fputs("S\n#\n", fp);
     std::fclose(fp);
     InitMenu(m, dir.string().c_str());
-    CHECK(m.levels.size() == 4);
-    CHECK(m.levels[m.selected].name == "Level 3");
+    CHECK(m.items.size() == 4);
+    CHECK(m.items[m.selected].label == "Level 3");
     fs::remove_all(dir);
 }
 
 static Menu MenuWith(int count) {
     Menu m;
-    for (int i = 0; i < count; i++) m.levels.push_back({ "p" + std::to_string(i), "Level " + std::to_string(i + 1) });
+    for (int i = 0; i < count; i++) m.items.push_back({ "p" + std::to_string(i), "Level " + std::to_string(i + 1) });
     return m;
 }
 static Vector2 Center(Rectangle r) { return { r.x + r.width / 2, r.y + r.height / 2 }; }

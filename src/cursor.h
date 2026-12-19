@@ -6,7 +6,7 @@
 
 #include "raylib.h"
 
-constexpr float CURSOR_SCALE = 3.0f;  // screen pixels per cursor pixel
+constexpr float CURSOR_SCALE = 2.0f;  // screen pixels per cursor pixel
 
 struct CursorPixel {
     Rectangle rect;

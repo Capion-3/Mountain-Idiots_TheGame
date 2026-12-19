@@ -28,7 +28,7 @@ std::string LevelDisplayName(const std::string& fileName) {
     return "Test level: " + name;
 }
 
-std::vector<LevelEntry> FindLevels(const char* dir) {
+std::vector<MenuItem> FindLevels(const char* dir) {
     fs::path folder = dir;
     std::error_code ec;
     if (!fs::is_directory(folder, ec) && folder.is_relative())
@@ -49,17 +49,17 @@ std::vector<LevelEntry> FindLevels(const char* dir) {
         return a.file < b.file;
     });
 
-    std::vector<LevelEntry> levels;
+    std::vector<MenuItem> levels;
     for (const Found& f : found) levels.push_back({ f.path.string(), LevelDisplayName(f.file) });
     return levels;
 }
 
 void InitMenu(Menu& m, const char* dir) {
-    std::string previous = m.levels.empty() ? "" : m.levels[m.selected].path;
-    m.levels = FindLevels(dir);
+    std::string previous = m.items.empty() ? "" : m.items[m.selected].value;
+    m.items = FindLevels(dir);
     m.selected = 0;
-    for (int i = 0; i < (int)m.levels.size(); i++)
-        if (m.levels[i].path == previous) m.selected = i;
+    for (int i = 0; i < (int)m.items.size(); i++)
+        if (m.items[i].value == previous) m.selected = i;
 }
 
 // Menu layout (shared by drawing and mouse hit-testing).
@@ -67,20 +67,20 @@ static constexpr int ROWS = 9, ROW_H = 44, ROW_TOP = 240, ROW_W = 420;
 
 // First visible row: keeps the scroll position unless the selection is outside it.
 static int FirstVisible(const Menu& m) {
-    int count = (int)m.levels.size();
+    int count = (int)m.items.size();
     int first = std::clamp(m.scroll, std::max(0, m.selected - ROWS + 1), std::max(0, m.selected));
     return std::clamp(first, 0, std::max(0, count - ROWS));
 }
 
 bool MenuRowRect(const Menu& m, int i, int screenW, Rectangle& out) {
     int first = FirstVisible(m);
-    if (i < first || i >= std::min((int)m.levels.size(), first + ROWS)) return false;
+    if (i < first || i >= std::min((int)m.items.size(), first + ROWS)) return false;
     out = { (float)(screenW - ROW_W) / 2, (float)(ROW_TOP + (i - first) * ROW_H - 6), (float)ROW_W, (float)ROW_H };
     return true;
 }
 
 int StepMenu(Menu& m, bool up, bool down, bool confirm) {
-    int count = (int)m.levels.size();
+    int count = (int)m.items.size();
     if (count == 0) return -1;
     if (up)   m.selected = (m.selected + count - 1) % count;
     if (down) m.selected = (m.selected + 1) % count;
@@ -89,10 +89,10 @@ int StepMenu(Menu& m, bool up, bool down, bool confirm) {
 }
 
 int StepMenuMouse(Menu& m, Vector2 mouse, bool mouseMoved, bool clicked, float wheel, int screenW) {
-    if (m.levels.empty()) return -1;
+    if (m.items.empty()) return -1;
     if (wheel != 0.0f) StepMenu(m, wheel > 0.0f, wheel < 0.0f, false);
     int first = FirstVisible(m);
-    for (int i = first; i < std::min((int)m.levels.size(), first + ROWS); i++) {
+    for (int i = first; i < std::min((int)m.items.size(), first + ROWS); i++) {
         Rectangle row;
         if (!MenuRowRect(m, i, screenW, row) || !CheckCollisionPointRec(mouse, row)) continue;
         if (mouseMoved || clicked) m.selected = i;
@@ -101,45 +101,18 @@ int StepMenuMouse(Menu& m, Vector2 mouse, bool mouseMoved, bool clicked, float w
     return -1;
 }
 
-int UpdateMenu(Menu& m, int screenW) {
-    bool up   = IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W);
-    bool down = IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S);
-    bool go   = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) || IsKeyPressed(KEY_SPACE);
-    int pick = StepMenu(m, up, down, go);
-    if (pick >= 0) return pick;
-    Vector2 delta = GetMouseDelta();
-    return StepMenuMouse(m, GetMousePosition(), delta.x != 0.0f || delta.y != 0.0f,
-                         IsMouseButtonPressed(MOUSE_BUTTON_LEFT), GetMouseWheelMove(), screenW);
-}
-
-void DrawMenu(const Menu& m, int screenW, int screenH) {
-    ClearBackground({ 180, 215, 240, 255 });
+void DrawMenuItems(const Menu& m, int screenW) {
     const Color ink = { 50, 50, 60, 255 };
-
-    const char* title = "MOUNTAIN IDIOTS";
-    DrawText(title, (screenW - MeasureText(title, 64)) / 2, 90, 64, ink);
-    const char* sub = "Choose a level";
-    DrawText(sub, (screenW - MeasureText(sub, 28)) / 2, 170, 28, DARKGRAY);
-
-    if (m.levels.empty()) {
-        const char* none = "No levels found in levels/";
-        DrawText(none, (screenW - MeasureText(none, 28)) / 2, screenH / 2, 28, MAROON);
-        return;
-    }
-
-    for (int i = 0; i < (int)m.levels.size(); i++) {
+    for (int i = 0; i < (int)m.items.size(); i++) {
         Rectangle row;
         if (!MenuRowRect(m, i, screenW, row)) continue;
         bool sel = i == m.selected;
-        const char* label = m.levels[i].name.c_str();
+        const char* label = m.items[i].label.c_str();
         int w = MeasureText(label, 32);
-        if (sel) DrawRectangleRounded(row, 0.3f, 6, Fade(WHITE, 0.6f));
+        if (sel) DrawRectangleRounded(row, 0.3f, 6, Fade(WHITE, 0.75f));
         DrawText(label, (screenW - w) / 2, (int)row.y + 6, 32, sel ? (Color){ 220, 70, 60, 255 } : ink);
     }
     int first = FirstVisible(m);
     if (first > 0) DrawText("^", screenW / 2 - 6, ROW_TOP - 34, 24, DARKGRAY);
-    if (first + ROWS < (int)m.levels.size()) DrawText("v", screenW / 2 - 6, ROW_TOP + ROWS * ROW_H, 24, DARKGRAY);
-
-    const char* help = "Click or Enter: play     Up/down, W/S or scroll: choose     M in game: back here";
-    DrawText(help, (screenW - MeasureText(help, 20)) / 2, screenH - 50, 20, DARKGRAY);
+    if (first + ROWS < (int)m.items.size()) DrawText("v", screenW / 2 - 6, ROW_TOP + ROWS * ROW_H, 24, DARKGRAY);
 }
