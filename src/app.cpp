@@ -314,13 +314,14 @@ static void DrawControlsTable() {
     const Color ink = { 50, 50, 60, 255 };
     const Color p1 = { 220, 70, 60, 255 }, p2 = { 60, 120, 220, 255 };
     DrawText("CONTROLS", (cfg::SCREEN_W - MeasureText("CONTROLS", 56)) / 2, 40, 56, ink);
-    const int xAction = 300, xP1 = 560, xP2 = 800, top = 120, rowH = 34, size = 24;
+    const int xAction = 220, xP1 = 600, xP2 = 820, top = 115, rowH = 34, size = 24;
     DrawText("Player 1", xP1, top, size, p1);
     DrawText("Player 2", xP2, top, size, p2);
     const char* rows[][3] = {
-        { "Move",  "A / D",       "Left / Right" },
-        { "Jump",  "W",           "Up" },
-        { "Grip",  "Left Shift",  "Right Shift" },
+        { "Move",                     "A / D",       "Left / Right" },
+        { "Jump",                     "W",           "Up" },
+        { "Grip (+ into wall: climb)", "Left Shift",  "Right Shift" },
+        { "Push / grab / haul up",    "S",           "Down" },
     };
     int y = top + rowH + 6;
     for (auto& r : rows) {
