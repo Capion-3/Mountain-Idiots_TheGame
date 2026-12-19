@@ -19,7 +19,7 @@ bool ParseLevel(Level& level, const std::string& text) {
     std::istringstream in(text);
     std::string line;
     while (std::getline(in, line)) {
-        if (!line.empty() && line.back() == '\r') line.pop_back();
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' ' || line.back() == '\t')) line.pop_back();
         if (!line.empty() && line[0] == ';') continue;
         lines.push_back(line);
     }

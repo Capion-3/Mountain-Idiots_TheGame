@@ -107,8 +107,13 @@ bool StepMountain(Mountain& m, PlayerView p1, PlayerView p2, float frameTime,
     }
 
     for (int i = 0; i < 2; i++) {
-        if (players[i].grounded) m.lastGroundY[i] = players[i].pos.y;
-        else if (players[i].pos.y - m.lastGroundY[i] > BIG_FALL) {
+        if (players[i].grounded) { m.lastGroundY[i] = players[i].pos.y; continue; }
+        // Measure from the lower of: where you last stood, or a partner standing
+        // below you right now. Hanging on the chain under your partner is not a fall.
+        const PlayerView& other = players[1 - i];
+        float from = m.lastGroundY[i];
+        if (other.grounded) from = std::max(from, other.pos.y);
+        if (players[i].pos.y - from > BIG_FALL) {
             ResetFallTracking(m);
             return true;
         }

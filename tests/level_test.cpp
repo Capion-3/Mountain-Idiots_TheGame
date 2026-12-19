@@ -79,3 +79,9 @@ TEST(real_level_parses) {
     CHECK(l.checkpoints.size() == 2);
     CHECK(l.hasGoal);
 }
+
+TEST(trailing_whitespace_does_not_widen_level) {
+    Level l;
+    CHECK(ParseLevel(l, "##  \nS# \t\n"));
+    CHECK(l.width == 2);
+}

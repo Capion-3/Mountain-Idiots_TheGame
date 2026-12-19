@@ -118,3 +118,10 @@ TEST(camera_follows_up) {
     CHECK(m.cam.target.y < startY);
     CHECK(m.cam.target.y > 390 && m.cam.target.y < 410);
 }
+
+TEST(caught_by_lower_partner_is_not_big_fall) {
+    // p1 last stood one ledge (120 px) above p2, slips and hangs 220 px below p2.
+    Mountain m = Make();
+    StepMountain(m, At(140, 880), At(180, 1000), 0.01f, false, false);
+    CHECK(!StepMountain(m, At(140, 1220, false), At(180, 1000), 0.01f, false, false));
+}

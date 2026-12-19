@@ -36,6 +36,7 @@ Første version af bjerget er bygget på branch `bjerg` og klar til at blive pr�
 ## Log
 ### 2026-12-19
 - Byggede bjerget på branch `bjerg`: bane fra `levels/bjerg1.txt`, kollision, kamera der følger med op, checkpoints (flag), store fald sender tilbage, mål på toppen med tid. `L` genindlæser banen.
+- Rettet efter review: at hænge i kæden under en lavere partner tæller ikke længere som stort fald; mellemrum i enden af banelinjer gør ikke banen bredere (30 tests).
 - Koblede bjerget på `src/main.cpp` (kollision, kæden over klippen, reset, kamera, tegning). Tilføjede `make test` (28 tests).
 - Besluttede: simple former først, bjerget i et tile-gitter (klar til pixel art senere).
 - Testede Bastians prototype på min Mac: bygger og kører med `make run`.
