@@ -1,0 +1,41 @@
+# MountainIdiots — builds raylib from the vendored submodule, then the game.
+
+TARGET     := mountainidiots
+SRC        := $(wildcard src/*.cpp)
+RAYLIB_DIR := vendor/raylib/src
+RAYLIB_LIB := $(RAYLIB_DIR)/libraylib.a
+
+CXX      ?= c++
+CXXFLAGS := -std=c++17 -Wall -Wextra -O2 -isystem $(RAYLIB_DIR)
+
+UNAME := $(shell uname -s)
+ifeq ($(UNAME),Darwin)
+    LDLIBS := -framework CoreVideo -framework IOKit -framework Cocoa -framework GLUT -framework OpenGL
+else ifeq ($(UNAME),Linux)
+    LDLIBS := -lGL -lm -lpthread -ldl -lrt -lX11
+else
+    # Windows (MSYS2 / MinGW)
+    TARGET := $(TARGET).exe
+    LDLIBS := -lopengl32 -lgdi32 -lwinmm
+endif
+
+.PHONY: all run clean distclean
+
+all: $(TARGET)
+
+$(TARGET): $(SRC) $(RAYLIB_LIB)
+	$(CXX) $(CXXFLAGS) $(SRC) -o $@ $(RAYLIB_LIB) $(LDLIBS)
+
+$(RAYLIB_LIB):
+	@test -f $(RAYLIB_DIR)/raylib.h || (echo "raylib missing: run 'git submodule update --init'" && exit 1)
+	$(MAKE) -C $(RAYLIB_DIR) PLATFORM=PLATFORM_DESKTOP
+
+run: $(TARGET)
+	./$(TARGET)
+
+clean:
+	rm -f $(TARGET)
+
+# Also rebuilds raylib next time
+distclean: clean
+	$(MAKE) -C $(RAYLIB_DIR) clean

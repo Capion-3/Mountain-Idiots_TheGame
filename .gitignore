@@ -1,0 +1,10 @@
+# Build output
+build/
+*.o
+*.a
+mountainidiots
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
