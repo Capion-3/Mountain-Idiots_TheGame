@@ -52,6 +52,11 @@ bool ParseLevel(Level& level, const std::string& text) {
 
 bool LoadLevel(Level& level, const char* path) {
     std::ifstream file(path);
+    if (!file && path[0] != '/') {
+        // Started from somewhere else (e.g. double-clicked in Finder):
+        // look next to the game binary instead of in the current folder.
+        file.open(std::string(GetApplicationDirectory()) + path);
+    }
     if (!file) {
         TraceLog(LOG_WARNING, "LEVEL: kunne ikke åbne '%s' - bruger nødbanen", path);
         ParseLevel(level, FALLBACK_LEVEL);

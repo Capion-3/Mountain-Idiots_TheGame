@@ -37,6 +37,7 @@ Bjerget går nu mod højre og opad, og der er ingen usynlige vægge (branch `bje
 
 ## Log
 ### 2026-12-19
+- Spillet finder nu banen, også når det åbnes ved at dobbeltklikke i Finder (leder ved siden af programfilen). 43 tests.
 - Ny `levels/bjerg1.txt`: 144×40 felter, starter nede til venstre, mål oppe til højre, med kløfter ned i afgrunden, 2 checkpoints og Bastians Kaboomer. Hovedruten kræver kun hop.
 - Fjernede de usynlige vægge: uden for banen er der luft (`IsSolidTile`). Det gælder også kæden og Kaboomeren. 42 tests.
 - Byggede bjerget på branch `bjerg`: bane fra `levels/bjerg1.txt`, kollision, kamera der følger med op, checkpoints (flag), store fald sender tilbage, mål på toppen med tid. `L` genindlæser banen.

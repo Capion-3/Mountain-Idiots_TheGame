@@ -88,3 +88,17 @@ TEST(trailing_whitespace_does_not_widen_level) {
     CHECK(ParseLevel(l, "##  \nS# \t\n"));
     CHECK(l.width == 2);
 }
+
+#include <unistd.h>
+
+TEST(finds_level_when_started_from_another_folder) {
+    // Double-clicking the game in Finder starts it in the home folder, not the repo.
+    char cwd[4096];
+    CHECK(getcwd(cwd, sizeof(cwd)) != nullptr);
+    CHECK(chdir("/tmp") == 0);
+    Level l;
+    bool ok = LoadLevel(l, "levels/bjerg1.txt");
+    CHECK(chdir(cwd) == 0);
+    CHECK(ok);
+    CHECK(l.width >= 4 * 32);
+}
