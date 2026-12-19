@@ -39,6 +39,7 @@ Banemenu er bygget (branch `menu`). Næste: lave flere baner og testbaner.
 
 ## Log
 ### 2026-12-19
+- Pixel-art-musepil (`src/cursor.*`): den almindelige musepil er skjult, og en lille pil tegnes i stedet, i både menu og spil. Formen er et tegngitter i `cursor.cpp` og kan rettes direkte der. 59 tests.
 - Al tekst i spillet er nu på engelsk (menu, "You made it!", advarsler i terminalen). Dokumenterne er stadig på dansk.
 - Mus i banemenuen: peg for at markere, klik for at spille, scrollhjul for at flytte. Listen ruller kun, når markeringen ellers ville forsvinde. 56 tests.
 - Banemenu (`src/menu.*`): vælg bane med ↑/↓ eller W/S og Enter, `M` tilbage til menuen. Nye filer i `levels/` dukker selv op. Omdøbte `bjerg1.txt` → `level1.txt`. 50 tests.
