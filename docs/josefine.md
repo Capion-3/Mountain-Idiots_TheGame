@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Første version af bjerget er bygget på branch `bjerg` og klar til at blive prøvet. Næste: spille det igennem og rette banen.
+Bjerget går nu mod højre og opad, og der er ingen usynlige vægge (branch `bjerg-hoejre`). Næste: spille banen igennem og justere hop og kløfter.
 
 ## Mit ansvar
 - **Bjerget/banen:** afsatser og klipper at klatre på (`src/level.cpp` / `src/level.h`)
@@ -18,6 +18,8 @@ Første version af bjerget er bygget på branch `bjerg` og klar til at blive pr�
 ## Beslutninger
 - **Grafik:** simple farvede former nu, pixel art senere. Bjerget bygges i et gitter af tiles, så former kan skiftes ud med pixel art uden at bygge om.
 - **Bane i tekstfil:** `levels/bjerg1.txt`, `#` = klippe, `.` = luft, `S` start, `C` checkpoint, `G` mål. Rettes uden at bygge spillet om (`L` genindlæser).
+- **Ingen usynlige vægge:** uden for banen og i kløfterne er der afgrund. Falder man ud over en kant, er det et stort fald, og man starter fra sidste checkpoint.
+- **Retning:** bjerget går mod højre og opad. Kameraet følger med begge veje.
 - **Fald:** små fald koster bare højde. Store fald (over 8 felter) sender begge tilbage til sidste checkpoint.
 - **Design:** `docs/superpowers/specs/2026-12-19-bjerg-og-kamera-design.md`
 - **Klatring:** lidt af det hele. Man kravler op ad klippevægge, men der er også platforme at hoppe på (aftalt med Bastian). Kravlemekanikken hører til spillerne, altså Bastians del.
@@ -35,6 +37,8 @@ Første version af bjerget er bygget på branch `bjerg` og klar til at blive pr�
 
 ## Log
 ### 2026-12-19
+- Ny `levels/bjerg1.txt`: 144×40 felter, starter nede til venstre, mål oppe til højre, med kløfter ned i afgrunden, 2 checkpoints og Bastians Kaboomer. Hovedruten kræver kun hop.
+- Fjernede de usynlige vægge: uden for banen er der luft (`IsSolidTile`). Det gælder også kæden og Kaboomeren. 42 tests.
 - Byggede bjerget på branch `bjerg`: bane fra `levels/bjerg1.txt`, kollision, kamera der følger med op, checkpoints (flag), store fald sender tilbage, mål på toppen med tid. `L` genindlæser banen.
 - Rettet efter review: at hænge i kæden under en lavere partner tæller ikke længere som stort fald; mellemrum i enden af banelinjer gør ikke banen bredere (30 tests).
 - Koblede bjerget på `src/main.cpp` (kollision, kæden over klippen, reset, kamera, tegning). Tilføjede `make test` (28 tests).

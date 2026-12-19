@@ -125,3 +125,17 @@ TEST(caught_by_lower_partner_is_not_big_fall) {
     StepMountain(m, At(140, 880), At(180, 1000), 0.01f, false, false);
     CHECK(!StepMountain(m, At(140, 1220, false), At(180, 1000), 0.01f, false, false));
 }
+
+TEST(camera_follows_right) {
+    Level l;
+    std::string wide;
+    for (int i = 0; i < 6; i++) wide += std::string(40, '.') + "\n";
+    wide += "S" + std::string(39, '.') + "\n" + std::string(40, '#') + "\n";
+    ParseLevel(l, wide);  // 40 tiles = 1600 px wide, screen is 320
+    Mountain m;
+    InitMountainFromLevel(m, l, 320, 160);
+    float startX = m.cam.target.x;
+    for (int i = 0; i < 200; i++) StepMountain(m, At(800, 260), At(840, 260), 0.05f, false, false);
+    CHECK(m.cam.target.x > startX + 500);
+    CHECK(m.cam.target.x > 810 && m.cam.target.x < 830);
+}

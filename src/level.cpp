@@ -68,9 +68,8 @@ bool LoadLevel(Level& level, const char* path) {
 }
 
 bool IsSolidTile(const Level& level, int col, int row) {
-    if (row < 0) return false;                       // open sky above the top
-    if (col < 0 || col >= level.width) return true;  // walls at the sides
-    if (row >= level.height) return true;            // rock below the bottom
+    // Outside the level there is only air: no invisible walls, an abyss below.
+    if (row < 0 || row >= level.height || col < 0 || col >= level.width) return false;
     return level.tiles[(size_t)row * level.width + col] == '#';
 }
 
