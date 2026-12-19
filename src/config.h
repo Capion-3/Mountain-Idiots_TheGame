@@ -1,0 +1,52 @@
+#pragma once
+// All gameplay tuning in one place. Units: pixels, seconds, "player masses".
+
+namespace cfg {
+
+// Window / simulation
+constexpr int   SCREEN_W   = 1280;
+constexpr int   SCREEN_H   = 720;
+constexpr float FIXED_DT   = 1.0f / 120.0f;  // gameplay step
+constexpr int   SUBSTEPS   = 16;             // physics substeps per gameplay step
+constexpr float GRAVITY    = 1800.0f;
+
+// Player
+constexpr float PLAYER_SIZE     = 40.0f;
+constexpr float PLAYER_MASS     = 1.0f;
+constexpr float GROUND_SPEED    = 320.0f;   // top walking speed
+constexpr float GROUND_ACCEL    = 3000.0f;  // speeding up / turning on the ground
+constexpr float GROUND_FRICTION = 1200.0f;  // slowing down with no input (< GRAVITY, so a
+                                            // hanging partner drags you unless you grip)
+constexpr float AIR_ACCEL       = 1100.0f;  // steering / swing pumping in the air
+constexpr float AIR_MAX_SPEED   = 320.0f;   // input can't push faster than this (the chain can)
+constexpr float SWING_ACCEL     = 1200.0f;  // pumping while hanging on a taut chain
+constexpr float SWING_MAX_SPEED = 950.0f;
+constexpr float JUMP_SPEED      = 680.0f;
+constexpr float JUMP_BUFFER     = 0.10f;    // jump pressed slightly early still counts
+constexpr float WALL_JUMP_PUSH  = 280.0f;   // sideways kick when jumping off a wall grip
+constexpr float GRIP_REACH      = 3.0f;     // how close to a surface you must be to grip
+constexpr float REGRIP_COOLDOWN = 0.25f;    // after jumping off a grip
+
+// Chain
+constexpr float CHAIN_LENGTH      = 240.0f;   // rest length between player centers
+constexpr int   CHAIN_SEGMENTS    = 16;
+constexpr float CHAIN_MASS        = 0.4f;     // total mass of the links (a player is 1.0)
+constexpr float CHAIN_COMPLIANCE  = 0.0025f;  // per-link softness: higher = more elastic
+constexpr int   CHAIN_ITERATIONS  = 2;        // solver passes per substep
+constexpr float CHAIN_MAX_STRETCH = 0.35f;    // hard cap: never longer than +35%
+constexpr float CHAIN_DAMPING     = 6.0f;     // kills bungee bouncing between the players
+constexpr float CHAIN_LINK_DRAG   = 2.0f;     // air drag on the links themselves
+constexpr float CHAIN_FRICTION    = 0.03f;     // links sliding over terrain (Coulomb mu)
+constexpr float CHAIN_LINK_RADIUS = 4.0f;
+
+// Kaboomer (exploding enemy)
+constexpr float KABOOMER_SIZE         = 36.0f;
+constexpr float KABOOMER_SPEED        = 90.0f;
+constexpr float KABOOMER_NOTICE_RANGE = 450.0f;  // starts walking toward you
+constexpr float KABOOMER_TRIGGER_RANGE = 70.0f;  // lights the fuse
+constexpr float KABOOMER_FUSE_TIME    = 1.0f;    // seconds of blinking before the bang
+constexpr float KABOOMER_BLAST_RADIUS = 170.0f;  // players inside this get launched
+constexpr float KABOOMER_BLAST_POWER  = 1800.0f; // launch speed right at the center
+constexpr float KABOOMER_RESPAWN_TIME = 3.0f;
+
+}  // namespace cfg

@@ -2,6 +2,9 @@
 
 TARGET     := mountainidiots
 SRC        := $(wildcard src/*.cpp)
+HDR        := $(wildcard src/*.h)
+TEST_SRC   := tests/physics_test.cpp $(filter-out src/main.cpp,$(SRC))
+TEST_BIN   := build/physics_test
 RAYLIB_DIR := vendor/raylib/src
 RAYLIB_LIB := $(RAYLIB_DIR)/libraylib.a
 
@@ -19,11 +22,11 @@ else
     LDLIBS := -lopengl32 -lgdi32 -lwinmm
 endif
 
-.PHONY: all run clean distclean
+.PHONY: all run test clean distclean
 
 all: $(TARGET)
 
-$(TARGET): $(SRC) $(RAYLIB_LIB)
+$(TARGET): $(SRC) $(HDR) $(RAYLIB_LIB)
 	$(CXX) $(CXXFLAGS) $(SRC) -o $@ $(RAYLIB_LIB) $(LDLIBS)
 
 $(RAYLIB_LIB):
@@ -33,8 +36,16 @@ $(RAYLIB_LIB):
 run: $(TARGET)
 	./$(TARGET)
 
+# Headless physics tests (no window)
+test: $(TEST_BIN)
+	./$(TEST_BIN)
+
+$(TEST_BIN): $(TEST_SRC) $(HDR) $(RAYLIB_LIB)
+	@mkdir -p build
+	$(CXX) $(CXXFLAGS) $(TEST_SRC) -o $@ $(RAYLIB_LIB) $(LDLIBS)
+
 clean:
-	rm -f $(TARGET)
+	rm -rf $(TARGET) build
 
 # Also rebuilds raylib next time
 distclean: clean
