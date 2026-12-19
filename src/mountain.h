@@ -49,7 +49,8 @@ bool StepMountain(Mountain& m, PlayerView p1, PlayerView p2, float frameTime,
 // Same as StepMountain, but reads R and L from the keyboard.
 bool UpdateMountain(Mountain& m, Vector2 p1, bool p1Grounded, Vector2 p2, bool p2Grounded, float frameTime);
 
-Vector2 RespawnPoint(const Mountain& m);  // active checkpoint, or S
+Vector2 RespawnPoint(const Mountain& m);
+void RestoreCrumbles(Mountain& m);        // every crumbled '%' rock back (on respawn)  // active checkpoint, or S
 
 void DrawMountainBackground(const Mountain& m);                // sky + distant mountains, before BeginMode2D
 void DrawMountainWorld(const Mountain& m);                     // inside BeginMode2D

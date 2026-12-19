@@ -114,3 +114,18 @@ TEST(kaboomer_pupil_looks_at_target_in_whole_pixels) {
     Vector2 calm = KaboomerPupilOffset({ 0, 0 }, { 0, -100 }, 0.0f);  // calm: the lid covers the top
     CHECK(calm.y >= 0);
 }
+
+TEST(tile_art_for_ice_and_crumbling_rock) {
+    Level l = Make("S...\n~~%#\n~~%#");
+    CHECK(TileArtAt(l, 0, 1) == TileArt::IceTop);   // ice with air above: frosty top
+    CHECK(TileArtAt(l, 0, 2) == TileArt::Ice);
+    CHECK(TileArtAt(l, 2, 1) == TileArt::Crumble);
+    CHECK(TileArtAt(l, 2, 2) == TileArt::Crumble);
+    CHECK(TileArtAt(l, 3, 2) != TileArt::Crumble);
+}
+
+TEST(theme_sky_colours_differ) {
+    CHECK(ColorToInt(ThemeSkyTop("night")) != ColorToInt(ThemeSkyTop("day")));
+    CHECK(ColorToInt(ThemeSkyTop("dusk")) != ColorToInt(ThemeSkyTop("day")));
+    CHECK(ColorToInt(ThemeSkyTop("whatever")) == ColorToInt(ThemeSkyTop("day")));
+}

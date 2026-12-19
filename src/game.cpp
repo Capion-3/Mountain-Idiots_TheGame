@@ -29,6 +29,7 @@ void InitGameFromLevel(Game& g, const Level& level) {
 }
 
 void ResetGame(Game& g) {
+    RestoreCrumbles(g.mountain);  // crumbled rock is back after a respawn (Josefine)
     Vector2 spawn = RespawnPoint(g.mountain);
     ResetPlayer(g.p1, { spawn.x - 40.0f, spawn.y });
     ResetPlayer(g.p2, { spawn.x + 40.0f, spawn.y });
@@ -138,7 +139,7 @@ void DrawGame(const Game& g) {
     DrawMountainHud(g.mountain, cfg::SCREEN_W, cfg::SCREEN_H);
     if (g.showControls)
         DrawText("P1: A/D W, LShift grip/climb, S push/grab   P2: arrows, RShift grip/climb, Down push/grab   R checkpoint  L reload  Esc pause  M levels  F1 debug",
-                 20, 20, 18, DARKGRAY);
+                 20, 20, 18, g.mountain.level.theme == "night" ? LIGHTGRAY : DARKGRAY);
     if (g.debug) {
         DrawText(TextFormat("chain stretch: %3.0f%%", (ChainStretch(g.chain, g.p1.body, g.p2.body) - 1.0f) * 100.0f),
                  20, 46, 18, DARKGRAY);

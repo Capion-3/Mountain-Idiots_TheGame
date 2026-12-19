@@ -198,3 +198,11 @@ TEST(checkpoint_respawn_keeps_gems_and_restores_crumbled_rock) {
     CHECK(m.gemsCollected == 1);
     CHECK(IsSolidTile(m.level, 2, 5));
 }
+
+TEST(restore_crumbles_brings_back_rock) {
+    Mountain m = MakeHaz();
+    StepMountain(m, At(100, 180), At(300, 180), 0.8f, false, false);
+    CHECK(!IsSolidTile(m.level, 2, 5));
+    RestoreCrumbles(m);
+    CHECK(IsSolidTile(m.level, 2, 5));
+}
