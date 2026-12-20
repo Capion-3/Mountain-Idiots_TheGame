@@ -61,7 +61,7 @@ Camera2D PixelCamera(const Mountain& m);
 // The cave (Josefine): "@theme cave" is dark - you only see near lights.
 bool IsDarkTheme(const std::string& theme);
 struct LightSpot { Vector2 pos; float radius; };
-// Lights in a dark level: the two players (P1 sees further with the film lamp), every
+// Lights in a dark level: the two players (both the same, small), every
 // glowing crystal 'c', and the goal (the film set's lights).
 std::vector<LightSpot> CaveLights(const Mountain& m, Vector2 p1, Vector2 p2);
 // Darkness over the whole screen with holes around the lights, in chunky pixel steps.

@@ -18,12 +18,13 @@ TEST(crystals_and_stalactites_are_decorations) {
     CHECK(!IsSolidTile(l, 0, 0));  // just pictures, not rock
 }
 
-TEST(cave_lights_come_from_players_lamp_and_crystals) {
+TEST(cave_lights_come_from_players_and_crystals) {
     Mountain m;
     CHECK(ParseLevel(m.level, "@theme cave\n@cargo lamp\nc.......\n........\nS.......\n########"));
     std::vector<LightSpot> lights = CaveLights(m, { 100, 100 }, { 300, 100 });
     CHECK(lights.size() == 3);                     // two players + one crystal
-    CHECK(lights[0].radius > lights[1].radius);    // P1 carries the lamp: sees further
+    CHECK(lights[0].radius == lights[1].radius);   // both players see equally far (Josefine)
+    CHECK(lights[0].radius <= 150.0f);             // a small circle: the cave should feel dark
     CHECK(lights[2].radius < lights[1].radius);    // a crystal lights a little
 }
 

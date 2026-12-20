@@ -461,13 +461,12 @@ bool IsDarkTheme(const std::string& theme) { return theme == "cave"; }
 
 std::vector<LightSpot> CaveLights(const Mountain& m, Vector2 p1, Vector2 p2) {
     std::vector<LightSpot> out;
-    bool lamp = CargoKind(m.level.cargo) == Cargo::Lamp && !m.won;
-    out.push_back({ p1, lamp ? 260.0f : 180.0f });  // P1 carries the cargo: the lamp lights the way
-    out.push_back({ p2, 180.0f });
+    out.push_back({ p1, 140.0f });  // both players see equally far, and not too far: it's a cave
+    out.push_back({ p2, 140.0f });
     for (const Decoration& d : m.level.decorations)
-        if (d.kind == 'c') out.push_back({ d.pos, 100.0f });
+        if (d.kind == 'c') out.push_back({ d.pos, 85.0f });
     if (m.level.hasGoal)
-        out.push_back({ { m.level.goal.x + TILE * 0.5f, m.level.goal.y + TILE * 0.5f }, 170.0f });
+        out.push_back({ { m.level.goal.x + TILE * 0.5f, m.level.goal.y + TILE * 0.5f }, 150.0f });
     return out;
 }
 

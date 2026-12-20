@@ -92,7 +92,7 @@ Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, 
 
 ## Log
 ### 2026-12-20
-- **Job 5: Grotten** (`levels/level5.txt`, laves af `tools/make_level5.py`). Nyt tema `@theme cave`: mørk sten med mos (ingen sne), grotte-baggrund med drypsten, ingen skyer. **Mørke**: man ser kun ved lys (spillerne, Rudys filmlampe der lyser længere, krystaller `c`, filmsettet ved målet) - tegnet i et kvart-opløst lag, så lyset falder i grove pixeltrin. Nye banetegn `c` krystal (lyser) og `i` drypsten (pynt, hænger fra klippen). Sikker rute: smuldrende bro; modig rute: pisken (ædelsten midt over kløften). Last: filmlampe, kunde: instruktør. Grafik: `art/cave.py`. Tests i `tests/cave_test.cpp`.
+- **Job 5: Grotten** (`levels/level5.txt`, laves af `tools/make_level5.py`). Nyt tema `@theme cave`: mørk sten med mos (ingen sne), grotte-baggrund med drypsten, ingen skyer. **Mørke**: man ser kun ved lys (begge spillere lige langt og ikke for langt, krystaller `c`, filmsettet ved målet) - tegnet i et kvart-opløst lag, så lyset falder i grove pixeltrin. Nye banetegn `c` krystal (lyser) og `i` drypsten (pynt, hænger fra klippen). Sikker rute: smuldrende bro; modig rute: pisken (ædelsten midt over kløften). Last: filmlampe, kunde: instruktør. Grafik: `art/cave.py`. Tests i `tests/cave_test.cpp`.
 - **Intro, dagbog, opslagstavle-Job board, butik-Shop, synlig last:**
   - *Intro* første gang man åbner Expeditions: 3 sider (vi er et fragtfirma, kæden, sådan virker det). Huskes som `intro=` i savegame.
   - *Diary* på Base camp: alt fra historien, man har set (intro, anmeldelse, konkurrenten, postkort), kan læses igen.
