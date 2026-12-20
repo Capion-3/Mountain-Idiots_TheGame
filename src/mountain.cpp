@@ -1,4 +1,5 @@
 #include "mountain.h"
+#include "story.h"
 #include "font.h"
 
 #include "sprites.h"
@@ -302,6 +303,21 @@ void DrawMountainWorld(const Mountain& m) {
             // Golden summit flag with a star (20x32, pole near the left, foot on the ground).
             Texture2D t = Sprites().summitFlag;
             DrawArt(t, { g.x - 14.0f, g.y + TILE * 0.5f - t.height * ART_SCALE + 2.0f });
+            // The client waits next to the flag, looking at you; when you arrive they get the cargo.
+            Cargo c = CargoKind(m.level.cargo);
+            if (c != Cargo::None) {
+                Texture2D who = Sprites().clients[(int)c - 1];
+                Vector2 feet = { g.x + 50.0f, g.y + TILE * 0.5f + 2.0f };
+                DrawArtFeet(who, feet, -1);
+                if (m.won) {
+                    Texture2D cargo = Sprites().cargo[(int)c - 1];
+                    float hop = roundf(fabsf(sinf((float)GetTime() * 6.0f)) * 3.0f) * 2.0f;
+                    DrawArtFeet(cargo, { feet.x, feet.y - who.height * ART_SCALE - 4.0f - hop }, 1);
+                    const char* thanks = "Thanks!";
+                    DrawUI(thanks, (int)(feet.x - MeasureUI(thanks, 18) / 2),
+                           (int)(feet.y - who.height * ART_SCALE - cargo.height * ART_SCALE - 30.0f), 18, RAYWHITE);
+                }
+            }
         } else {
             DrawFlag(g, { 255, 205, 80, 255 }, false);
         }
@@ -424,4 +440,12 @@ void DrawMountainHud(const Mountain& m, int screenW, int screenH) {
                                        : TextFormat("Time: %s", time);
     DrawUI(title, (screenW - MeasureUI(title, 60)) / 2, 100, 60, RAYWHITE);
     DrawUI(sub, (screenW - MeasureUI(sub, 32)) / 2, 175, 32, RAYWHITE);
+}
+
+void DrawCarriedCargo(const Mountain& m, Vector2 carrierPos, int facing) {
+    Cargo c = CargoKind(m.level.cargo);
+    if (c == Cargo::None || m.won || !Sprites().loaded) return;  // delivered: the client has it now
+    Texture2D t = Sprites().cargo[(int)c - 1];
+    // strapped to the back: behind the player, a little up
+    DrawArtFeet(t, { roundf(carrierPos.x - facing * 14.0f), roundf(carrierPos.y + 8.0f) }, facing);
 }

@@ -1,5 +1,6 @@
 @job Carry a selfie stick to the top. Don't ask.
 @client An influencer
+@cargo selfie
 @quote My followers need content NOW.
 @review1 Unfollowed.
 @review2 Mid. 4 likes.

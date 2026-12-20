@@ -347,6 +347,17 @@ TEST(app_play_again_keeps_characters) {
 }
 
 // ---------------------------------------------------------------- Idiot Expeditions
+
+// Main menu -> Expeditions, past the intro (shown the first time) -> Base camp.
+static bool OpenExpeditions(App& app) {
+    if (!Choose(app, "Expeditions")) return false;
+    for (int i = 0; i < 10 && app.screen == Screen::Intro; i++) {
+        AppInput in{};
+        in.confirm = true;
+        StepApp(app, in, 0.0f);
+    }
+    return app.screen == Screen::BaseCamp;
+}
 static std::string MakeJobs() {
     fs::path dir = fs::temp_directory_path() / "mountainidiots_jobs_test";
     fs::remove_all(dir);
@@ -398,7 +409,7 @@ static void WinJob(App& app) {
 TEST(expedition_base_camp) {
     App app;
     InitApp(app, MakeJobs().c_str(), FreshSave().c_str());
-    CHECK(Choose(app, "Expeditions"));
+    CHECK(OpenExpeditions(app));
     CHECK(app.screen == Screen::BaseCamp);
     CHECK(app.career.money == 0);
     CHECK(HasItemStarting(app, "Next job"));
@@ -409,7 +420,7 @@ TEST(expedition_base_camp) {
 TEST(expedition_job_board_locks_by_stars) {
     App app;
     InitApp(app, MakeJobs().c_str(), FreshSave().c_str());
-    Choose(app, "Expeditions");
+    OpenExpeditions(app);
     CHECK(Choose(app, "Job board"));
     CHECK(app.screen == Screen::Jobs);
     CHECK(app.jobs.size() == 2);
@@ -425,7 +436,7 @@ TEST(expedition_win_pays_saves_and_shows_payday) {
     std::string save = FreshSave();
     App app;
     InitApp(app, MakeJobs().c_str(), save.c_str());
-    Choose(app, "Expeditions");
+    OpenExpeditions(app);
     ChooseStarting(app, "Next job");
     StepApp(app, Enter(), 0.0f);  // characters: go
     CHECK(app.screen == Screen::Playing);
@@ -445,7 +456,7 @@ TEST(expedition_win_pays_saves_and_shows_payday) {
 TEST(expedition_payday_count_up_can_be_skipped) {
     App app;
     InitApp(app, MakeJobs().c_str(), FreshSave().c_str());
-    Choose(app, "Expeditions");
+    OpenExpeditions(app);
     ChooseStarting(app, "Next job");
     StepApp(app, Enter(), 0.0f);
     app.game.mountain.won = true;
@@ -462,7 +473,7 @@ TEST(expedition_shop_buys_and_applies_gear) {
     App app;
     InitApp(app, MakeJobs().c_str(), save.c_str());
     app.career.money = 1000;
-    Choose(app, "Expeditions");
+    OpenExpeditions(app);
     CHECK(Choose(app, "Shop"));
     CHECK(app.screen == Screen::Shop);
     CHECK(ChooseStarting(app, "Spring boots"));
@@ -482,7 +493,7 @@ TEST(expedition_crew_hire_and_only_hired_can_climb) {
     App app;
     InitApp(app, MakeJobs().c_str(), FreshSave().c_str());
     app.career.money = 300;
-    Choose(app, "Expeditions");
+    OpenExpeditions(app);
     CHECK(Choose(app, "Crew"));
     CHECK(app.screen == Screen::Crew);
     CHECK(ChooseStarting(app, "Big Bjorn"));
@@ -513,7 +524,7 @@ TEST(every_menu_label_fits_on_a_button) {
     CHECK(AllLabelsFit(app, "main menu"));
     CHECK(Choose(app, "Settings"));    CHECK(AllLabelsFit(app, "settings"));    StepApp(app, Back(), 0);
     CHECK(Choose(app, "Free play"));   CHECK(AllLabelsFit(app, "levels"));      StepApp(app, Back(), 0);
-    CHECK(Choose(app, "Expeditions")); CHECK(AllLabelsFit(app, "base camp"));
+    CHECK(OpenExpeditions(app)); CHECK(AllLabelsFit(app, "base camp"));
     CHECK(Choose(app, "Job board"));   CHECK(AllLabelsFit(app, "job board"));   StepApp(app, Back(), 0);
     CHECK(Choose(app, "Shop"));        CHECK(AllLabelsFit(app, "shop"));        StepApp(app, Back(), 0);
     CHECK(Choose(app, "Crew"));        CHECK(AllLabelsFit(app, "crew"));        StepApp(app, Back(), 0);
@@ -543,7 +554,7 @@ TEST(finishing_act_one_shows_the_postcard_once) {
     App app;
     InitApp(app, MakeActJobs().c_str(), save.c_str());
     for (const char* f : { "level1.txt", "level2.txt", "level3.txt" }) RecordStars(app.career, f, 1);
-    Choose(app, "Expeditions");
+    OpenExpeditions(app);
     CHECK(Choose(app, "Job board"));
     CHECK(ChooseStarting(app, "Level 4"));
     StepApp(app, Enter(), 0.0f);           // characters: go
@@ -558,4 +569,53 @@ TEST(finishing_act_one_shows_the_postcard_once) {
     Career saved;
     CHECK(LoadCareer(saved, save.c_str()));
     CHECK(saved.postcardsSeen == 1);
+}
+
+// Story (Josefine): the first time you open Expeditions you get the intro (we're a
+// delivery company), then Base camp. Never again after that; the Diary has it.
+TEST(intro_before_the_first_mission_then_never_again) {
+    std::string save = FreshSave();
+    App app;
+    InitApp(app, MakeJobs().c_str(), save.c_str());
+    CHECK(Choose(app, "Expeditions"));
+    CHECK(app.screen == Screen::Intro);
+    for (int i = 0; i < 10 && app.screen == Screen::Intro; i++) StepApp(app, Enter(), 0.0f);
+    CHECK(app.screen == Screen::BaseCamp);
+    CHECK(app.career.introSeen);
+    CHECK(Choose(app, "Main menu"));
+    CHECK(Choose(app, "Expeditions"));
+    CHECK(app.screen == Screen::BaseCamp);    // not again
+    CHECK(Choose(app, "Diary"));
+    CHECK(app.screen == Screen::Diary);
+    CHECK(HasItem(app, "How it started"));
+}
+
+// Job board = notes on a cork board, Shop = items on a shelf (Josefine): both are grids,
+// moved around with the arrow keys / A-D, with Back under them.
+static AppInput Key(bool up, bool down, bool left, bool right) {
+    AppInput in{};
+    in.up = up; in.down = down; in.p2Left = left; in.p2Right = right;
+    return in;
+}
+
+TEST(job_board_and_shop_are_grids) {
+    App app;
+    InitApp(app, MakeJobs().c_str(), FreshSave().c_str());
+    CHECK(OpenExpeditions(app));
+    CHECK(Choose(app, "Job board"));
+    Menu* m = CurrentMenu(app);
+    m->selected = 0;
+    StepApp(app, Key(false, false, false, true), 0); CHECK(m->selected == 1);   // right: next note
+    StepApp(app, Key(false, false, false, true), 0); CHECK(m->selected == 1);   // no note further right
+    StepApp(app, Key(false, false, true, false), 0); CHECK(m->selected == 0);   // left
+    StepApp(app, Key(false, true, false, false), 0);                            // down: under the board
+    CHECK(m->items[m->selected].label == "Back");
+    StepApp(app, Key(true, false, false, false), 0);                            // up: back to the notes
+    CHECK(m->items[m->selected].label != "Back");
+    StepApp(app, AppInput{ .back = true }, 0);
+    CHECK(Choose(app, "Shop"));
+    m = CurrentMenu(app);
+    m->selected = 0;
+    for (int i = 0; i < 6; i++) StepApp(app, Key(false, false, false, true), 0);
+    CHECK(m->selected == GEAR_COUNT - 1);                                       // the last thing on the shelf
 }

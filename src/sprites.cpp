@@ -147,6 +147,12 @@ void LoadSprites() {
     s.fartBomb = LoadArt("effects/fart_bomb", ok);
     s.bow = LoadArt("items/bow", ok); s.whip = LoadArt("items/whip", ok); s.arrow = LoadArt("items/arrow", ok);
     s.helicopter = LoadArt("decor/helicopter", ok);
+    s.corkBoard = LoadArt("ui/cork_board", ok); s.note = LoadArt("ui/note", ok); s.noteLocked = LoadArt("ui/note_locked", ok);
+    s.wallWood = LoadArt("ui/wall_wood", ok);   s.shelf = LoadArt("ui/shelf", ok); s.tag = LoadArt("ui/tag", ok);
+    const char* cargo[4] = { "pizza", "selfie", "flag", "cocoa" };
+    for (int i = 0; i < 4; i++) s.cargo[i] = LoadArt((std::string("items/cargo/") + cargo[i]).c_str(), ok);
+    const char* clients[4] = { "hiker", "influencer", "boss", "watcher" };
+    for (int i = 0; i < 4; i++) s.clients[i] = LoadArt((std::string("characters/clients/") + clients[i]).c_str(), ok);
     s.loaded = ok;
 }
 
@@ -175,6 +181,9 @@ void UnloadSprites() {
     for (Texture2D& t : s.wolf) unload(t);
     for (Texture2D& t : s.gull) unload(t);
     unload(s.fartBomb); unload(s.bow); unload(s.whip); unload(s.arrow); unload(s.helicopter);
+    for (Texture2D& t : s.cargo) unload(t);
+    for (Texture2D& t : s.clients) unload(t);
+    for (Texture2D* t : { &s.corkBoard, &s.note, &s.noteLocked, &s.wallWood, &s.shelf, &s.tag }) unload(*t);
     s.crumble[0] = {};  // was unloaded as tiles[Crumble]
     for (auto& kv : g_backgrounds)
         for (Texture2D& t : kv.second) UnloadTexture(t);

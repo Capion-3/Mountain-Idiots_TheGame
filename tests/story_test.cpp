@@ -104,3 +104,53 @@ TEST(jobs_get_harder_pay_more_and_need_more_stars) {
         prev = l;
     }
 }
+
+TEST(level_cargo_directive) {
+    Level l;
+    CHECK(ParseLevel(l, "@cargo pizza\nS.\n##"));
+    CHECK(l.cargo == "pizza");
+    CHECK(CargoKind("pizza") == Cargo::Pizza);
+    CHECK(CargoKind("cocoa") == Cargo::Cocoa);
+    CHECK(CargoKind("") == Cargo::None);
+    CHECK(CargoKind("banana") == Cargo::None);
+}
+
+TEST(every_job_delivers_something) {
+    for (int n = 1; n <= 4; n++) {
+        Level l;
+        CHECK(LoadLevel(l, ("levels/level" + std::to_string(n) + ".txt").c_str()));
+        CHECK(CargoKind(l.cargo) != Cargo::None);
+    }
+}
+
+TEST(intro_has_pages_that_say_we_deliver_things) {
+    CHECK(IntroPageCount() >= 3);
+    bool delivery = false;
+    for (int i = 0; i < IntroPageCount(); i++)
+        if (std::string(IntroPage(i).text).find("deliver") != std::string::npos) delivery = true;
+    CHECK(delivery);
+}
+
+TEST(diary_grows_with_the_story) {
+    Career c;
+    auto fresh = Diary(c, 0, 0);
+    CHECK(!fresh.empty());                      // the intro is always there
+    c.postcardsSeen = 1;
+    auto later = Diary(c, 1, 4);
+    CHECK(later.size() > fresh.size());         // notes and the postcard are added
+    for (const DiaryEntry& e : later) {
+        CHECK(std::string(e.title).size() <= 22);  // fits a menu button
+        CHECK(!std::string(e.text).empty());
+    }
+}
+
+TEST(intro_seen_is_saved) {
+    std::string path = (std::filesystem::temp_directory_path() / "mi_intro_save.txt").string();
+    Career c;
+    c.introSeen = true;
+    CHECK(SaveCareer(c, path.c_str()));
+    Career back;
+    CHECK(LoadCareer(back, path.c_str()));
+    CHECK(back.introSeen);
+    std::remove(path.c_str());
+}

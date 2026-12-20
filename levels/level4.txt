@@ -1,5 +1,6 @@
 @job Bring hot cocoa to the night watch
 @client Yeti Watch Club
+@cargo cocoa
 @quote We saw it! Probably!
 @review1 Cocoa was ice. Like the yeti.
 @review2 Warm-ish. Thanks.

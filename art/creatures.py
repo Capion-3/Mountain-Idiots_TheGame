@@ -309,6 +309,137 @@ def helicopter():
 
 
 # ---------------------------------------------------------------------------
+# Cargo: what the jobs deliver (14 x 14)
+# ---------------------------------------------------------------------------
+BOX, BOXD, BOXL = rgb("d9a66b"), rgb("a8703f"), rgb("f1d29b")
+CO = rgb("4e3328")
+
+
+def pizza():
+    rows = [
+        "..............",
+        "..............",
+        "..............",
+        "kkkkkkkkkkkkkk",
+        "kLLLLLLLLLLLLk",
+        "kLBBBBBBBBBBLk",
+        "kLBByyyyyyBBLk",
+        "kLBBBryryBBBLk",
+        "kLBBBBryBBBBLk",
+        "kLBBBBBBBBBBLk",
+        "kDDDDDDDDDDDDk",
+        "kkkkkkkkkkkkkk",
+        "..............",
+        "..............",
+    ]
+    return grid(rows, {"k": CO, "L": BOXL, "B": BOX, "D": BOXD, "r": rgb("e0473c"), "y": rgb("f6c453")})
+
+
+def selfie():
+    rows = [
+        ".........kkkk.",
+        "........kbbbbk",
+        "........kbwbbk",
+        "........kbbbbk",
+        ".........kkkk.",
+        "........kgk...",
+        ".......kgk....",
+        "......kgk.....",
+        ".....kgk......",
+        "....kgk.......",
+        "...kgk........",
+        "..kddk........",
+        ".kddk.........",
+        "..kk..........",
+    ]
+    return grid(rows, {"k": rgb("2f2a3a"), "b": rgb("5b6b8a"), "w": rgb("a8d8f0"), "g": rgb("c3cad6"),
+                       "d": rgb("3a3448")})
+
+
+def company_flag():
+    rows = [
+        ".kk...........",
+        ".kpkkkkkkkkk..",
+        ".kprrrrrrrrrk.",
+        ".kprwwrwwwrrk.",
+        ".kprrwrrwrrrk.",
+        ".kprwwrwwwrrk.",
+        ".kprrrrrrrrk..",
+        ".kpkkkkkkkk...",
+        ".kpk..........",
+        ".kpk..........",
+        ".kpk..........",
+        ".kpk..........",
+        "kkpkk.........",
+        "kkkkk.........",
+    ]
+    return grid(rows, {"k": CO, "p": BOX, "r": rgb("e0473c"), "w": rgb("ffffff")})
+
+
+def cocoa():
+    rows = [
+        "...w..w.......",
+        "....w..w......",
+        "...w..w.......",
+        "..kkkkkkkk....",
+        "..kccccccc k..".replace(" ", "k"),
+        "..kMMMMMMMkkk.",
+        "..kMLMMMMMk.k.",
+        "..kMLMMMMMk.k.",
+        "..kMMMMMMMkkk.",
+        "..kMMMMMMMk...",
+        "..kDDDDDDDk...",
+        "...kkkkkkk....",
+        "..............",
+        "..............",
+    ]
+    return grid(rows, {"k": CO, "c": rgb("6b4027"), "M": rgb("e0473c"), "L": rgb("f28b7f"),
+                       "D": rgb("a8423a"), "w": rgb("e3ebf3")})
+
+
+# ---------------------------------------------------------------------------
+# Clients waiting at the summit (16 x 24, like small players; face right, flipped in game)
+# ---------------------------------------------------------------------------
+SKIN, SKIN_D, EYES = rgb("f6cfae"), rgb("d9a58a"), rgb("2a2230")
+
+
+def client(kind):
+    jackets = {"hiker": ("5fa55a", "3f7a3e"), "influencer": ("e86fa3", "b44a7c"),
+               "boss": ("6b7080", "4a4e5c"), "watcher": ("b9a46a", "8a7748")}
+    jl, jd = (rgb(c) for c in jackets[kind])
+    img = blank(16, 24)
+    if kind == "hiker":                                  # big backpack behind
+        rect(img, 1, 11, 4, 8, rgb("a8703f")); rect(img, 1, 11, 4, 1, rgb("d9a66b"))
+    rect(img, 4, 12, 9, 8, jl)                           # jacket
+    rect(img, 4, 18, 9, 2, jd)
+    rect(img, 5, 20, 3, 3, rgb("3a3448")); rect(img, 9, 20, 3, 3, rgb("3a3448"))  # legs
+    rect(img, 5, 23, 3, 1, rgb("4e3328")); rect(img, 9, 23, 3, 1, rgb("4e3328"))  # boots
+    for y in range(3, 12):                               # head
+        for x in range(3, 14):
+            dx, dy = (x + 0.5 - 8.5) / 5.6, (y + 0.5 - 7.5) / 4.8
+            if dx * dx + dy * dy <= 1.0:
+                put(img, x, y, SKIN if dx < 0.55 else SKIN_D)
+    put(img, 10, 7, EYES); put(img, 12, 7, EYES)         # eyes (looking right)
+    put(img, 11, 9, rgb("b0705a"))                       # mouth
+    if kind == "hiker":                                  # orange beanie
+        rect(img, 3, 2, 11, 3, rgb("f2a03d")); rect(img, 3, 4, 11, 1, rgb("c97a24")); put(img, 8, 1, rgb("f2a03d"))
+    elif kind == "influencer":                           # sunglasses, phone up, blond hair
+        rect(img, 3, 2, 11, 3, rgb("f6d46b")); put(img, 3, 5, rgb("f6d46b")); put(img, 3, 6, rgb("f6d46b"))
+        rect(img, 9, 6, 5, 2, EYES)
+        rect(img, 13, 9, 2, 4, rgb("2f2a3a")); put(img, 13, 9, rgb("a8d8f0"))
+        rect(img, 12, 12, 2, 2, SKIN)
+    elif kind == "boss":                                 # combover, tie
+        rect(img, 4, 3, 9, 2, rgb("6b4027")); put(img, 12, 3, rgb("6b4027")); put(img, 13, 4, rgb("6b4027"))
+        rect(img, 8, 12, 1, 6, rgb("e0473c")); rect(img, 7, 12, 3, 1, rgb("e0473c"))
+        rect(img, 4, 12, 2, 1, rgb("ffffff")); rect(img, 11, 12, 2, 1, rgb("ffffff"))
+    elif kind == "watcher":                              # bucket hat, binoculars
+        rect(img, 2, 3, 13, 1, rgb("7f8f4a")); rect(img, 4, 1, 9, 2, rgb("9aab5c"))
+        rect(img, 10, 6, 2, 2, EYES); rect(img, 13, 6, 2, 2, EYES); put(img, 12, 6, EYES)
+        rect(img, 10, 10, 4, 2, rgb("3a3448"))
+    return outline(img, rgb("3a2c36"))
+
+
+# ---------------------------------------------------------------------------
 OUT = {
     "enemies/yeti/walk_a": yeti("walk_a"), "enemies/yeti/walk_b": yeti("walk_b"),
     "enemies/yeti/arms_up": yeti("arms_up"), "enemies/yeti/stunned": yeti("stunned"),
@@ -319,6 +450,10 @@ OUT = {
     "effects/fart_bomb": fart_bomb(),
     "items/bow": bow(), "items/whip": whip(), "items/arrow": arrow(),
     "decor/helicopter": helicopter(),
+    "items/cargo/pizza": pizza(), "items/cargo/selfie": selfie(), "items/cargo/flag": company_flag(),
+    "items/cargo/cocoa": cocoa(),
+    "characters/clients/hiker": client("hiker"), "characters/clients/influencer": client("influencer"),
+    "characters/clients/boss": client("boss"), "characters/clients/watcher": client("watcher"),
 }
 
 if __name__ == "__main__":

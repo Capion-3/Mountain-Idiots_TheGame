@@ -81,6 +81,7 @@ bool ParseLevel(Level& level, const std::string& text) {
         else if (key == "review2") out.review[1] = value;
         else if (key == "review3") out.review[2] = value;
         else if (key == "yeti") out.yetiOff = value == "off";
+        else if (key == "cargo") out.cargo = value;
     }
     level = out;
     return true;

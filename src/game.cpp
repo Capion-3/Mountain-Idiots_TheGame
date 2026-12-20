@@ -163,6 +163,7 @@ void DrawGame(const Game& g) {
     DrawYetis(g.yetis);
     DrawChain(g.chain, g.p1.body, g.p2.body);
     DrawCoop(g.p1, g.p2, g.chain);
+    DrawCarriedCargo(g.mountain, g.p1.body.pos, g.p1.facing);  // the delivery on P1's back (Josefine)
     DrawPlayer(g.p1);
     DrawPlayer(g.p2);
     EndMode2D();

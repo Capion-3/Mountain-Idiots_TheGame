@@ -33,6 +33,7 @@ static const char* SHOP       = "shop";
 static const char* CREW       = "crew";
 static const char* CAMP       = "camp";
 static const char* CONTINUE   = "continue";
+static const char* DIARY      = "diary";
 
 static std::string fs_filename(const std::string& path) { return std::filesystem::path(path).filename().string(); }
 
@@ -77,7 +78,7 @@ static void LoadJobs(App& app) {
         j.path = it.value;
         j.file = fs_filename(it.value);
         j.number = std::atoi(it.label.c_str() + 6);
-        j.job = l.job; j.client = l.client; j.quote = l.quote; j.pay = l.pay; j.starsNeeded = l.starsNeeded;
+        j.job = l.job; j.client = l.client; j.quote = l.quote; j.cargo = l.cargo; j.pay = l.pay; j.starsNeeded = l.starsNeeded;
         for (int r = 0; r < 3; r++) j.review[r] = l.review[r];
         j.parTime = l.parTime; j.gemsTotal = (int)l.gems.size();
         app.jobs.push_back(j);
@@ -116,7 +117,8 @@ static void ShowBaseCamp(App& app) {
     std::vector<MenuItem> items;
     int next = NextJobIndex(app);
     if (next >= 0) items.push_back({ NEXTJOB, "Next job: Level " + std::to_string(app.jobs[next].number) });
-    items.insert(items.end(), { { JOBS, "Job board" }, { SHOP, "Shop" }, { CREW, "Crew" }, { MAIN, "Main menu" } });
+    items.insert(items.end(), { { JOBS, "Job board" }, { SHOP, "Shop" }, { CREW, "Crew" }, { DIARY, "Diary" },
+                                { MAIN, "Main menu" } });
     ShowMenu(app, app.baseCamp, Screen::BaseCamp, items);
     app.baseCamp.layoutW = cfg::SCREEN_W - 380;  // notice board on the right
 }
@@ -301,6 +303,24 @@ static void DoPaydayChoice(App& app, const std::string& v) {
     else if (v == CAMP) ShowBaseCamp(app);
 }
 
+static void ShowIntro(App& app, int page) {
+    app.introPage = page;
+    bool last = page + 1 >= IntroPageCount();
+    ShowMenu(app, app.introMenu, Screen::Intro, { { CONTINUE, last ? "Let's go!" : "Next" } });
+    app.introMenu.top = 616;
+}
+
+static void ShowDiary(App& app) {
+    std::vector<MenuItem> items;
+    int i = 0;
+    for (const DiaryEntry& e : Diary(app.career, ActsFinished(app.career, JobFiles(app)), Summits(app)))
+        items.push_back({ "entry:" + std::to_string(i++), e.title });
+    items.push_back({ BACK, "Back" });
+    ShowMenu(app, app.diaryMenu, Screen::Diary, items);
+    app.diaryMenu.top = 180;
+    app.diaryMenu.layoutW = cfg::SCREEN_W - 380;  // the page on the right
+}
+
 static void ShowPayday(App& app) {
     const Mountain& m = app.game.mountain;
     JobResult r;
@@ -396,6 +416,8 @@ Menu* CurrentMenu(App& app) {
         case Screen::Crew:        return &app.crewMenu;
         case Screen::Payday:      return &app.paydayMenu;
         case Screen::Postcard:    return &app.postcardMenu;
+        case Screen::Intro:       return &app.introMenu;
+        case Screen::Diary:       return &app.diaryMenu;
         case Screen::Playing:     return nullptr;
         case Screen::JoinSetup:   return &app.joinMenu;
         case Screen::Joined:      return nullptr;
@@ -410,6 +432,47 @@ static std::string PickFromMenu(Menu& m, const AppInput& in) {
     int pick = StepMenu(m, in.up, in.down, in.confirm);
     if (pick < 0) pick = StepMenuMouse(m, in.mouse, in.mouseMoved, in.clicked, in.wheel, cfg::SCREEN_W);
     return pick >= 0 ? m.items[pick].value : "";
+}
+
+// ------------------------------------------------------------ grids (Job board, Shop)
+// The things to pick lie in a grid (notes on the board, gear on the shelf); the last menu
+// item is Back, a normal button under the grid. Arrows / A-D move, Enter or a click picks.
+struct Grid {
+    int cols;
+    Rectangle first;     // the first cell
+    float stepX, stepY;  // from one cell to the next
+    Rectangle back;      // the Back button
+};
+
+static const Grid JOBS_GRID = { 4, { 68, 182, 168, 120 }, 192, 136, { 200, 612, 480, 48 } };
+static const Grid SHOP_GRID = { 5, { 60, 214, 152, 240 }, 152, 0, { 200, 612, 480, 48 } };
+
+static Rectangle GridCell(const Grid& g, int i) {
+    return { g.first.x + (i % g.cols) * g.stepX, g.first.y + (i / g.cols) * g.stepY, g.first.width, g.first.height };
+}
+
+static std::string PickFromGrid(Menu& m, const Grid& g, const AppInput& in) {
+    int n = (int)m.items.size() - 1;  // cells; index n is Back
+    if (n < 0) return "";
+    int& sel = m.selected;
+    bool left = in.p1Left || in.p2Left, right = in.p1Right || in.p2Right;
+    if (sel < n) {
+        if (left && sel % g.cols > 0) sel--;
+        if (right && sel % g.cols < g.cols - 1 && sel + 1 < n) sel++;
+        if (in.up && sel >= g.cols) sel -= g.cols;
+        else if (in.down) sel = sel + g.cols < n ? sel + g.cols : n;
+    } else if (in.up && n > 0) {
+        sel = ((n - 1) / g.cols) * g.cols;  // first note in the last row
+    }
+    if (in.mouseMoved || in.clicked) {
+        for (int i = 0; i <= n; i++) {
+            Rectangle r = i < n ? GridCell(g, i) : g.back;
+            if (!CheckCollisionPointRec(in.mouse, r)) continue;
+            sel = i;
+            if (in.clicked) return m.items[i].value;
+        }
+    }
+    return in.confirm ? m.items[sel].value : "";
 }
 
 static void StepScreens(App& app, const AppInput& in, float frameTime);
@@ -429,7 +492,7 @@ static void StepScreens(App& app, const AppInput& in, float frameTime) {
     switch (app.screen) {
         case Screen::MainMenu: {
             std::string v = PickFromMenu(app.mainMenu, in);
-            if (v == EXPED) ShowBaseCamp(app);
+            if (v == EXPED) { if (app.career.introSeen) ShowBaseCamp(app); else ShowIntro(app, 0); }
             else if (v == LEVELS) { app.expedition = false; ShowLevelSelect(app); }
             else if (v == HOST) { app.expedition = false; if (StartHosting(app)) ShowLevelSelect(app); else ShowMainMenu(app); }
             else if (v == STOPHOST) { StopHosting(app); ShowMainMenu(app); }
@@ -529,12 +592,28 @@ static void StepScreens(App& app, const AppInput& in, float frameTime) {
             else if (v == JOBS) ShowJobs(app, NextJobIndex(app));
             else if (v == SHOP) ShowShop(app);
             else if (v == CREW) ShowCrew(app);
+            else if (v == DIARY) ShowDiary(app);
             else if (v == MAIN) ShowMainMenu(app);
+            break;
+        }
+        case Screen::Intro: {
+            std::string v = in.back ? std::string(CONTINUE) : PickFromMenu(app.introMenu, in);
+            if (v.empty()) break;
+            if (!in.back && app.introPage + 1 < IntroPageCount()) { ShowIntro(app, app.introPage + 1); break; }
+            app.career.introSeen = true;  // Esc skips the rest
+            SaveNow(app);
+            ShowBaseCamp(app);
+            break;
+        }
+        case Screen::Diary: {
+            if (in.back) { ShowBaseCamp(app); break; }
+            std::string v = PickFromMenu(app.diaryMenu, in);
+            if (v == BACK) ShowBaseCamp(app);
             break;
         }
         case Screen::Jobs: {
             if (in.back) { ShowBaseCamp(app); break; }
-            std::string v = PickFromMenu(app.jobsMenu, in);
+            std::string v = PickFromGrid(app.jobsMenu, JOBS_GRID, in);
             int job = IndexAfter(v, "job:");
             if (job >= 0 && Unlocked(app, job)) StartJob(app, job);
             else if (v == BACK) ShowBaseCamp(app);
@@ -542,7 +621,7 @@ static void StepScreens(App& app, const AppInput& in, float frameTime) {
         }
         case Screen::Shop: {
             if (in.back) { ShowBaseCamp(app); break; }
-            std::string v = PickFromMenu(app.shopMenu, in);
+            std::string v = PickFromGrid(app.shopMenu, SHOP_GRID, in);
             int item = IndexAfter(v, "gear:");
             if (item >= 0 && BuyGear(app.career, item)) {
                 SaveNow(app);
@@ -630,8 +709,8 @@ static void DrawCentered(const char* text, int y, int size, Color color) {
     DrawUI(text, (cfg::SCREEN_W - MeasureUI(text, size)) / 2, y, size, color);
 }
 
-static void DrawHelp(const char* text) {
-    DrawCentered(text, cfg::SCREEN_H - 50, 20, (Color){ 60, 60, 70, 255 });
+static void DrawHelp(const char* text, Color color = { 60, 60, 70, 255 }) {
+    DrawCentered(text, cfg::SCREEN_H - 50, 20, color);
 }
 
 static void DrawCharacterSelect(const App& app) {
@@ -731,16 +810,16 @@ static void DrawStars(int earned, float x, float y, float scale) {
 }
 
 // Company money and stars, always in the top-right corner.
-static void DrawWallet(const App& app) {
+static void DrawWallet(const App& app, Color ink = { 50, 50, 60, 255 }) {
     const SpriteSet& art = Sprites();
     const char* money = TextFormat("$%d", app.career.money);
     const char* stars = TextFormat("%d", TotalStars(app.career));
     int mw = MeasureUI(money, 32), sw = MeasureUI(stars, 32);
     int x = cfg::SCREEN_W - 30 - mw;
-    DrawUI(money, x, 24, 32, INK);
+    DrawUI(money, x, 24, 32, ink);
     if (art.loaded) DrawIcon(art.coin, x - 34.0f, 26.0f, 2.5f);
     int sx = x - 60 - sw;
-    DrawUI(stars, sx, 24, 32, INK);
+    DrawUI(stars, sx, 24, 32, ink);
     if (art.loaded) DrawIcon(art.star[1], sx - 34.0f, 26.0f, 2.5f);
 }
 
@@ -770,10 +849,9 @@ static void DrawBaseCamp(const App& app) {
     DrawWallet(app);
     DrawCentered("IDIOT EXPEDITIONS", 56, 60, INK);
     DrawCentered("Base Camp - the world's worst mountain guides", 128, 24, DARKGRAY);
-    const float menuCx = app.baseCamp.layoutW * 0.5f;
     if (Sprites().loaded) {
         Texture2D cabin = Sprites().cabin;
-        DrawIcon(cabin, roundf(menuCx - cabin.width * 3.0f), 520.0f, 6.0f);
+        DrawIcon(cabin, 36.0f, cfg::SCREEN_H - 40.0f - cabin.height * 6.0f, 6.0f);  // bottom left, clear of the menu
     }
     DrawMenuItems(app.baseCamp, cfg::SCREEN_W);
     // The notice board: one note that changes as the story moves on.
@@ -785,11 +863,97 @@ static void DrawBaseCamp(const App& app) {
     DrawHelp("Click or Enter: choose     Esc: main menu");
 }
 
+// The Back button under a grid: the same wooden button as in every menu.
+static void DrawGridBack(const Menu& m, const Grid& g) {
+    bool sel = m.selected == (int)m.items.size() - 1;
+    const char* label = "Back";
+    if (Sprites().loaded) DrawWoodButton(g.back, sel);
+    else DrawRectangleRec(g.back, sel ? Fade(WHITE, 0.8f) : Fade(WHITE, 0.4f));
+    int ty = (int)g.back.y + (MENU_BUTTON_H - 6 - UIScale(MENU_TEXT_SIZE) * 9) / 2;
+    DrawUI(label, (int)(g.back.x + g.back.width / 2 - MeasureUI(label, MENU_TEXT_SIZE) / 2), ty, MENU_TEXT_SIZE,
+           sel ? Color{ 255, 248, 214, 255 } : UI_CREAM);
+}
+
+static const Color MARK_GOLD = { 246, 196, 83, 255 };  // selection marker
+
+// Job board: every job is a note pinned on a cork board (what, pay, stars; locked ones grey).
+static void DrawJobNotes(const App& app) {
+    const SpriteSet& art = Sprites();
+    Rectangle board = { 40, 150, 800, 448 };
+    if (art.loaded) Draw9Slice(art.corkBoard, board, 7, 3.0f);
+    else DrawRectangleRec(board, { 197, 143, 90, 255 });
+    for (int i = 0; i < (int)app.jobs.size() && i < (int)app.jobsMenu.items.size() - 1; i++) {
+        const JobInfo& j = app.jobs[i];
+        Rectangle r = GridCell(JOBS_GRID, i);
+        bool open = Unlocked(app, i), sel = i == app.jobsMenu.selected;
+        if (art.loaded) DrawIcon(open ? art.note : art.noteLocked, r.x, r.y, 3.0f);
+        else DrawRectangleRec(r, open ? Color{ 241, 223, 184, 255 } : Color{ 214, 203, 179, 255 });
+        if (sel) DrawRectangleLinesEx({ r.x - 3, r.y + 6, r.width + 6, r.height - 3 }, 3, MARK_GOLD);  // chosen: golden edge
+        int x = (int)r.x + 18, y = (int)r.y + 22;
+        DrawUI(TextFormat("Level %d", j.number), x, y, 20, INK);
+        Cargo c = CargoKind(j.cargo);
+        if (open && art.loaded && c != Cargo::None)
+            DrawIcon(art.cargo[(int)c - 1], r.x + r.width - 60, r.y + 46, 3.0f);  // what you carry
+        if (!open) {
+            DrawUI("LOCKED", x, y + 34, 36, MAROON);
+            DrawUI(TextFormat("%d stars", j.starsNeeded), x, y + 74, 18, DARKGRAY);
+            continue;
+        }
+        DrawUI(TextFormat("$%d", j.pay), x, y + 34, 36, INK);
+        int best = BestStars(app, i);
+        for (int k = 0; k < 3; k++) {
+            float sx = r.x + 18 + k * 28, sy = r.y + 86;
+            if (art.loaded) DrawIcon(art.star[k < best ? 1 : 0], sx, sy, 2.0f);
+            else DrawUI(k < best ? "*" : "-", (int)sx, (int)sy, 18, INK);
+        }
+    }
+    DrawGridBack(app.jobsMenu, JOBS_GRID);
+}
+
+// Shop: Gary the goat's gear shop - a wooden wall, the gear on a shelf with price tags.
+static void DrawShopShelf(const App& app) {
+    const SpriteSet& art = Sprites();
+    if (art.loaded) {
+        for (int y = 0; y < cfg::SCREEN_H; y += 48)
+            for (int x = 0; x < cfg::SCREEN_W; x += 48) DrawIcon(art.wallWood, (float)x, (float)y, 3.0f);
+    } else {
+        ClearBackground({ 122, 74, 44, 255 });
+    }
+    DrawWallet(app, UI_CREAM);
+    DrawUI("SHOP", 40, 60, 56, UI_CREAM);
+    DrawUI("Gary's gear: both idiots get it", 40, 124, 22, UI_CREAM);
+    const float shelfY = 454;
+    for (int i = 0; i < GEAR_COUNT; i++) {
+        Rectangle c = GridCell(SHOP_GRID, i);
+        bool sel = i == app.shopMenu.selected;
+        float ix = c.x + 28, iy = shelfY - 96;
+        if (sel) {  // the one you look at: a soft light behind it and a marker above
+            DrawRectangle((int)c.x + 8, (int)iy - 20, (int)c.width - 16, 116, Fade(UI_CREAM, 0.18f));
+            DrawUI("v", (int)(c.x + c.width / 2 - MeasureUI("v", 27) / 2), (int)iy - 64, 27, MARK_GOLD);
+        }
+        if (art.loaded) DrawIcon(art.gearIcon[i], ix, iy, 6.0f);
+        // the price tag hanging under the shelf
+        Rectangle tg = { c.x + 40, shelfY + 30, 72, 36 };
+        if (art.loaded) DrawIcon(art.tag, tg.x, tg.y, 3.0f); else DrawRectangleRec(tg, UI_CREAM);
+        int price = GearPrice(app.career, i);
+        const char* t = price == 0 ? "MAX" : TextFormat("$%d", price);
+        DrawUI(t, (int)(tg.x + tg.width / 2 - MeasureUI(t, 18) / 2), (int)tg.y + 12, 18,
+               price == 0 ? Color{ 40, 140, 60, 255 } : INK);
+        for (int k = 0; k < GEAR_MAX_LEVEL; k++)  // level pips under the tag
+            DrawRectangle((int)(tg.x + 12 + k * 18), (int)(tg.y + 44), 12, 12,
+                          k < app.career.gear[i] ? Color{ 90, 200, 80, 255 } : Color{ 214, 186, 140, 255 });
+    }
+    if (art.loaded) Draw9Slice(art.shelf, { 44, shelfY, 776, 30 }, 4, 3.0f);
+    else DrawRectangle(44, (int)shelfY, 776, 30, { 143, 90, 54, 255 });
+    if (art.loaded) DrawIcon(art.goat, 744, 584, 3.0f);  // Gary, who runs the shop
+    DrawGridBack(app.shopMenu, SHOP_GRID);
+}
+
 static void DrawJobs(const App& app) {
     DrawMenuBackdrop();
     DrawWallet(app);
     DrawUI("JOB BOARD", 40, 60, 56, INK);
-    DrawMenuItems(app.jobsMenu, cfg::SCREEN_W);
+    DrawJobNotes(app);
     int i = app.jobsMenu.selected;
     if (i >= 0 && i < (int)app.jobs.size()) {
         const JobInfo& j = app.jobs[i];
@@ -813,7 +977,7 @@ static void DrawJobs(const App& app) {
             DrawWrapped(TextFormat("%d/%d stars to unlock", TotalStars(app.career), j.starsNeeded), x + 46, y + 8, w - 46, 20, MAROON);
         }
     }
-    DrawHelp("Click or Enter: take the job     Esc: back");
+    DrawHelp("Arrows: pick a note   Click or Enter: take the job   Esc: back");
 }
 
 // "before -> after" for the next level of a gear item.
@@ -837,11 +1001,7 @@ static std::string GearEffect(const Career& c, int item) {
 }
 
 static void DrawShop(const App& app) {
-    DrawMenuBackdrop();
-    DrawWallet(app);
-    DrawUI("SHOP", 40, 60, 56, INK);
-    DrawUI("Company gear: both idiots get it", 40, 124, 22, DARKGRAY);
-    DrawMenuItems(app.shopMenu, cfg::SCREEN_W);
+    DrawShopShelf(app);
     int i = app.shopMenu.selected;
     if (i >= 0 && i < GEAR_COUNT) {
         const GearInfo& g = GearInfoFor(i);
@@ -864,7 +1024,7 @@ static void DrawShop(const App& app) {
         else if (app.career.money >= price) DrawWrapped(TextFormat("Buy for $%d", price), x, y, w, 36, INK);
         else DrawWrapped(TextFormat("Need $%d more", price - app.career.money), x, y, w, 20, MAROON);
     }
-    DrawHelp("Click or Enter: buy     Esc: back");
+    DrawHelp("Arrows: look   Click or Enter: buy   Esc: back", UI_CREAM);
 }
 
 static void DrawCrew(const App& app) {
@@ -988,6 +1148,61 @@ static void DrawControlsTable() {
     }
 }
 
+// The intro before the first mission: a picture, a title and a few lines per page.
+static void DrawIntro(const App& app) {
+    DrawMenuBackdrop();
+    IntroPageText pg = IntroPage(app.introPage);
+    Rectangle p = { 240, 40, 800, 540 };
+    if (Sprites().loaded) DrawPaperPanel(p); else DrawRectangleRounded(p, 0.06f, 8, PANEL);
+    DrawCentered(pg.title, 76, 36, INK);
+    Rectangle pic = { 300, 130, 680, 250 };
+    DrawRectangleRec(pic, { 166, 206, 236, 255 });
+    DrawRectangleRec({ pic.x, pic.y + pic.height - 60, pic.width, 60 }, { 238, 243, 248, 255 });
+    DrawRectangleLinesEx(pic, 6, { 107, 64, 39, 255 });
+    const SpriteSet& art = Sprites();
+    float ground = pic.y + pic.height - 60;
+    if (art.loaded) {
+        if (app.introPage == 0) {          // the company: the cabin with its sign
+            DrawIcon(art.cabin, pic.x + 240, ground - art.cabin.height * 6.0f + 24, 6.0f);
+            DrawIcon(art.sign, pic.x + 120, ground - art.sign.height * 6.0f + 6, 6.0f);
+        } else if (app.introPage == 1) {   // two idiots, one chain
+            Texture2D a = art.skins[0].frames[0], b = art.skins[1].frames[0];
+            DrawIcon(a, pic.x + 190, ground - a.height * 6.0f + 6, 6.0f);
+            DrawIcon(b, pic.x + 370, ground - b.height * 6.0f + 6, 6.0f);
+            for (int i = 0; i < 6; i++)
+                DrawRectangle((int)(pic.x + 318 + i * 9), (int)(ground - 30 + (i % 2) * 3), 9, 6, { 90, 90, 104, 255 });
+        } else {                           // the cargo, going up
+            for (int i = 0; i < (int)Cargo::Count - 1; i++)
+                DrawIcon(art.cargo[i], pic.x + 110 + i * 130, ground - 110 - i * 24, 6.0f);
+        }
+    }
+    DrawWrapped(pg.text, 300, 400, 680, 20, INK);
+    // page dots
+    for (int i = 0; i < IntroPageCount(); i++)
+        DrawRectangle(640 - IntroPageCount() * 12 + i * 24, 548, 12, 12, i == app.introPage ? INK : Color{ 200, 185, 150, 255 });
+    DrawMenuItems(app.introMenu, cfg::SCREEN_W);
+    DrawHelp("Enter: next     Esc: skip");
+}
+
+// The company diary: every piece of story seen so far, to read again.
+static void DrawDiary(const App& app) {
+    DrawMenuBackdrop();
+    DrawWallet(app);
+    DrawUI("DIARY", 40, 60, 56, INK);
+    DrawUI("The story so far", 40, 124, 22, DARKGRAY);
+    DrawMenuItems(app.diaryMenu, cfg::SCREEN_W);
+    auto entries = Diary(app.career, ActsFinished(app.career, JobFiles(app)), Summits(app));
+    int i = app.diaryMenu.selected;
+    if (i >= 0 && i < (int)entries.size()) {
+        Rectangle p = SIDE_PANEL;
+        if (Sprites().loaded) DrawPaperPanel(p); else DrawRectangleRounded(p, 0.06f, 8, PANEL);
+        int x = (int)p.x + 36, y = (int)p.y + 34, w = (int)p.width - 72;
+        y += DrawWrapped(entries[i].title, x, y, w, 36, INK) + 10;
+        DrawWrapped(entries[i].text, x, y, w, 20, INK);
+    }
+    DrawHelp("Click or Enter: read     Esc: back");
+}
+
 // The story postcard after a finished act: a picture and two lines, Continue carries on.
 static void DrawPostcard(const App& app) {
     DrawMenuBackdrop();
@@ -1073,6 +1288,8 @@ void DrawApp(const App& app) {
         case Screen::Crew:     DrawCrew(app); break;
         case Screen::Payday:   DrawPayday(app); break;
         case Screen::Postcard: DrawPostcard(app); break;
+        case Screen::Intro:    DrawIntro(app); break;
+        case Screen::Diary:    DrawDiary(app); break;
         case Screen::JoinSetup: {
             DrawMenuBackdrop();  // same scenery and style as every other menu (Josefine)
             DrawCentered("JOIN A GAME", 70, 64, ink);

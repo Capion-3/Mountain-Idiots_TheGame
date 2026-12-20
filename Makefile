@@ -56,7 +56,7 @@ screens: $(RAYLIB_LIB)
 	@mkdir -p screens
 	$(CXX) $(CXXFLAGS) $(filter-out src/main.cpp,$(SRC)) -Isrc tools/screens.cpp -o screens/screens $(RAYLIB_LIB) $(LDLIBS)
 	./screens/screens
-	@mv [0-9][0-9]_*.png screens/   # raylib saves screenshots in the current folder
+	@mv [0-9][0-9]*.png screens/   # raylib saves screenshots in the current folder
 	python3 tools/contact_sheet.py screens/_all.png 4 4 $$(ls screens/[0-9]*.png)
 	@echo "screens/_all.png"
 

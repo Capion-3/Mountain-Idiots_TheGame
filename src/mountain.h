@@ -58,6 +58,8 @@ const char* FormatTime(float seconds);     // "01:04" (minutes:seconds)
 // The camera to draw with: the smooth camera snapped to whole pixels, so tile edges
 // never land between two screen pixels (that showed thin lines between tiles).
 Camera2D PixelCamera(const Mountain& m);
+// The job's cargo (@cargo) on the carrier's back, until it is delivered at the summit.
+void DrawCarriedCargo(const Mountain& m, Vector2 carrierPos, int facing);
 void RestoreCrumbles(Mountain& m);        // every crumbled '%' rock back (on respawn)  // active checkpoint, or S
 
 void DrawMountainBackground(const Mountain& m);                // sky + distant mountains, before BeginMode2D

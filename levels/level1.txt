@@ -1,5 +1,6 @@
 @job Deliver a pizza to the summit hut
 @client Hungry hikers
+@cargo pizza
 @quote Extra cheese. No yeti.
 @review1 Cold pizza. Cold hearts.
 @review2 Pizza was fine. You weren't.

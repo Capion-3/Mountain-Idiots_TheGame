@@ -62,6 +62,9 @@ struct SpriteSet {
     Texture2D gull[3] = {};      // wings up, wings down, knocked out
     Texture2D fartBomb = {}, bow = {}, whip = {}, arrow = {};
     Texture2D helicopter = {};   // Summit Solutions (the rival), for the story postcard
+    Texture2D corkBoard = {}, note = {}, noteLocked = {}, wallWood = {}, shelf = {}, tag = {};  // Job board + Shop
+    Texture2D cargo[4] = {};
+    Texture2D clients[4] = {};   // who waits at the summit, by cargo: hiker, influencer, boss, yeti watcher     // what jobs deliver: pizza, selfie stick, company flag, cocoa (Cargo order - 1)
 };
 
 enum class YetiArt { WalkA, WalkB, ArmsUp, Stunned };

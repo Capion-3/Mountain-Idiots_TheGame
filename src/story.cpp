@@ -38,3 +38,37 @@ Postcard PostcardFor(int act) {
 int PostcardDue(const Career& c, int actsFinished) {
     return actsFinished > c.postcardsSeen ? c.postcardsSeen + 1 : 0;
 }
+
+Cargo CargoKind(const std::string& name) {
+    if (name == "pizza") return Cargo::Pizza;
+    if (name == "selfie") return Cargo::Selfie;
+    if (name == "flag") return Cargo::Flag;
+    if (name == "cocoa") return Cargo::Cocoa;
+    return Cargo::None;
+}
+
+static const IntroPageText INTRO[] = {
+    { "Idiot Expeditions",
+      "Rudy and Bo spent all their money on a company. It delivers things to the top of mountains. "
+      "Nobody asked why." },
+    { "Safety first",
+      "The only safety gear they could afford was one chain. So now they are chained together. Forever. Probably." },
+    { "How it works",
+      "Clients pay you to deliver their stuff to the summit. Get there, get paid, buy better gear. Try not to fall." },
+};
+
+int IntroPageCount() { return (int)(sizeof(INTRO) / sizeof(INTRO[0])); }
+IntroPageText IntroPage(int i) { return INTRO[i < 0 ? 0 : (i >= IntroPageCount() ? IntroPageCount() - 1 : i)]; }
+
+std::vector<DiaryEntry> Diary(const Career& c, int actsFinished, int summits) {
+    std::vector<DiaryEntry> out;
+    out.push_back({ "How it started", "Rudy and Bo spent all their money on a company that delivers things to the top "
+                                      "of mountains. One chain. Two idiots. Zero refunds." });
+    if (summits >= 1) out.push_back({ "Our first review", StoryNote(0, 1) });
+    if (actsFinished >= 1) out.push_back({ "The rival", StoryNote(1, summits) });
+    for (int act = 1; act <= c.postcardsSeen; act++) {
+        Postcard p = PostcardFor(act);
+        out.push_back({ act == 1 ? "Postcard: the top" : "Postcard", p.text });
+    }
+    return out;
+}

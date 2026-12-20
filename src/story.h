@@ -21,6 +21,19 @@ int ActsFinished(const Career& c, const std::vector<std::string>& jobFiles);
 // The note on the base camp notice board.
 const char* StoryNote(int actsFinished, int summits);
 
+// What a job has you carry to the top (@cargo in the level file).
+enum class Cargo { None, Pizza, Selfie, Flag, Cocoa, Count };
+Cargo CargoKind(const std::string& name);
+
+// The intro before the first mission: who you are and what you do.
+struct IntroPageText { const char* title; const char* text; };
+int IntroPageCount();
+IntroPageText IntroPage(int i);
+
+// The company diary on Base camp: every bit of story you have seen so far.
+struct DiaryEntry { const char* title; const char* text; };
+std::vector<DiaryEntry> Diary(const Career& c, int actsFinished, int summits);
+
 struct Postcard { const char* title; const char* text; };
 Postcard PostcardFor(int act);
 // The act whose postcard should be shown now (finished, not seen yet), or 0.

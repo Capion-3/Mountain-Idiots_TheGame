@@ -65,6 +65,7 @@ Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, 
 - [ ] Ruter, hvor man skal kravle, når Bastians kravling er klar
 
 ## Til Bastian
+- **`game.cpp`:** én ny linje før `DrawPlayer(g.p1)`: `DrawCarriedCargo(...)` tegner jobbets last på P1's ryg (bare grafik, ingen fysik). Rigtig last du kan tabe/ødelægge er stadig din idé til senere, hvis du har lyst.
 - **Dine figurer har fået pixel art** (yeti, ulv, måge, prutbombe, bue, pisk, pil): i `DrawYetis`, `DrawWolves`, `DrawGulls` og `DrawItems` står der nu en `if (Sprites().loaded)`-gren øverst; dine former er fallback. Logikken er urørt.
 - **`@yeti off`** er lavet (som du foreslog): `UpdateYetis` springer tilfældige yetier over, når banen har linjen. Job 1 og 2 har den. Debug-tasten Y virker stadig.
 - **Testbanen `levels/playground.txt`** ("Test: playground" i Free play) har en station til alle dine ting (og mine). Når du laver et nyt banetegn: sæt det ind i `tools/make_playground.py` og kør den, ellers fejler `playground_has_every_thing_and_is_not_a_job`. Din test `yeti_finds_ground_even_past_a_chasm_at_the_screen_edge` bruger nu playground.txt. I akt 2 (job 5–8) får hver af dine ting sit eget job, se `docs/historie-og-jobs.md`.
@@ -90,6 +91,12 @@ Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, 
 
 ## Log
 ### 2026-12-20
+- **Intro, dagbog, opslagstavle-Job board, butik-Shop, synlig last:**
+  - *Intro* første gang man åbner Expeditions: 3 sider (vi er et fragtfirma, kæden, sådan virker det). Huskes som `intro=` i savegame.
+  - *Diary* på Base camp: alt fra historien, man har set (intro, anmeldelse, konkurrenten, postkort), kan læses igen.
+  - *Job board* er en korktavle med papirlapper (niveau, last-ikon, løn, stjerner; låste er grå med LOCKED). *Shop* er Gary gedens butik: trævæg, varer på en hylde, prisskilte og niveau-prikker. Begge styres med pile/A-D (`PickFromGrid`), Back under.
+  - *Last:* `@cargo pizza|selfie|flag|cocoa` i banefilen. Lasten sidder på spiller 1's ryg; kunden (vandrer, influencer, chef, yeti-nørd) venter ved målflaget og får den med "Thanks!" når I når toppen.
+  - Ny grafik: `art/places.py` (korktavle, sedler, trævæg, hylde, prisskilt), `art/creatures.py` (last, 4 kunder).
 - **Testbane `levels/playground.txt`** ("Test: playground" i Free play, ikke et job): én station for hver ting i spillet med skilte, checkpoints og yeti slået til. Laves af `tools/make_playground.py`. Testen `playground_has_every_thing_and_is_not_a_job` fejler, hvis et banetegn mangler i den. Erstatter `sandbox.txt`.
 - **Historien, runde 1 (bygget):** nye banelinjer `@quote`, `@review1/2/3` (anmeldelse for 0–1/2/3 ★) og `@yeti off`. Jobkortet viser kunde + citat + opgave; Payday viser kundens anmeldelse, når tallene er talt op; Base camp har en opslagstavle (`StoryNote` i `src/story.*`); efter akt 1 (job 1–4 klaret) kommer et postkort med konkurrenten Summit Solutions' helikopter, én gang (gemt som `postcards=` i savegame). Job 1 er en ren introduktion; Bastians ting er i `levels/sandbox.txt`. Tests: tekster passer i panelerne, job bliver sværere, postkort-forløbet. Se `docs/historie-og-jobs.md`.
 - **Pixel art til Bastians ting:** yeti (gå, arme op, svimmel), ulv (løb, stå, hyl, bange), måge (vinger op/ned, slået ud), prutbombe, bue, pisk, pil og konkurrentens helikopter (`art/creatures.py`). Hans former er stadig fallback uden grafik.
