@@ -32,6 +32,27 @@ enum NetMsg : uint8_t {
 constexpr uint32_t NET_PROTOCOL_VERSION = 1;
 constexpr float NET_SNAPSHOT_INTERVAL = 1.0f / 60.0f;
 
+// A game found on the local network (from the host's announcements).
+struct NetFoundGame {
+    std::string ip;
+    int port = NET_DEFAULT_PORT;
+    std::string name;        // the host computer's name
+    bool sameVersion = true; // false: rebuild before joining
+    int players = 1;         // in the game now
+    float age = 0.0f;        // seconds since it was last heard
+};
+
+// The join screen listens for hosts announcing themselves.
+struct NetDiscovery {
+    NetSocket sock;
+    std::vector<NetFoundGame> games;
+};
+bool NetDiscoveryStart(NetDiscovery& d);
+void NetDiscoveryUpdate(NetDiscovery& d, float frameTime);  // forgets games not heard for 3 s
+void NetDiscoveryStop(NetDiscovery& d);
+
+constexpr float NET_BEACON_INTERVAL = 0.5f;
+
 struct NetPlay {
     NetRole role = NetRole::Off;
     int port = NET_DEFAULT_PORT;
@@ -42,6 +63,9 @@ struct NetPlay {
     std::string status;               // a line to show on screen
 
     // Host
+    NetSocket beacon;                 // announces the game on the local network
+    float beaconTimer = 0.0f;
+    std::string address;              // this computer's address, shown on screen
     bool levelSent = false;
     std::string sentLevel;            // what the client was last told
     float sendTimer = 0.0f;
@@ -61,7 +85,7 @@ bool ParseNetArgs(int argc, char** argv, NetPlay& net);
 // --- Host ---
 bool NetHostStart(NetPlay& net);  // false if the port is taken
 // Before UpdateGame: accepts a joining player, reads their input into the game.
-void NetHostPoll(NetPlay& net, Game& g);
+void NetHostPoll(NetPlay& net, Game& g, float frameTime = 1.0f / 60.0f);
 // After UpdateGame: tells the client which level is on and sends snapshots.
 // `levelPath` is "" while the host is in the menus.
 void NetHostSend(NetPlay& net, const Game& g, const std::string& levelPath, float frameTime);

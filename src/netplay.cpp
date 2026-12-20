@@ -71,6 +71,72 @@ static WireInput Pack(const PlayerInput& in) {
     return w;
 }
 
+// --- Finding games: the host's announcement ---
+
+// What a host shouts on the local network every half second.
+struct Beacon {
+    char magic[8];       // "MIDIOTS"
+    uint32_t protocol;
+    uint32_t layout;     // SnapshotLayoutId(): same build?
+    uint16_t port;       // where to connect
+    uint8_t players;     // in the game now
+    uint8_t pad;
+    char name[32];       // host computer's name
+};
+static const char BEACON_MAGIC[8] = "MIDIOTS";
+
+static void SendBeacon(NetPlay& net) {
+    Beacon b = {};
+    memcpy(b.magic, BEACON_MAGIC, sizeof(b.magic));
+    b.protocol = NET_PROTOCOL_VERSION;
+    b.layout = SnapshotLayoutId();
+    b.port = (uint16_t)net.port;
+    b.players = (uint8_t)(1 + (net.connected ? 1 : 0));
+    std::string name = NetComputerName();
+    strncpy(b.name, name.c_str(), sizeof(b.name) - 1);
+    NetUdpBroadcast(net.beacon, NET_DISCOVERY_PORT, &b, sizeof(b));
+    NetUdpSendTo(net.beacon, "127.0.0.1", NET_DISCOVERY_PORT, &b, sizeof(b));  // windows on this computer
+}
+
+bool NetDiscoveryStart(NetDiscovery& d) {
+    d.games.clear();
+    return d.sock.Open() || NetUdpOpen(d.sock, NET_DISCOVERY_PORT);
+}
+
+void NetDiscoveryUpdate(NetDiscovery& d, float frameTime) {
+    for (NetFoundGame& g : d.games) g.age += frameTime;
+    Beacon b;
+    std::string from;
+    int n;
+    while ((n = NetUdpReceive(d.sock, &b, sizeof(b), from)) > 0) {
+        if (n != (int)sizeof(Beacon) || memcmp(b.magic, BEACON_MAGIC, sizeof(b.magic)) != 0) continue;
+        b.name[sizeof(b.name) - 1] = 0;
+        // The same game can be heard twice (broadcast and 127.0.0.1): same name and port = same game.
+        NetFoundGame* found = nullptr;
+        for (NetFoundGame& g : d.games)
+            if (g.name == b.name && g.port == b.port) found = &g;
+        if (!found) {
+            d.games.push_back(NetFoundGame{});
+            found = &d.games.back();
+            found->ip = from;
+        }
+        if (from != "127.0.0.1") found->ip = from;  // prefer the real address (works from anywhere)
+        found->port = b.port;
+        found->name = b.name;
+        found->sameVersion = b.protocol == NET_PROTOCOL_VERSION && b.layout == SnapshotLayoutId();
+        found->players = b.players;
+        found->age = 0.0f;
+    }
+    for (size_t i = 0; i < d.games.size();)
+        if (d.games[i].age > 3.0f) d.games.erase(d.games.begin() + (long)i);
+        else i++;
+}
+
+void NetDiscoveryStop(NetDiscovery& d) {
+    NetClose(d.sock);
+    d.games.clear();
+}
+
 // --- Host ---
 
 bool NetHostStart(NetPlay& net) {
@@ -79,11 +145,19 @@ bool NetHostStart(NetPlay& net) {
         net.status = TextFormat("Can't host: port %d is taken", net.port);
         return false;
     }
-    net.status = TextFormat("Hosting on port %d - waiting for player 2 (--join)", net.port);
+    NetUdpOpen(net.beacon, 0);
+    net.beaconTimer = 0.0f;
+    net.address = NetLocalAddress();
+    net.status = TextFormat("Hosting at %s - waiting for players", net.address.c_str());
     return true;
 }
 
-void NetHostPoll(NetPlay& net, Game& g) {
+void NetHostPoll(NetPlay& net, Game& g, float frameTime) {
+    net.beaconTimer -= frameTime;
+    if (net.beaconTimer <= 0.0f) {  // "a game is here" on the local network
+        net.beaconTimer = NET_BEACON_INTERVAL;
+        SendBeacon(net);
+    }
     if (!net.connected && NetAccept(net.listener, net.peer)) {
         net.connected = true;
         net.inbox.clear();
@@ -215,7 +289,8 @@ void PrepareJoinedGame(Game& g) {
 
 void DrawNetStatus(const NetPlay& net) {
     if (net.role == NetRole::Off) return;
-    const char* text = net.role == NetRole::Host ? (net.connected ? "Online: player 2 has joined" : net.status.c_str())
+    std::string hostText = net.connected ? "Online at " + net.address + ": player 2 joined" : net.status;
+    const char* text = net.role == NetRole::Host ? hostText.c_str()
                                                  : (net.connected ? "Online: you are player 2" : net.status.c_str());
     int w = MeasureUI(text, 18);
     int x = cfg::SCREEN_W - w - 16, y = cfg::SCREEN_H - 30;
@@ -226,5 +301,6 @@ void DrawNetStatus(const NetPlay& net) {
 void NetShutdown(NetPlay& net) {
     NetClose(net.peer);
     NetClose(net.listener);
+    NetClose(net.beacon);
     net.connected = false;
 }

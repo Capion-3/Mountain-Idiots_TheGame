@@ -28,8 +28,10 @@ The first build also compiles raylib, which takes a minute. Later builds are fas
 
 Two windows (or two computers on the same network) can play together. In
 the main menu one picks **Host game (online)** and the other **Join game
-(online)** and types the host's address (`127.0.0.1` on the same computer,
-otherwise its IP, e.g. `192.168.1.20`). Or from the command line:
+(online)**: games on the local network show up there by themselves (the host
+announces itself on UDP port 7778), so just pick one. You can also type an
+address (`127.0.0.1` on the same computer, otherwise its IP, e.g.
+`192.168.1.20`; the host shows its own at the bottom). Or from the command line:
 
 ```sh
 make host        # or: ./mountainidiots --host [port]
