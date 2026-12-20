@@ -152,8 +152,8 @@ constexpr float KABOOMER_RESPAWN_TIME = 3.0f;
 
 // --- Depth (Bastian): every ledge is a floor you can walk around on, into the
 // screen. z = 0 is the front edge, z = DEPTH the back. Rock fills all of it.
-constexpr float DEPTH        = 100.0f;  // how deep the floors are
-constexpr float DEPTH_MID    = 50.0f;   // where everyone starts
+constexpr float DEPTH        = 140.0f;  // how deep the floors are
+constexpr float DEPTH_MID    = 70.0f;   // where everyone starts
 constexpr float DEPTH_PAD    = 14.0f;   // a player's middle stays this far from the edges
 constexpr float DEPTH_VIEW   = 0.4f;    // drawn this many px higher per px further back
 constexpr float DEPTH_SPEED  = 220.0f;  // top walking speed in and out of the screen
