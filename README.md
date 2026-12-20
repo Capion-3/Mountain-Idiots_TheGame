@@ -79,8 +79,11 @@ The game opens on a main menu (Levels, Settings, Controls, Quit game). Every
 other file as a test level. `Esc` or `P` pauses, `M` goes to the level select.
 
 A level is a text file, e.g. `levels/level1.txt`. `#` rock, `.` air, `S` start,
-`C` checkpoint, `G` goal, `K` Kaboomer, `P` cabbage plant, `J` jump pad, `B` bow, `W` whip, `M` seagull lane. Edit it
-and press `L` in the game. Outside the level there is only air: fall out of the
+`C` checkpoint, `G` goal, `K` Kaboomer, `P` cabbage plant, `J` jump pad,
+`B` bow, `W` whip, `M` seagull lane,
+`^` spikes, `v` icicles, `%` crumbling rock, `~` ice (slippery, can't be gripped),
+`*` gem, decorations `T b o > m g`. A line `@theme day|dusk|night` sets the sky.
+Edit it and press `L` in the game. Outside the level there is only air: fall out of the
 bottom and you go back to the last checkpoint.
 
 Eat a cabbage plant to get farts (green dots above your head). Each fart is a

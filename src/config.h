@@ -40,6 +40,8 @@ constexpr float CHAIN_FRICTION    = 0.03f;     // links sliding over terrain (Co
 constexpr float CHAIN_LINK_RADIUS = 4.0f;
 
 // Climbing rock walls (player.cpp): hold grip against a wall + push into it
+constexpr float ICE_ACCEL_FACTOR    = 0.15f;  // on ice: walking speeds up this much slower (Josefine)
+constexpr float ICE_FRICTION_FACTOR = 0.04f;  // and you slide: friction is almost gone
 constexpr float CLIMB_SPEED         = 110.0f;
 constexpr float STAMINA_HANG_DRAIN  = 0.12f;  // per second hanging off the ground (~8 s)
 constexpr float STAMINA_CLIMB_DRAIN = 0.25f;  // per second climbing (~4 s)

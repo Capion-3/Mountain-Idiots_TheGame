@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Alt er i `main` (animationer, pynt, topflag, skyer, fugl, pixel-prutskyer og jump pad + Bastians seneste rettelser). 129 tests grønne. Næste: spille det igennem sammen.
+Level 2, 3 og 4 er bygget med nye forhindringer (pigge, istapper, smuldrende klippe, is, ædelsten, himmeltemaer). Næste: spille dem igennem sammen og justere.
 
 ## Mit ansvar
 - **Bjerget/banen:** baner i tekstfiler, kollision med klippen (`src/level.*`)
@@ -21,7 +21,9 @@ Alt er i `main` (animationer, pynt, topflag, skyer, fugl, pixel-prutskyer og jum
 ## Beslutninger
 - **Spillets sprog:** al tekst i spillet er på engelsk. Dokumenterne er på dansk.
 - **Banefiler:** `levels/levelN.txt` vises som **Level N** i menuen (sorteret efter nummer). Alle andre `.txt`-filer i `levels/` er testbaner og vises som **Test level: navn**. Nye filer dukker selv op.
-- **Banetegn:** `#` klippe, `.` luft, `S` start, `C` checkpoint, `G` mål (+ Bastians `K` Kaboomer, `P` kålplante, `J` jump pad). Pynt, som man går igennem: `T` grantræ, `b` busk, `o` kampesten, `>` skilt, `m` snemand, `g` bjerggede. `L` genindlæser banen, mens man spiller.
+- **Banetegn:** `#` klippe, `.` luft, `S` start, `C` checkpoint, `G` mål (+ Bastians `K` Kaboomer, `P` kålplante, `J` jump pad). Pynt, som man går igennem: `T` grantræ, `b` busk, `o` kampesten, `>` skilt, `m` snemand, `g` bjerggede.
+- **Forhindringer:** `^` pigge og `v` istapper (rører man dem: tilbage til checkpoint; kun den tegnede halvdel af feltet er farlig), `%` smuldrende klippe (ryster 0,7 s, når nogen står på den, forsvinder, kommer igen efter 4 s, når feltet er tomt, og ved respawn), `~` is (glat at gå på, kan ikke gribes eller kravles på), `*` ædelsten (tælles i hjørnet og på sejrsskærmen). `@theme day|dusk|night` øverst i banefilen styrer himlen (nat har stjerner).
+- **Banerne:** Level 1 (bjerget), Level 2 The Crumbling Ridge (dag: smuldrende broer, første klatrevægge, Kaboomere), Level 3 Icicle Gully (dusk: pigge, istapper, jump pad-skakt, lang klatrevæg med hvilehylde), Level 4 Frozen Summit (nat: isvæg, glatte istrin, alt kombineret). `tests/levels_test.cpp` tjekker, at alle `levelN.txt` kan gennemføres (grov model: hop 3 op/4 til siden, klatring ≤10 på ikke-is, pad ≤8). `L` genindlæser banen, mens man spiller.
 - **Retning:** bjergene går mod højre og opad. Kameraet følger med begge veje.
 - **Ingen usynlige vægge:** uden for banen og i kløfterne er der afgrund.
 - **Fald:** falder man inde i banen, lander man bare, hvor man lander, og fortsætter. Kun hvis man falder ud af banen (ned i en kløft eller ud over kanten, 8 felter under bunden), starter man fra sidste checkpoint.
@@ -45,7 +47,8 @@ Alt er i `main` (animationer, pynt, topflag, skyer, fugl, pixel-prutskyer og jum
 - **Karaktervalgs-skærm:** mellem Levels og banen; spiller 1 vælger med A/D, spiller 2 med ←/→, banen starter, når begge er klar. Skærmen er min del, egenskaberne er Bastians.
 
 ## Næste skridt
-- [ ] Is, planker og ædelsten er tegnet, men bruges ikke (kræver nye banetyper/mekanik)
+- [ ] Spille level 2–4 igennem og justere afstande (nåbarhedstesten er grov og tæller ikke hovedhøjde med)
+- [ ] Planker (`plank.png`) er tegnet, men bruges ikke endnu
 - [ ] Greb vises stadig som en hvid firkant om spilleren — kunne være pænere med sprites
 - [ ] Sige ja/nej til art style-prøven og rette det, der ikke rammer
 - [ ] Spille `levels/level1.txt` igennem og rette hop og kløfter
@@ -53,6 +56,7 @@ Alt er i `main` (animationer, pynt, topflag, skyer, fugl, pixel-prutskyer og jum
 - [ ] Ruter, hvor man skal kravle, når Bastians kravling er klar
 
 ## Til Bastian
+- **Is (`~`) rører din kode lidt** (branch `levels`): `RectHitsGrippable`/`RectHitsIce` i `physics.*`; `TouchingRock` og `WallSide` i `player.cpp` bruger nu `RectHitsGrippable` (is kan ikke gribes/kravles på); på is ganges gang-acceleration med `ICE_ACCEL_FACTOR` og friktion med `ICE_FRICTION_FACTOR` (nye i `config.h`). `ResetGame` kalder `RestoreCrumbles`. Styringsteksten er lys om natten. Test: `tests/ice_test.cpp`.
 - **`tegninger` er merget ind i `main`** (2026-12-20). Den rører kun tegning i dine filer: `DrawEffects` (prutskyer som sprites, valgt efter `radius`, fader med `life`) og `DrawPads` (pixel-pad: pladen følger din `plateY`, fjedrene strækkes). Uden `assets/` tegnes dine gamle former.
 - **`main` har nu alt** (2026-12-20): din `dev` (kravling, bære, hale op) + min `grafik` (pixel art, karaktervalg, navne, ny Kaboomer). Eneste konflikt var styringsteksten i `DrawGame` — nu "grip/climb" + "Esc pause  M levels". 124 tests grønne. **Hent `main` ind i `dev`, før du bygger videre** (`git switch dev && git merge origin/main`).
 - **Grafik i dine filer, kun tegning:** `DrawPlayer` (sprite + `skin`/`facing` i `Player`), `DrawPlants` (kål-sprite), `DrawKaboomer` (ny pixel-Kaboomer: rolig/sur ansigt efter `anger`, blink efter lunten, pupil mod `lookAt`, ben efter `walkPhase` — din gamle tegning er reserve uden `assets/`), `DrawGame` (min baggrund). Din udholdenhedsbar og fart-prikker tegnes stadig ovenpå.
@@ -61,6 +65,7 @@ Alt er i `main` (animationer, pynt, topflag, skyer, fugl, pixel-prutskyer og jum
 
 ## Log
 ### 2026-12-20
+- Level 2, 3 og 4 + nye forhindringer: pigge `^`, istapper `v`, smuldrende klippe `%`, is `~`, ædelsten `*` med tæller, himmeltemaer (dag/dusk/nat med stjerner). Nye tegninger: pigge, istapper, smuldrende klippe i 3 stadier, isblok med frost. Nåbarhedstest for alle baner. Plan: `docs/superpowers/plans/2026-12-20-levels-2-4.md`. 144 tests.
 - Fjernede 40 iCloud-kopier ("fil 2.png") fra git og tilføjede en regel i `.gitignore`. Merget `tegninger` ind i `main` (Bastians seneste var allerede med). 129 tests.
 - Animationer: alle 6 figurer har 6 frames (stå, blink, gå A, gå B, hop, fald). Big Bjorn åbner øjnene i stedet for at blinke. Hop og fald har armene oppe, fald med opspilede øjne. Spillet vælger frame ud fra fart, luft/jord og tid; de to spillere blinker ikke samtidig.
 - Pynt i banefilen (`T b o > m g`), topflag i guld ved målet, skyer og en fugl på himlen, pixel-prutskyer (3 størrelser efter Bastians radius) og pixel-jump pad (pladen følger Bastians animation, fjedrene strækkes). `level1.txt` pyntet. 128 tests.

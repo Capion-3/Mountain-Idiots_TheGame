@@ -31,6 +31,8 @@ struct Level {
     // Decorations (Josefine): only drawn, not solid. kind is the level character:
     // 'T' pine, 'b' bush, 'o' boulder, '>' sign, 'm' snowman, 'g' mountain goat.
     std::vector<Decoration> decorations;
+    std::vector<Vector2> gems;            // centers of * tiles (collectibles)
+    std::string theme = "day";            // from an "@theme day|dusk|night" line
 };
 
 // Parses level text. Returns false (level unchanged) unless there is exactly one 'S'.
@@ -41,7 +43,13 @@ bool ParseLevel(Level& level, const std::string& text);
 bool LoadLevel(Level& level, const char* path);
 
 // Outside the level there is only air (falling off an edge is a real fall).
+// Solid tiles: '#' rock, '~' ice, '%' crumbling rock (until it crumbles).
 bool IsSolidTile(const Level& level, int col, int row);
+// '^' spikes and 'v' icicles: not solid, touching one sends you back.
+bool IsHazardTile(const Level& level, int col, int row);
+// '~' ice: slippery to walk on, can't be gripped or climbed.
+bool IsIceTile(const Level& level, int col, int row);
+char TileAt(const Level& level, int col, int row);  // '.' outside the level
 bool IsSolidAt(const Level& level, Vector2 point);
 
 // Which sides of a box touch rock (within 1 pixel) after collision.

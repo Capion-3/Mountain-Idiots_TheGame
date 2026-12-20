@@ -17,6 +17,9 @@ static TileArt RawInsideArt(int col, int row) {
 
 TileArt TileArtAt(const Level& level, int col, int row) {
     if (!IsSolidTile(level, col, row)) return TileArt::None;
+    char kind = TileAt(level, col, row);
+    if (kind == '%') return TileArt::Crumble;
+    if (kind == '~') return IsSolidTile(level, col, row - 1) ? TileArt::Ice : TileArt::IceTop;
     bool top = !IsSolidTile(level, col, row - 1);
     bool left = !IsSolidTile(level, col - 1, row);
     bool right = !IsSolidTile(level, col + 1, row);
@@ -112,6 +115,11 @@ void LoadSprites() {
     s.gem = LoadArt("gem", ok);
     s.fart[0] = LoadArt("fart_small", ok); s.fart[1] = LoadArt("fart_medium", ok); s.fart[2] = LoadArt("fart_large", ok);
     s.padPixel = LoadArt("pad_pixel", ok);
+    s.spikes = LoadArt("spikes", ok);     s.icicles = LoadArt("icicles", ok);
+    s.crumble[0] = LoadArt("crumble_1", ok); s.crumble[1] = LoadArt("crumble_2", ok); s.crumble[2] = LoadArt("crumble_3", ok);
+    s.tiles[(int)TileArt::Ice] = LoadArt("ice", ok);
+    s.tiles[(int)TileArt::IceTop] = LoadArt("ice_top", ok);
+    s.tiles[(int)TileArt::Crumble] = s.crumble[0];
     s.ice = LoadArt("ice", ok);           s.plank = LoadArt("plank", ok);
     static const char* names[SKIN_COUNT] = { "rudy", "bo", "bjorn", "zippy", "ace", "grumbo" };
     static const char* frames[(int)PlayerFrame::Count] = { "idle", "blink", "step_a", "step_b", "jump", "fall" };
@@ -132,9 +140,26 @@ void UnloadSprites() {
         for (Texture2D& t : k.frames) unload(t);
     for (Texture2D* t : { &s.pine, &s.bush, &s.boulder, &s.sign, &s.snowman, &s.goat, &s.summitFlag, &s.cloud,
                           &s.bird[0], &s.bird[1], &s.gem, &s.fart[0], &s.fart[1], &s.fart[2], &s.padPixel,
-                          &s.ice, &s.plank })
+                          &s.ice, &s.plank, &s.spikes, &s.icicles, &s.crumble[1], &s.crumble[2] })
         unload(*t);
+    s.crumble[0] = {};  // was unloaded as tiles[Crumble]
     s.loaded = false;
+}
+
+Color ThemeSkyTop(const std::string& theme) {
+    if (theme == "dusk")  return { 118, 104, 170, 255 };
+    if (theme == "night") return { 18, 22, 52, 255 };
+    return { 166, 206, 236, 255 };
+}
+Color ThemeSkyBottom(const std::string& theme) {
+    if (theme == "dusk")  return { 246, 176, 138, 255 };
+    if (theme == "night") return { 56, 60, 104, 255 };
+    return { 218, 234, 246, 255 };
+}
+Color ThemeRidge(const std::string& theme, int layer) {
+    if (theme == "dusk")  return layer == 0 ? Color{ 182, 140, 168, 255 } : Color{ 140, 108, 148, 255 };
+    if (theme == "night") return layer == 0 ? Color{ 48, 54, 96, 255 } : Color{ 34, 38, 72, 255 };
+    return layer == 0 ? Color{ 201, 220, 236, 255 } : Color{ 180, 203, 224, 255 };
 }
 
 Texture2D DecorationArt(char kind) {

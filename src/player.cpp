@@ -9,9 +9,9 @@
 
 static const Vector2 HALF = { cfg::PLAYER_SIZE * 0.5f, cfg::PLAYER_SIZE * 0.5f };
 
-// Is there rock within `margin` pixels of the player's box?
+// Is there grippable rock (not ice) within `margin` pixels of the player's box?
 static bool TouchingRock(const Level& level, Vector2 c, float margin) {
-    return RectHitsRock(level, { c.x - HALF.x - margin, c.y - HALF.y - margin,
+    return RectHitsGrippable(level, { c.x - HALF.x - margin, c.y - HALF.y - margin,
                                  2.0f * (HALF.x + margin), 2.0f * (HALF.y + margin) });
 }
 
@@ -24,8 +24,8 @@ static bool RockBelow(const Level& level, Vector2 c) {
 // The probes are a bit shorter than the box so floors and ceilings don't count.
 static int WallSide(const Level& level, Vector2 c, float margin) {
     float y = c.y - HALF.y + 4.0f, h = 2.0f * HALF.y - 8.0f;
-    if (RectHitsRock(level, { c.x - HALF.x - margin, y, margin, h })) return -1;
-    if (RectHitsRock(level, { c.x + HALF.x, y, margin, h })) return 1;
+    if (RectHitsGrippable(level, { c.x - HALF.x - margin, y, margin, h })) return -1;  // ice walls can't be climbed
+    if (RectHitsGrippable(level, { c.x + HALF.x, y, margin, h })) return 1;
     return 0;
 }
 
@@ -205,6 +205,9 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
         float base = p.contacts.onPartner ? p.contacts.platformVx : 0.0f;
         float target = base + in.move * cfg::GROUND_SPEED;
         float accel = (in.move != 0.0f) ? cfg::GROUND_ACCEL : cfg::GROUND_FRICTION;
+        // Ice (Josefine): hard to get going and even harder to stop.
+        if (!p.contacts.onPartner && RectHitsIce(level, { p.body.pos.x - HALF.x + 2.0f, p.body.pos.y + HALF.y, 2.0f * HALF.x - 4.0f, cfg::GRIP_REACH }))
+            accel *= (in.move != 0.0f) ? cfg::ICE_ACCEL_FACTOR : cfg::ICE_FRICTION_FACTOR;
         vx = Approach(vx, target, accel * dt);
     } else if (in.move != 0.0f) {
         // Hanging on a taut chain you can pump a swing much harder than you
