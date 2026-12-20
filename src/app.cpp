@@ -92,9 +92,9 @@ static int NextJobIndex(const App& app) {
 static std::string JobLabel(const App& app, int i) {
     const JobInfo& j = app.jobs[i];
     std::string n = "Level " + std::to_string(j.number);
-    if (!Unlocked(app, i))
-        return n + " - LOCKED (" + std::to_string(TotalStars(app.career)) + "/" + std::to_string(j.starsNeeded) + " stars)";
-    return n + " - $" + std::to_string(j.pay) + " - " + std::to_string(BestStars(app, i)) + "/3 stars";
+    // Short, so it fits on the button; stars and what's needed are in the side panel.
+    if (!Unlocked(app, i)) return n + " - locked";
+    return n + "   $" + std::to_string(j.pay);
 }
 
 static void ShowBaseCamp(App& app) {
@@ -117,13 +117,11 @@ static void ShowJobs(App& app, int select = -1) {
     if (select >= 0) app.jobsMenu.selected = select;
 }
 
-static std::vector<MenuItem> ShopItems(const App& app) {
+static std::vector<MenuItem> ShopItems(const App&) {
     std::vector<MenuItem> items;
     for (int i = 0; i < GEAR_COUNT; i++) {
-        int lvl = app.career.gear[i];
-        std::string label = std::string(GearInfoFor(i).name) + "  " + std::to_string(lvl) + "/3  ";
-        label += lvl >= GEAR_MAX_LEVEL ? "MAX" : "$" + std::to_string(GearPrice(app.career, i));
-        items.push_back({ "gear:" + std::to_string(i), label });
+        // Just the name: level and price are in the side panel (keeps every button the same).
+        items.push_back({ "gear:" + std::to_string(i), GearInfoFor(i).name });
     }
     items.push_back({ BACK, "Back" });
     return items;
@@ -150,7 +148,7 @@ static const char* OnOff(bool on) { return on ? "On" : "Off"; }
 
 static std::vector<MenuItem> SettingsItems(const Settings& s) {
     return { { TIMER, std::string("Show timer: ") + OnOff(s.showTimer) },
-             { HINTS, std::string("Show controls in game: ") + OnOff(s.showControls) },
+             { HINTS, std::string("Show controls: ") + OnOff(s.showControls) },
              { BACK, "Back" } };
 }
 
@@ -274,7 +272,7 @@ static std::string NextLevelPath(const App& app) {
 
 static void ShowPause(App& app) {
     ShowMenu(app, app.pause, Screen::Paused,
-             { { RESUME, "Resume" }, { CHECKPOINT, "Restart from checkpoint" }, { RESTART, "Restart level" },
+             { { RESUME, "Resume" }, { CHECKPOINT, "Last checkpoint" }, { RESTART, "Restart level" },
                { CONTROLS, "Controls" },
                app.expedition ? MenuItem{ CAMP, "Base camp" } : MenuItem{ LEVELS, "Level select" },
                { MAIN, "Main menu" } });

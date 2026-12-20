@@ -27,7 +27,7 @@ std::string LevelDisplayName(const std::string& fileName) {
     if (n >= 0) return "Level " + std::to_string(n);
     std::string name = fileName;
     if (name.size() > 4 && name.compare(name.size() - 4, 4, ".txt") == 0) name.resize(name.size() - 4);
-    return "Test level: " + name;
+    return "Test: " + name;
 }
 
 std::vector<MenuItem> FindLevels(const char* dir) {
@@ -65,7 +65,7 @@ void InitMenu(Menu& m, const char* dir) {
 }
 
 // Menu layout (shared by drawing and mouse hit-testing).
-static constexpr int ROWS = 9, ROW_H = 52, ROW_W = 520;
+static constexpr int ROWS = 8, ROW_H = 56;  // 48-pixel buttons + 8-pixel gap
 
 // First visible row: keeps the scroll position unless the selection is outside it.
 static int FirstVisible(const Menu& m) {
@@ -78,7 +78,7 @@ bool MenuRowRect(const Menu& m, int i, int screenW, Rectangle& out) {
     int first = FirstVisible(m);
     if (i < first || i >= std::min((int)m.items.size(), first + ROWS)) return false;
     if (m.layoutW > 0) screenW = m.layoutW;
-    out = { (float)(screenW - ROW_W) / 2, (float)(m.top + (i - first) * ROW_H - 6), (float)ROW_W, (float)ROW_H };
+    out = { (float)(screenW - MENU_BUTTON_W) / 2, (float)(m.top + (i - first) * ROW_H - 6), (float)MENU_BUTTON_W, (float)MENU_BUTTON_H };
     return true;
 }
 
@@ -104,6 +104,10 @@ int StepMenuMouse(Menu& m, Vector2 mouse, bool mouseMoved, bool clicked, float w
     return -1;
 }
 
+bool MenuLabelFits(const std::string& label) {
+    return MeasureUI(label.c_str(), MENU_TEXT_SIZE) <= MENU_BUTTON_W - 2 * 24;  // room for the plank ends
+}
+
 void DrawMenuItems(const Menu& m, int screenW) {
     const Color ink = m.onDark ? Color{ 230, 230, 240, 255 } : Color{ 50, 50, 60, 255 };
     for (int i = 0; i < (int)m.items.size(); i++) {
@@ -111,22 +115,15 @@ void DrawMenuItems(const Menu& m, int screenW) {
         if (!MenuRowRect(m, i, screenW, row)) continue;
         bool sel = i == m.selected;
         const char* label = m.items[i].label.c_str();
-        // One text size for the whole menu: 3x (the planks' pixel size) if every label fits,
-        // otherwise 2x for all of them, so the buttons never mix sizes.
-        int size = 27;
-        for (const MenuItem& it : m.items)
-            if (MeasureUI(it.label.c_str(), 27) > row.width - 60) size = 18;
+        // Every button in every menu is the same size with the same text size (UX: nothing
+        // jumps or resizes between screens or when something is chosen). Labels are written
+        // short enough to fit (tests check this); the 2x size is only a safety net.
+        int size = MenuLabelFits(m.items[i].label) ? MENU_TEXT_SIZE : 18;
         int w = MeasureUI(label, size);
-        int tx = (int)(row.x + row.width / 2) - w / 2, ty = (int)row.y + 6 + (27 - size) / 2;
+        int tx = (int)(row.x + row.width / 2) - w / 2;
+        int ty = (int)row.y + (MENU_BUTTON_H - 6 - UIScale(size) * 9) / 2;  // centred above the plank's dark lip
         if (Sprites().loaded) {
-            // Wooden plank buttons; the chosen one is lighter with a golden edge and lifts a little.
-            // Planks as wide as the longest label in this menu (+ room for the ends), all equal.
-            int widest = 0;
-            for (const MenuItem& it : m.items) widest = std::max(widest, MeasureUI(it.label.c_str(), size));
-            float pw = std::min(row.width, (float)(((widest + 60) / 3) * 3));
-            Rectangle plank = { row.x + (row.width - pw) / 2, row.y - (sel ? 3.0f : 0.0f), pw, 48 };
-            DrawWoodButton(plank, sel);
-            ty = (int)plank.y + 6 + (27 - size) / 2;
+            DrawWoodButton(row, sel);  // the chosen one is lighter wood; same size and place
             DrawUI(label, tx, ty, size, sel ? Color{ 255, 248, 214, 255 } : UI_CREAM);
             continue;
         }

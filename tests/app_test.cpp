@@ -1,5 +1,7 @@
 #include "check.h"
 #include "../src/app.h"
+#include "../src/font.h"
+#include "../src/menu.h"
 
 #include <cstdio>
 #include <filesystem>
@@ -108,7 +110,7 @@ TEST(app_settings_toggle_controls_hint) {
     App app;
     InitApp(app, MakeLevels({ "level1.txt" }).c_str());
     Choose(app, "Settings");
-    CHECK(Choose(app, "Show controls in game: On"));
+    CHECK(Choose(app, "Show controls: On"));
     CHECK(!app.settings.showControls);
     Choose(app, "Back");
     Play(app, "Level 1");
@@ -198,7 +200,7 @@ TEST(app_pause_restart_from_checkpoint_keeps_time) {
     Play(app, "Level 1");
     app.game.mountain.time = 42.0f;
     StepApp(app, Back(), 0.0f);
-    CHECK(Choose(app, "Restart from checkpoint"));
+    CHECK(Choose(app, "Last checkpoint"));
     CHECK(app.screen == Screen::Playing);
     CHECK_NEAR(app.game.mountain.time, 42.0f);
 }
@@ -493,4 +495,30 @@ TEST(expedition_crew_hire_and_only_hired_can_climb) {
     CHECK(app.skins[0] == SKIN_BJORN);   // Bo is taken by player 2
     StepApp(app, right, 0.0f);
     CHECK(app.skins[0] == SKIN_RUDY);    // Zippy, Ace, Grumbo aren't hired: skipped
+}
+
+// UX rule (Josefine): every menu button is the same size with the same text size, so
+// every label on every screen must fit on a button at that size.
+static bool AllLabelsFit(App& app, const char* where) {
+    bool ok = true;
+    for (const MenuItem& it : CurrentMenu(app)->items)
+        if (!MenuLabelFits(it.label)) { std::printf("  too long on %s: '%s'\n", where, it.label.c_str()); ok = false; }
+    return ok;
+}
+
+TEST(every_menu_label_fits_on_a_button) {
+    CHECK(LoadUIFontMetrics("assets/ui/font.txt"));
+    App app;
+    InitApp(app, MakeJobs().c_str(), FreshSave().c_str());
+    CHECK(AllLabelsFit(app, "main menu"));
+    CHECK(Choose(app, "Settings"));    CHECK(AllLabelsFit(app, "settings"));    StepApp(app, Back(), 0);
+    CHECK(Choose(app, "Free play"));   CHECK(AllLabelsFit(app, "levels"));      StepApp(app, Back(), 0);
+    CHECK(Choose(app, "Expeditions")); CHECK(AllLabelsFit(app, "base camp"));
+    CHECK(Choose(app, "Job board"));   CHECK(AllLabelsFit(app, "job board"));   StepApp(app, Back(), 0);
+    CHECK(Choose(app, "Shop"));        CHECK(AllLabelsFit(app, "shop"));        StepApp(app, Back(), 0);
+    CHECK(Choose(app, "Crew"));        CHECK(AllLabelsFit(app, "crew"));        StepApp(app, Back(), 0);
+    // the real levels too (test levels show as "Test: <name>")
+    App real;
+    InitApp(real, "levels", FreshSave().c_str());
+    CHECK(Choose(real, "Free play"));  CHECK(AllLabelsFit(real, "real levels"));
 }

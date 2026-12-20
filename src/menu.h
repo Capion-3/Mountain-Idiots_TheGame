@@ -1,7 +1,7 @@
 // Menus (Josefine): a list of rows you pick with keyboard or mouse. Used for the
 // level select (every .txt file in levels/, so new levels show up without
 // touching the code) and for the pause and win buttons. level<N>.txt is shown as "Level N",
-// every other .txt file as "Test level: <name>".
+// every other .txt file as "Test: <name>".
 #pragma once
 
 #include <string>
@@ -24,7 +24,7 @@ struct Menu {
     bool onDark = false;  // light text, for menus drawn over a dark background
 };
 
-// "level12.txt" -> "Level 12"; any other file is a test level: "kloefter.txt" -> "Test level: kloefter".
+// "level12.txt" -> "Level 12"; any other file is a test level: "kloefter.txt" -> "Test: kloefter".
 std::string LevelDisplayName(const std::string& fileName);
 
 // All .txt files in dir: level<N> first by number, then other names alphabetically.
@@ -39,6 +39,10 @@ int StepMenu(Menu& m, bool up, bool down, bool confirm);
 
 // Where row i is on screen. False if it is scrolled out of view.
 bool MenuRowRect(const Menu& m, int i, int screenW, Rectangle& out);
+
+// All menu buttons everywhere: one size, one text size (Josefine: UI/UX must never jump).
+constexpr int MENU_BUTTON_W = 480, MENU_BUTTON_H = 48, MENU_TEXT_SIZE = 27;  // 160 x 16 art pixels at 3x
+bool MenuLabelFits(const std::string& label);  // fits on a button at MENU_TEXT_SIZE
 
 // Mouse: hovering (only when the mouse moved) selects a row, clicking a row
 // starts it, the wheel moves the selection. Returns the level to play, or -1.
