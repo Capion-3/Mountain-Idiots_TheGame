@@ -1506,3 +1506,57 @@ if len(sys.argv) > 2:
     for n, img in ui_sprites.items():
         write_png(os.path.join(sys.argv[2], n + ".png"), img)
     print("ui assets ok", len(ui_sprites))
+
+# ===========================================================================
+# UI SKIN (2026-12-20): wooden plank buttons and parchment panels in a wooden
+# frame. Drawn as 9-slice textures: the corners stay crisp, the middle stretches.
+# ===========================================================================
+WOOD = {"k": rgb("3a2318"), "D": rgb("6b4027"), "B": rgb("8f5a36"), "L": rgb("b07a4c"), "H": rgb("d9a66b"),
+        "g": rgb("7a4a2c"), "Y": rgb("f6c453"), "y": rgb("fff0a0")}
+BTN = [
+    ".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.",
+    "kHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHk",
+    "kHLLLLLLLLLLLLLLLLLLLLLLLLLLLLLk",
+    "kLBBBBBBBBBgBBBBBBBBBBBBBBBBBBDk",
+    "kLBBBgggBBBBBBBBBBBBBBBgggBBBBDk",
+    "kLBBBBBBBBBBBBBBBgBBBBBBBBBBBBDk",
+    "kLBBBBBBBBBBBBBBBBBBBBBBBBBBBBDk",
+    "kLBBBBBBgggBBBBBBBBBBBBBBBBgBBDk",
+    "kLBBBBBBBBBBBBBBBBBBggBBBBBBBBDk",
+    "kLBBgBBBBBBBBBBBBBBBBBBBBBBBBBDk",
+    "kDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDk",
+    "kDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDk",
+    ".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.",
+    "..kkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
+]
+BTN_HI = [r.replace("k", "Y").replace("H", "y").replace("L", "H").replace("B", "L").replace("g", "B") for r in BTN]
+PAPER = {"k": rgb("3a2318"), "F": rgb("8f5a36"), "f": rgb("6b4027"), "h": rgb("b07a4c"), "P": rgb("f1dfb8"),
+         "p": rgb("e3c996"), "n": rgb("c9a46a"), "N": rgb("5c4028")}
+PANEL = [
+    ".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.",
+    "khhhhhhhhhhhhhhhhhhhhhhhhhhhhhhk",
+    "khFFFFFFFFFFFFFFFFFFFFFFFFFFFFfk",
+    "khFNFFFFFFFFFFFFFFFFFFFFFFFFNFfk",
+    "khFFffffffffffffffffffffffffFFfk",
+    "khFFfPPPPPPPPPPPPPPPPPPPPPPfFFfk",
+    "khFFfPPPPPPPPPPPPPPPPPPPPPPfFFfk",
+    "khFFfPPPPPPPPPPPPPPPPPPPPPPfFFfk",
+] + ["khFFfPPPPPPPPPPPPPPPPPPPPPPfFFfk"] * 14 + [
+    "khFFfPPPPPPPPPPPPPPPPPPPPPpfFFfk",
+    "khFFfppppppppppppppppppppppfFFfk",
+    "khFFffffffffffffffffffffffffFFfk",
+    "khFNFFFFFFFFFFFFFFFFFFFFFFFFNFfk",
+    "khFFFFFFFFFFFFFFFFFFFFFFFFFFFFfk",
+    "kffffffffffffffffffffffffffffffk",
+    ".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.",
+    "................................",
+]
+PANEL = PANEL[:32]
+skin = {"btn_wood": sprite(BTN, WOOD), "btn_wood_hi": sprite(BTN_HI, WOOD), "panel_paper": sprite(PANEL, PAPER)}
+skin_sheet = blank(110, 40, rgb("9a9078"))
+paste(skin_sheet, skin["btn_wood"], 2, 2); paste(skin_sheet, skin["btn_wood_hi"], 2, 20); paste(skin_sheet, skin["panel_paper"], 40, 2)
+write_png(os.path.join(OUT, "ui_skin_6x.png"), scale(skin_sheet, 6))
+if len(sys.argv) > 2:
+    for n, img in skin.items():
+        write_png(os.path.join(sys.argv[2], n + ".png"), img)
+    print("skin assets ok", len(skin))

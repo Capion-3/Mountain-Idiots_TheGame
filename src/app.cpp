@@ -503,7 +503,8 @@ static void DrawCharacterSelect(const App& app) {
     for (int p = 0; p < 2; p++) {
         float cx = PanelCenterX(p);
         Rectangle panel = { cx - 200.0f, 140.0f, 400.0f, 440.0f };
-        DrawRectangleRounded(panel, 0.08f, 8, Fade(WHITE, app.ready[p] ? 0.75f : 0.45f));
+        if (Sprites().loaded) DrawPaperPanel(panel);
+        else DrawRectangleRounded(panel, 0.08f, 8, Fade(WHITE, app.ready[p] ? 0.75f : 0.45f));
         if (app.ready[p]) DrawRectangleRoundedLinesEx(panel, 0.08f, 8, 4.0f, pc[p]);
         int tw = MeasureText(who[p], 30);
         DrawText(who[p], (int)(cx - tw / 2), 155, 30, pc[p]);
@@ -614,13 +615,13 @@ static void DrawJobs(const App& app) {
     if (i >= 0 && i < (int)app.jobs.size()) {
         const JobInfo& j = app.jobs[i];
         Rectangle p = SIDE_PANEL;
-        DrawRectangleRounded(p, 0.06f, 8, PANEL);
-        int x = (int)p.x + 20, y = (int)p.y + 20;
+        if (Sprites().loaded) DrawPaperPanel(p); else DrawRectangleRounded(p, 0.06f, 8, PANEL);
+        int x = (int)p.x + 36, y = (int)p.y + 34;
         DrawText(TextFormat("Level %d", j.number), x, y, 32, INK); y += 46;
         DrawText("Client:", x, y, 20, DARKGRAY); y += 26;
-        DrawWrapped(j.client, x, y, (int)p.width - 40, 24, INK); y += 40;
+        DrawWrapped(j.client, x, y, (int)p.width - 72, 24, INK); y += 40;
         DrawText("Job:", x, y, 20, DARKGRAY); y += 26;
-        DrawWrapped(j.job, x, y, (int)p.width - 40, 24, INK); y += 84;
+        DrawWrapped(j.job, x, y, (int)p.width - 72, 24, INK); y += 84;
         DrawText(TextFormat("Pay: $%d     Gold time: %d s", j.pay, (int)j.parTime), x, y, 22, INK); y += 34;
         DrawText(TextFormat("Gems: %d", j.gemsTotal), x, y, 22, INK); y += 40;
         if (JobUnlocked(app.career, j.starsNeeded)) {
@@ -665,8 +666,8 @@ static void DrawShop(const App& app) {
     if (i >= 0 && i < GEAR_COUNT) {
         const GearInfo& g = GearInfoFor(i);
         Rectangle p = SIDE_PANEL;
-        DrawRectangleRounded(p, 0.06f, 8, PANEL);
-        int x = (int)p.x + 20, y = (int)p.y + 20;
+        if (Sprites().loaded) DrawPaperPanel(p); else DrawRectangleRounded(p, 0.06f, 8, PANEL);
+        int x = (int)p.x + 36, y = (int)p.y + 34;
         if (Sprites().loaded) DrawIcon(Sprites().gearIcon[i], (float)x, (float)y, 6.0f);
         // level pips
         for (int k = 0; k < GEAR_MAX_LEVEL; k++) {
@@ -674,9 +675,9 @@ static void DrawShop(const App& app) {
             DrawRectangleRounded(pip, 0.3f, 4, k < app.career.gear[i] ? Color{ 90, 200, 80, 255 } : Color{ 200, 200, 210, 255 });
         }
         y += 110;
-        DrawWrapped(g.name, x, y, (int)p.width - 40, 30, INK); y += 44;
-        DrawWrapped(g.perLevel, x, y, (int)p.width - 40, 20, DARKGRAY); y += 60;
-        DrawWrapped(GearEffect(app.career, i), x, y, (int)p.width - 40, 24, { 40, 140, 60, 255 }); y += 70;
+        DrawWrapped(g.name, x, y, (int)p.width - 72, 30, INK); y += 44;
+        DrawWrapped(g.perLevel, x, y, (int)p.width - 72, 20, DARKGRAY); y += 60;
+        DrawWrapped(GearEffect(app.career, i), x, y, (int)p.width - 72, 24, { 40, 140, 60, 255 }); y += 70;
         int price = GearPrice(app.career, i);
         if (price == 0) DrawText("MAX", x, y, 36, { 40, 140, 60, 255 });
         else if (app.career.money >= price) DrawText(TextFormat("Buy for $%d", price), x, y, 32, INK);
@@ -694,7 +695,7 @@ static void DrawCrew(const App& app) {
     int i = app.crewMenu.selected;
     if (i >= 0 && i < SKIN_COUNT) {
         Rectangle p = SIDE_PANEL;
-        DrawRectangleRounded(p, 0.06f, 8, PANEL);
+        if (Sprites().loaded) DrawPaperPanel(p); else DrawRectangleRounded(p, 0.06f, 8, PANEL);
         bool hired = app.career.hired[i];
         if (Sprites().loaded) {
             Texture2D t = Sprites().skins[i].frames[(int)PlayerFrameFor(true, 0, 0, GetTime(), i * 0.9)];
@@ -713,15 +714,18 @@ static void DrawCrew(const App& app) {
 
 static void DrawPayday(const App& app) {
     DrawGame(app.game);
-    DrawRectangle(0, 0, cfg::SCREEN_W, cfg::SCREEN_H, Fade((Color){ 20, 24, 40, 255 }, 0.75f));
+    DrawRectangle(0, 0, cfg::SCREEN_W, cfg::SCREEN_H, Fade((Color){ 20, 24, 40, 255 }, 0.6f));
     const Payout& p = app.payday;
-    const Color light = { 240, 240, 250, 255 }, gold = { 246, 196, 83, 255 };
+    const bool paper = Sprites().loaded;
+    if (paper) DrawPaperPanel({ 330, 24, 620, 490 });  // the payslip
+    const Color light = paper ? UI_INK : Color{ 240, 240, 250, 255 };
+    const Color gold = paper ? Color{ 190, 120, 20, 255 } : Color{ 246, 196, 83, 255 };
     const char* title = "PAYDAY!";
     DrawText(title, (cfg::SCREEN_W - MeasureText(title, 60)) / 2, 40, 60, gold);
     if (app.currentJob >= 0) {
         const JobInfo& j = app.jobs[app.currentJob];
         const char* who = TextFormat("%s: \"%s\"", j.client.c_str(), j.job.c_str());
-        DrawText(who, (cfg::SCREEN_W - MeasureText(who, 22)) / 2, 112, 22, LIGHTGRAY);
+        DrawText(who, (cfg::SCREEN_W - MeasureText(who, 20)) / 2, 112, 20, paper ? Color{ 110, 80, 60, 255 } : LIGHTGRAY);
     }
     struct Line { const char* label; int value; };
     const char* medal = p.medal == 2 ? "Gold time" : (p.medal == 1 ? "Silver time" : "No time medal");
@@ -732,7 +736,7 @@ static void DrawPayday(const App& app) {
         { TextFormat("Safety bonus (%d falls)", app.game.mountain.respawns), p.safety },
         { "Lucky helmet", p.helmet },
     };
-    const int x0 = 380, x1 = 900;
+    const int x0 = 390, x1 = 890;
     int y = 160;
     for (int i = 0; i < 5; i++) {
         float t0 = i * PAYDAY_LINE_TIME;
@@ -753,12 +757,13 @@ static void DrawPayday(const App& app) {
         for (int s = 0; s < 3; s++) {
             bool lit = s < p.stars && app.paydayTime >= PaydayDuration() * (0.85f + 0.05f * s);
             float sx = cfg::SCREEN_W / 2.0f - 90 + s * 64;
-            if (Sprites().loaded) DrawIcon(Sprites().star[lit ? 1 : 0], sx, (float)y + 60, 4.0f);
-            if (lit && s >= app.paydayPrevStars) DrawText("NEW!", (int)sx + 4, y + 112, 18, gold);
+            if (Sprites().loaded) DrawIcon(Sprites().star[lit ? 1 : 0], sx, (float)y + 52, 4.0f);
+            if (lit && s >= app.paydayPrevStars) DrawText("NEW!", (int)sx + 4, y + 102, 18, gold);
         }
     }
     if (PaydayDone(app)) DrawMenuItems(app.paydayMenu, cfg::SCREEN_W);
-    DrawHelp(PaydayDone(app) ? "Click or Enter: choose     Esc: base camp" : "Enter or click: skip");
+    const char* help = PaydayDone(app) ? "Click or Enter: choose     Esc: base camp" : "Enter or click: skip";
+    DrawCentered(help, cfg::SCREEN_H - 30, 20, { 230, 230, 240, 255 });  // light: it's on the dark overlay
 }
 
 // Key reference: one row per action, both players side by side.

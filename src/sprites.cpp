@@ -124,6 +124,7 @@ void LoadSprites() {
     s.coin = LoadArt("coin", ok);         s.cabin = LoadArt("cabin", ok);
     const char* icons[5] = { "icon_gloves", "icon_boots", "icon_spring", "icon_backpack", "icon_helmet" };
     for (int i = 0; i < 5; i++) s.gearIcon[i] = LoadArt(icons[i], ok);
+    s.button = LoadArt("btn_wood", ok); s.buttonHi = LoadArt("btn_wood_hi", ok); s.panel = LoadArt("panel_paper", ok);
     s.ice = LoadArt("ice", ok);           s.plank = LoadArt("plank", ok);
     static const char* names[SKIN_COUNT] = { "rudy", "bo", "bjorn", "zippy", "ace", "grumbo" };
     static const char* frames[(int)PlayerFrame::Count] = { "idle", "blink", "step_a", "step_b", "jump", "fall" };
@@ -146,7 +147,7 @@ void UnloadSprites() {
                           &s.bird[0], &s.bird[1], &s.gem, &s.fart[0], &s.fart[1], &s.fart[2], &s.padPixel,
                           &s.ice, &s.plank, &s.spikes, &s.icicles, &s.crumble[1], &s.crumble[2],
                           &s.star[0], &s.star[1], &s.coin, &s.cabin, &s.gearIcon[0], &s.gearIcon[1],
-                          &s.gearIcon[2], &s.gearIcon[3], &s.gearIcon[4] })
+                          &s.gearIcon[2], &s.gearIcon[3], &s.gearIcon[4], &s.button, &s.buttonHi, &s.panel })
         unload(*t);
     s.crumble[0] = {};  // was unloaded as tiles[Crumble]
     s.loaded = false;
@@ -180,6 +181,25 @@ Texture2D DecorationArt(char kind) {
         default:  return {};
     }
 }
+
+void Draw9Slice(Texture2D tex, Rectangle dst, int border, float scale) {
+    if (tex.id == 0) return;
+    const float b = (float)border, w = (float)tex.width, h = (float)tex.height, d = border * scale;
+    const float sx[4] = { 0, b, w - b, w }, sy[4] = { 0, b, h - b, h };
+    const float dx[4] = { dst.x, dst.x + d, dst.x + dst.width - d, dst.x + dst.width };
+    const float dy[4] = { dst.y, dst.y + d, dst.y + dst.height - d, dst.y + dst.height };
+    for (int j = 0; j < 3; j++)
+        for (int i = 0; i < 3; i++)
+            DrawTexturePro(tex, { sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j] },
+                           { roundf(dx[i]), roundf(dy[j]), roundf(dx[i + 1]) - roundf(dx[i]), roundf(dy[j + 1]) - roundf(dy[j]) },
+                           { 0, 0 }, 0, WHITE);
+}
+
+void DrawWoodButton(Rectangle r, bool selected) {
+    Draw9Slice(selected ? g_sprites.buttonHi : g_sprites.button, r, 4, 3.0f);
+}
+
+void DrawPaperPanel(Rectangle r) { Draw9Slice(g_sprites.panel, r, 7, 3.0f); }
 
 void DrawArt(Texture2D tex, Vector2 topLeft, bool flipX, Color tint) {
     Rectangle src = { 0, 0, (float)tex.width * (flipX ? -1.0f : 1.0f), (float)tex.height };

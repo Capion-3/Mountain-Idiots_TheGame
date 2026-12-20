@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Level 2, 3 og 4 er bygget med nye forhindringer (pigge, istapper, smuldrende klippe, is, ædelsten, himmeltemaer). Næste: spille dem igennem sammen og justere.
+Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, crew, Payday, gemning og træ/pergament-UI. Næste: spille det igennem sammen og justere priser og løn.
 
 ## Mit ansvar
 - **Bjerget/banen:** baner i tekstfiler, kollision med klippen (`src/level.*`)
@@ -31,11 +31,17 @@ Level 2, 3 og 4 er bygget med nye forhindringer (pigge, istapper, smuldrende kli
 - **Settings:** Show timer og Show controls in game (On/Off). Gemmes ikke, når spillet lukkes (endnu).
 - **Musepil:** pixel art, vises kun i menuerne, skjult under spillet.
 - **Klatring:** man kravler op ad klippevægge, men der er også platforme at hoppe på. Kravlingen er Bastians del.
+- **Idiot Expeditions (spil-loop):** to idioter driver verdens dårligste bjergføringsfirma. Main menu → Expeditions → Base Camp (Next job, Job board, Shop, Crew). Hver `levelN.txt` er et job (`@job`, `@client`, `@pay`, `@par`, `@stars` i banefilen). Payday tæller op: topløn + 25 pr. ædelsten + tidsmedalje (guld ≤ par +100, sølv ≤ 1,5×par +50) + sikkerhedsbonus (60 − 15 pr. fald) + heldig hjelm. 3 stjerner pr. job: toppen, alle ædelsten, guldtid. Job låses op med stjerner. Genspil uden ny stjerne betaler 25 %. Butik (fælles udstyr, 3 niveauer): klatrehandsker (udholdenhed), pigsko (is), springstøvler (hop), kålrygsæk (start-prutter), heldig hjelm (+løn). Crew: Big Bjorn 300, Zippy 400, Ace 500, Grumbo 600 (kun udseende). Gemmes i `savegame.txt` ved spillet (ignoreres af git). Free play = det gamle banevalg uden penge. Plan: `docs/superpowers/plans/2026-12-20-idiot-expeditions.md`, research: `docs/research-idiot-expeditions.md`.
+- **UI-stil:** knapper er træplanker (valgt = lysere med guldkant), paneler er pergament i træramme (9-slice, `Draw9Slice`). Inspiration: træ-/pergament-UI fra Josefines billeder; vi tegner vores egne.
 - **Grafik i spillet:** PNG'er i `assets/`, lavet af `python3 art/pixelart.py art/preview assets`. `src/sprites.*` indlæser dem og vælger tile ud fra naboerne (sne på toppen, kanter, klippe med sten/revner, aldrig to sten ved siden af hinanden). Mangler `assets/`, tegnes de gamle former. Jump padden har stadig Bastians tegning (den er animeret).
 - **Karaktervalg:** efter man har valgt bane: "Choose your idiot". Spiller 1 vælger med A/D og W = klar, spiller 2 med ←/→ og ↑ = klar, eller klik på pilene og Ready. Banen starter, når begge er klar (eller Enter). Man kan ikke vælge samme karakter. Valget huskes til Next level / Play again. Kun udseende. Evner er gemt til senere, så figurerne får navne efter personlighed i stedet: Rudy (rød), Bo (blå), Big Bjorn (skæg, søvnig), Zippy (lille, hyper), Ace (show-off) og Grumbo (gnaven).
 - **Grafikstørrelse:** felter og spillere er 40×40 på skærmen. Pixel art tegnes i 20×20 (figurer 20×24, så hovedet stikker op) og vises 2×.
 
 ## Idéer (ikke besluttet)
+- **Gemte spil-loop-idéer (fra 2026-12-20):**
+  - *B. Influencere:* klatr for likes; stunts (sving over kløft, prut-hop, redning i sidste sekund) giver flere likes. Kunne blive "stunt-bonus" på Payday senere.
+  - *C. Yeti-jægere:* en yeti er altid ét bjerg foran; hver top giver et spor og penge fra et tvivlsomt museum. Kunne blive en historie, der binder jobbene sammen (Level 4's "Yeti Watch Club" er et nik).
+  - *Fra A, ikke bygget endnu:* skrøbelig last (bær en kasse mellem jer — kræver fysik hos Bastian), hardcore-tur uden checkpoints for dobbelt løn, ugens opgave med en ekstra regel, pynt af hytten med købte ting, evner til crew-figurerne.
 - **Art style:** pixel art med store hoveder og små kroppe (inspo 2), bløde farver og farvede kanter i stedet for sorte (inspo 1), enkle bjerg-tiles (inspo 4, men meget enklere). Første prøve: `art/preview/` — se især `cast_6x.png`, `props_6x.png` og `scene_2x.png`. Alt tegnes som tegngitre i `art/pixelart.py` (`python3 art/pixelart.py art/preview` laver PNG'erne igen).
 - **Karaktervalg:** man vælger karakter før banen, og hver har en egenskab med en bagside:
   - **Anchor** (stor, rolig, kæmpeskæg, søvnige øjne): tung, grebet holder altid, hopper lavt og går langsomt.
@@ -47,6 +53,8 @@ Level 2, 3 og 4 er bygget med nye forhindringer (pigge, istapper, smuldrende kli
 - **Karaktervalgs-skærm:** mellem Levels og banen; spiller 1 vælger med A/D, spiller 2 med ←/→, banen starter, når begge er klar. Skærmen er min del, egenskaberne er Bastians.
 
 ## Næste skridt
+- [ ] Spille Idiot Expeditions igennem og justere løn, priser og stjernekrav
+- [ ] Lyd: kasse-lyd på Payday, køb i butikken
 - [ ] Spille level 2–4 igennem og justere afstande (nåbarhedstesten er grov og tæller ikke hovedhøjde med)
 - [ ] Planker (`plank.png`) er tegnet, men bruges ikke endnu
 - [ ] Greb vises stadig som en hvid firkant om spilleren — kunne være pænere med sprites
@@ -56,6 +64,7 @@ Level 2, 3 og 4 er bygget med nye forhindringer (pigge, istapper, smuldrende kli
 - [ ] Ruter, hvor man skal kravle, når Bastians kravling er klar
 
 ## Til Bastian
+- **Idiot Expeditions (branch `expeditions`) rører din kode lidt:** `Player` har et nyt felt `Gear gear` (fra `src/gear.h`). `player.cpp`: udholdenhedstab × `gear.staminaDrain`, hop × `gear.jump`, is-faktorer trækkes mod 1 med `gear.iceGrip`, `ResetPlayer` giver `gear.startFarts` prutter. `coop.cpp`: hale-op-tab × `gear.staminaDrain`. Standard-`Gear` ændrer intet, så Free play og dine tests er som før.
 - **Is (`~`) rører din kode lidt** (branch `levels`): `RectHitsGrippable`/`RectHitsIce` i `physics.*`; `TouchingRock` og `WallSide` i `player.cpp` bruger nu `RectHitsGrippable` (is kan ikke gribes/kravles på); på is ganges gang-acceleration med `ICE_ACCEL_FACTOR` og friktion med `ICE_FRICTION_FACTOR` (nye i `config.h`). `ResetGame` kalder `RestoreCrumbles`. Styringsteksten er lys om natten. Test: `tests/ice_test.cpp`.
 - **`tegninger` er merget ind i `main`** (2026-12-20). Den rører kun tegning i dine filer: `DrawEffects` (prutskyer som sprites, valgt efter `radius`, fader med `life`) og `DrawPads` (pixel-pad: pladen følger din `plateY`, fjedrene strækkes). Uden `assets/` tegnes dine gamle former.
 - **`main` har nu alt** (2026-12-20): din `dev` (kravling, bære, hale op) + min `grafik` (pixel art, karaktervalg, navne, ny Kaboomer). Eneste konflikt var styringsteksten i `DrawGame` — nu "grip/climb" + "Esc pause  M levels". 124 tests grønne. **Hent `main` ind i `dev`, før du bygger videre** (`git switch dev && git merge origin/main`).
@@ -65,6 +74,7 @@ Level 2, 3 og 4 er bygget med nye forhindringer (pigge, istapper, smuldrende kli
 
 ## Log
 ### 2026-12-20
+- Idiot Expeditions: penge, udstyr, crew, stjerner, Payday med count-up og "NEW!", jobtavle med stjernelåse, butik med før → efter og "Need $", gemning. Udstyr virker på spillerne via `gear.h` (små hooks i Bastians `player.cpp`/`coop.cpp`). Tæller for fald (`respawns`). Nye ikoner: stjerner, mønt, 5 udstyrsikoner, hytte, træknapper og pergament-panel. Research om lignende spil i `docs/research-idiot-expeditions.md`. 168 tests.
 - Level 2, 3 og 4 + nye forhindringer: pigge `^`, istapper `v`, smuldrende klippe `%`, is `~`, ædelsten `*` med tæller, himmeltemaer (dag/dusk/nat med stjerner). Nye tegninger: pigge, istapper, smuldrende klippe i 3 stadier, isblok med frost. Nåbarhedstest for alle baner. Plan: `docs/superpowers/plans/2026-12-20-levels-2-4.md`. 144 tests.
 - Fjernede 40 iCloud-kopier ("fil 2.png") fra git og tilføjede en regel i `.gitignore`. Merget `tegninger` ind i `main` (Bastians seneste var allerede med). 129 tests.
 - Animationer: alle 6 figurer har 6 frames (stå, blink, gå A, gå B, hop, fald). Big Bjorn åbner øjnene i stedet for at blinke. Hop og fald har armene oppe, fald med opspilede øjne. Spillet vælger frame ud fra fart, luft/jord og tid; de to spillere blinker ikke samtidig.

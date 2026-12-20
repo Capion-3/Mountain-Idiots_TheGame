@@ -53,6 +53,7 @@ struct SpriteSet {
     Texture2D spikes = {}, icicles = {}, crumble[3] = {};  // crumble: calm, cracking, about to fall
     Texture2D star[2] = {}, coin = {}, cabin = {};          // Idiot Expeditions UI (star[1] = earned)
     Texture2D gearIcon[5] = {};                             // in GearItem order
+    Texture2D button = {}, buttonHi = {}, panel = {};       // UI skin: wooden plank, parchment (9-slice)
     SkinTextures skins[SKIN_COUNT] = {};
 };
 
@@ -68,6 +69,13 @@ Color ThemeRidge(const std::string& theme, int layer);  // 0 far, 1 near
 
 // The decoration picture for a level character ('T', 'b', ...), or an empty texture.
 Texture2D DecorationArt(char kind);
+
+// 9-slice: the border (in art pixels) keeps its shape at `scale`, the middle stretches.
+void Draw9Slice(Texture2D tex, Rectangle dst, int border, float scale);
+void DrawWoodButton(Rectangle r, bool selected);   // menu row as a wooden plank
+void DrawPaperPanel(Rectangle r);                  // parchment in a wooden frame
+const Color UI_CREAM = { 245, 230, 196, 255 };      // text on wooden buttons
+const Color UI_INK   = { 58, 35, 24, 255 };         // text on parchment
 
 // Draws a texture at 2x with its top-left at pos, optionally mirrored.
 void DrawArt(Texture2D tex, Vector2 topLeft, bool flipX = false, Color tint = WHITE);
