@@ -35,11 +35,11 @@ bool ParseNetArgs(int argc, char** argv, NetPlay& net) {
 
 // --- Messages ---
 
+// Client: lost the host.
 static void Disconnect(NetPlay& net, const char* why) {
     NetClose(net.peer);
     net.inbox.clear();
     net.connected = false;
-    net.levelSent = false;
     net.helloOk = false;
     net.haveSnapshot = false;
     net.status = why;
@@ -47,10 +47,12 @@ static void Disconnect(NetPlay& net, const char* why) {
 
 static void Send(NetPlay& net, NetMsg type, const void* data, size_t len) {
     if (!net.connected) return;
-    if (!NetSendMessage(net.peer, type, data, (uint32_t)len)) {
-        Disconnect(net, net.role == NetRole::Host ? "Player 2 left - waiting for someone to join"
-                                                  : "Lost the host - trying again...");
-    }
+    if (!NetSendMessage(net.peer, type, data, (uint32_t)len)) Disconnect(net, "Lost the host - trying again...");
+}
+
+// Host: to one joined player. False if they're gone.
+static bool SendTo(NetPeer& p, NetMsg type, const void* data, size_t len) {
+    return NetSendMessage(p.sock, type, data, (uint32_t)len);
 }
 
 // Input on the wire: move as a float, then the buttons as bits.
@@ -91,7 +93,7 @@ static void SendBeacon(NetPlay& net) {
     b.protocol = NET_PROTOCOL_VERSION;
     b.layout = SnapshotLayoutId();
     b.port = (uint16_t)net.port;
-    b.players = (uint8_t)(1 + (net.connected ? 1 : 0));
+    b.players = (uint8_t)(1 + net.peers.size());
     std::string name = NetComputerName();
     strncpy(b.name, name.c_str(), sizeof(b.name) - 1);
     NetUdpBroadcast(net.beacon, NET_DISCOVERY_PORT, &b, sizeof(b));
@@ -152,57 +154,101 @@ bool NetHostStart(NetPlay& net) {
     return true;
 }
 
+static void ReadInput(const std::vector<uint8_t>& payload, PlayerInput& in) {
+    if (payload.size() != sizeof(WireInput)) return;
+    WireInput w;
+    memcpy(&w, payload.data(), sizeof(w));
+    in.move = std::isfinite(w.move) ? fmaxf(-1.0f, fminf(1.0f, w.move)) : 0.0f;
+    in.gripHeld = w.buttons & B_GRIP;
+    in.interactHeld = w.buttons & B_INTERACT_HELD;
+    in.useHeld = w.buttons & B_USE_HELD;
+    // Presses add up until the game uses them, so none get lost between frames.
+    in.jumpPressed |= (w.buttons & B_JUMP) != 0;
+    in.interactPressed |= (w.buttons & B_INTERACT_PRESSED) != 0;
+    in.usePressed |= (w.buttons & B_USE_PRESSED) != 0;
+}
+
+static void UpdateHostStatus(NetPlay& net) {
+    int n = (int)net.peers.size();
+    if (n == 0) net.status = "Hosting at " + net.address + " - waiting for players";
+    else net.status = "Online at " + net.address + ": " + std::to_string(n) + (n == 1 ? " player" : " players") + " joined";
+}
+
 void NetHostPoll(NetPlay& net, Game& g, float frameTime) {
     net.beaconTimer -= frameTime;
     if (net.beaconTimer <= 0.0f) {  // "a game is here" on the local network
         net.beaconTimer = NET_BEACON_INTERVAL;
         SendBeacon(net);
     }
-    if (!net.connected && NetAccept(net.listener, net.peer)) {
-        net.connected = true;
-        net.inbox.clear();
-        net.levelSent = false;
-        net.status = "Player 2 joined";
+    // Newcomers (up to 3 join; then the game is full).
+    NetSocket s;
+    while (NetAccept(net.listener, s)) {
+        if ((int)net.peers.size() >= MAX_PLAYERS - 1) {
+            NetSendMessage(s, MSG_FULL, nullptr, 0);
+            NetClose(s);
+            continue;
+        }
+        NetPeer p;
+        p.sock = s;
+        p.id = net.nextId++;
+        p.seat = -1;  // told below
         uint32_t hello[2] = { NET_PROTOCOL_VERSION, SnapshotLayoutId() };
-        Send(net, MSG_HELLO, hello, sizeof(hello));
+        if (SendTo(p, MSG_HELLO, hello, sizeof(hello))) net.peers.push_back(p);
+        else NetClose(p.sock);
     }
-    if (net.connected && !NetReceive(net.peer, net.inbox)) {
-        Disconnect(net, "Player 2 left - waiting for someone to join");
+    // Their input; anyone who left is dropped.
+    for (size_t i = 0; i < net.peers.size();) {
+        NetPeer& p = net.peers[i];
+        bool alive = NetReceive(p.sock, p.inbox);
+        uint8_t type;
+        std::vector<uint8_t> payload;
+        int seat = (int)i + 1;
+        while (NetNextMessage(p.inbox, type, payload))
+            if (type == MSG_INPUT) ReadInput(payload, g.remoteInput[seat]);
+        if (!alive) { NetClose(p.sock); net.peers.erase(net.peers.begin() + (long)i); }
+        else i++;
     }
-    uint8_t type;
-    std::vector<uint8_t> payload;
-    while (NetNextMessage(net.inbox, type, payload)) {
-        if (type != MSG_INPUT || payload.size() != sizeof(WireInput)) continue;
-        WireInput w;
-        memcpy(&w, payload.data(), sizeof(w));
-        PlayerInput& in = g.remoteP2Input;
-        in.move = std::isfinite(w.move) ? fmaxf(-1.0f, fminf(1.0f, w.move)) : 0.0f;
-        in.gripHeld = w.buttons & B_GRIP;
-        in.interactHeld = w.buttons & B_INTERACT_HELD;
-        in.useHeld = w.buttons & B_USE_HELD;
-        // Presses add up until the game uses them, so none get lost between frames.
-        in.jumpPressed |= (w.buttons & B_JUMP) != 0;
-        in.interactPressed |= (w.buttons & B_INTERACT_PRESSED) != 0;
-        in.usePressed |= (w.buttons & B_USE_PRESSED) != 0;
+    // Seats in join order: 1, 2, 3. Tell anyone whose seat changed.
+    g.remotePlayers = (int)net.peers.size();
+    for (size_t i = 0; i < net.peers.size(); i++) {
+        NetPeer& p = net.peers[i];
+        int seat = (int)i + 1;
+        g.remoteIds[i] = p.id;
+        if (p.seat != seat) {
+            if (p.seat > 0) g.remoteInput[seat] = g.remoteInput[p.seat];  // their input moves along
+            p.seat = seat;
+            uint8_t b = (uint8_t)seat;
+            SendTo(p, MSG_WELCOME, &b, 1);
+        }
     }
-    if (!net.connected) g.remoteP2Input = PlayerInput{};
-    g.remoteP2 = net.connected;  // while nobody has joined, P2 plays on this keyboard
+    for (int seat = g.remotePlayers + 1; seat < MAX_PLAYERS; seat++) g.remoteInput[seat] = PlayerInput{};
+    net.connected = !net.peers.empty();
+    UpdateHostStatus(net);
 }
 
 void NetHostSend(NetPlay& net, const Game& g, const std::string& levelPath, float frameTime) {
-    if (!net.connected) return;
-    if (!net.levelSent || levelPath != net.sentLevel) {
-        Send(net, MSG_LEVEL, levelPath.data(), levelPath.size());
-        net.sentLevel = levelPath;
-        net.levelSent = true;
-        net.sendTimer = NET_SNAPSHOT_INTERVAL;  // a snapshot right after a new level
-    }
-    if (levelPath.empty()) return;
+    if (net.peers.empty()) return;
     net.sendTimer += frameTime;
-    if (net.sendTimer < NET_SNAPSHOT_INTERVAL) return;
-    net.sendTimer = fmodf(net.sendTimer, NET_SNAPSHOT_INTERVAL);
-    std::vector<uint8_t> snap = SaveSnapshot(g);
-    Send(net, MSG_SNAPSHOT, snap.data(), snap.size());
+    bool snapshotDue = !levelPath.empty() && net.sendTimer >= NET_SNAPSHOT_INTERVAL;
+    std::vector<uint8_t> snap;
+    for (size_t i = 0; i < net.peers.size();) {
+        NetPeer& p = net.peers[i];
+        bool ok = true;
+        if (!p.levelSent || levelPath != p.sentLevel) {
+            ok = SendTo(p, MSG_LEVEL, levelPath.data(), levelPath.size());
+            p.sentLevel = levelPath;
+            p.levelSent = true;
+            snapshotDue = !levelPath.empty();  // a snapshot right after a new level
+        }
+        if (ok && snapshotDue) {
+            if (snap.empty()) snap = SaveSnapshot(g);
+            ok = SendTo(p, MSG_SNAPSHOT, snap.data(), snap.size());
+        }
+        if (!ok) { NetClose(p.sock); net.peers.erase(net.peers.begin() + (long)i); }  // gone: seats are redone next poll
+        else i++;
+    }
+    if (snapshotDue) net.sendTimer = fmodf(net.sendTimer, NET_SNAPSHOT_INTERVAL);
+    net.connected = !net.peers.empty();
 }
 
 // --- Client ---
@@ -238,6 +284,11 @@ void NetClientUpdate(NetPlay& net, Game& g, const PlayerInput& input, float fram
                 Disconnect(net, "The host runs a different version of the game - rebuild both");
                 net.retryTimer = 5.0f;
             }
+        } else if (type == MSG_WELCOME && payload.size() == 1) {
+            net.mySeat = payload[0];
+        } else if (type == MSG_FULL) {
+            Disconnect(net, "That game is full (4 players)");
+            net.retryTimer = 5.0f;
         } else if (type == MSG_LEVEL && net.helloOk) {
             net.level.assign(payload.begin(), payload.end());
             net.haveSnapshot = false;
@@ -289,9 +340,9 @@ void PrepareJoinedGame(Game& g) {
 
 void DrawNetStatus(const NetPlay& net) {
     if (net.role == NetRole::Off) return;
-    std::string hostText = net.connected ? "Online at " + net.address + ": player 2 joined" : net.status;
-    const char* text = net.role == NetRole::Host ? hostText.c_str()
-                                                 : (net.connected ? "Online: you are player 2" : net.status.c_str());
+    std::string clientText = "Online: you are player " + std::to_string(net.mySeat + 1);
+    const char* text = net.role == NetRole::Host ? net.status.c_str()
+                                                 : (net.connected ? clientText.c_str() : net.status.c_str());
     int w = MeasureUI(text, 18);
     int x = cfg::SCREEN_W - w - 16, y = cfg::SCREEN_H - 30;
     DrawRectangle(x - 8, y - 4, w + 16, 26, Fade(BLACK, 0.45f));
@@ -299,6 +350,8 @@ void DrawNetStatus(const NetPlay& net) {
 }
 
 void NetShutdown(NetPlay& net) {
+    for (NetPeer& p : net.peers) NetClose(p.sock);
+    net.peers.clear();
     NetClose(net.peer);
     NetClose(net.listener);
     NetClose(net.beacon);

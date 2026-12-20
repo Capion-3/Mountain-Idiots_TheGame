@@ -17,8 +17,7 @@ static void PumpBoth(NetPlay& host, Game& hostGame, NetPlay& client, Game& clien
                      const std::string& level, const PlayerInput& clientInput, int frames) {
     for (int i = 0; i < frames; i++) {
         NetHostPoll(host, hostGame);
-        if (hostGame.remoteP2) SetPlayerInput(hostGame.p2, TakeRemoteInput(hostGame));
-        StepGame(hostGame);
+        UpdateGame(hostGame, cfg::FIXED_DT);  // seats + input + one step, like the real game
         NetHostSend(host, hostGame, level, cfg::FIXED_DT * 2.0f);
         NetClientUpdate(client, clientGame, clientInput, 0.02f);
     }
@@ -97,7 +96,7 @@ TEST(joined_player_controls_p2_and_sees_the_hosts_game) {
 
     PumpBoth(host, hostGame, client, clientGame, level, PlayerInput{}, 20);  // connect, get the level
     CHECK(host.connected && client.connected);
-    CHECK(hostGame.remoteP2);
+    CHECK(hostGame.remotePlayers == 1);
     CHECK(client.level == level);
     CHECK(NetClientCanDraw(client));
 
@@ -117,16 +116,16 @@ TEST(joined_player_controls_p2_and_sees_the_hosts_game) {
     bool sawJump = false;
     for (int i = 0; i < 50 && !sawJump; i++) {
         NetHostPoll(host, hostGame);
-        sawJump = hostGame.remoteP2Input.jumpPressed;
+        sawJump = hostGame.remoteInput[1].jumpPressed;
     }
     CHECK(sawJump);
 
     NetShutdown(client);  // the joined player leaves: P2 back on the host's keyboard
-    for (int i = 0; i < 500 && hostGame.remoteP2; i++) {
+    for (int i = 0; i < 500 && hostGame.remotePlayers > 0; i++) {
         NetHostPoll(host, hostGame);
         std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
-    CHECK(!hostGame.remoteP2);
+    CHECK(hostGame.remotePlayers == 0);
     NetShutdown(host);
 }
 
@@ -153,4 +152,65 @@ TEST(snapshot_carries_four_players) {
     CHECK(LoadSnapshot(b, SaveSnapshot(a)));
     CHECK(b.playerCount == 4);
     CHECK(b.p4.body.pos.x == a.p4.body.pos.x && b.chain34.links.size() == a.chain34.links.size());
+}
+
+// Host + several joined players, all pumped together.
+static void PumpAll(NetPlay& host, Game& hostGame, NetPlay* clients, Game* clientGames, int n,
+                    const std::string& level, const PlayerInput* inputs, int frames) {
+    for (int i = 0; i < frames; i++) {
+        NetHostPoll(host, hostGame);
+        UpdateGame(hostGame, cfg::FIXED_DT);
+        NetHostSend(host, hostGame, level, cfg::FIXED_DT * 2.0f);
+        for (int c = 0; c < n; c++) NetClientUpdate(clients[c], clientGames[c], inputs[c], 0.02f);
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+}
+
+TEST(three_join_over_the_network_and_play_players_2_to_4) {
+    NetPlay host;
+    host.port = TEST_PORT + 5;
+    CHECK(NetHostStart(host));
+    Game hostGame;
+    const std::string level = "levels/level1.txt";
+    InitGame(hostGame, level.c_str());
+
+    NetPlay clients[4];
+    Game clientGames[4];
+    PlayerInput idle[4] = {};
+    for (NetPlay& c : clients) c.port = host.port;
+    // One at a time, so the seats are given out in a known order.
+    for (int n = 1; n <= 3; n++) PumpAll(host, hostGame, clients, clientGames, n, level, idle, 25);
+    CHECK(hostGame.remotePlayers == 3);
+    CHECK(hostGame.playerCount == 4);
+    for (int c = 0; c < 3; c++) CHECK(clients[c].connected && clients[c].mySeat == c + 1);
+    CHECK(clientGames[2].playerCount == 4);  // the joined players see all four
+
+    // A fourth is turned away: the game is full.
+    PumpAll(host, hostGame, clients, clientGames, 4, level, idle, 25);
+    CHECK(!clients[3].connected);
+    CHECK(hostGame.remotePlayers == 3);
+
+    // Player 4 (the third to join) walks right.
+    float p4Start = hostGame.p4.body.pos.x;
+    PlayerInput walk[4] = {};
+    walk[2].move = 1.0f;
+    PumpAll(host, hostGame, clients, clientGames, 3, level, walk, 60);
+    CHECK(hostGame.p4.body.pos.x > p4Start + 30.0f);
+
+    // The second one leaves: the third moves up to player 3 and keeps their player.
+    float theirX = hostGame.p4.body.pos.x;
+    NetShutdown(clients[1]);
+    for (int i = 0; i < 500 && hostGame.remotePlayers > 2; i++) {
+        PumpAll(host, hostGame, clients, clientGames, 1, level, idle, 1);
+        NetClientUpdate(clients[2], clientGames[2], idle[2], 0.02f);
+    }
+    CHECK(hostGame.remotePlayers == 2);
+    CHECK(hostGame.playerCount == 3);
+    CHECK(fabsf(hostGame.p3.body.pos.x - theirX) < 40.0f);
+    PumpAll(host, hostGame, clients, clientGames, 1, level, idle, 5);
+    for (int i = 0; i < 20; i++) NetClientUpdate(clients[2], clientGames[2], idle[2], 0.02f);
+    CHECK(clients[2].mySeat == 2);
+
+    for (NetPlay& c : clients) NetShutdown(c);
+    NetShutdown(host);
 }

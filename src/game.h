@@ -14,6 +14,13 @@
 #include "plant.h"
 #include "player.h"
 
+// Seat owners: who controls a player.
+constexpr int SEAT_NOBODY  = -1;
+constexpr int SEAT_P1_KEYS = 0;     // WASD (+ gamepad 1)
+constexpr int SEAT_P2_KEYS = 1;     // arrows (+ gamepad 2)
+constexpr int SEAT_GAMEPAD = 10;    // + gamepad index (2 or 3: the 3rd and 4th gamepad)
+constexpr int SEAT_REMOTE  = 100;   // + remote id (someone who joined over the network)
+
 struct Game {
     Mountain mountain;  // Josefine: level tiles, camera, checkpoints, goal, timer
     Player   p1, p2;
@@ -32,9 +39,13 @@ struct Game {
     float    accumulator = 0.0f;
     bool     debug = false;
     bool     showControls = true;  // controls hint at the top (Settings)
-    // Network play (netplay.*): P2 is a player on another computer/window.
-    bool        remoteP2 = false;
-    PlayerInput remoteP2Input;     // their latest input; presses gathered until used
+    // Who plays which player ("seat"): P1 here on the keyboard; then the players
+    // who joined over the network (netplay.*); P2 on this keyboard if nobody
+    // joined; then gamepads 3 and 4. See UpdateSeats.
+    int         remotePlayers = 0;                 // seats 1..remotePlayers are played from other computers
+    int         remoteIds[MAX_PLAYERS - 1] = {};   // who they are (stays the same if their seat changes)
+    PlayerInput remoteInput[MAX_PLAYERS];          // their latest input; presses gathered until used
+    int         seatOwner[MAX_PLAYERS] = { SEAT_P1_KEYS, SEAT_P2_KEYS, SEAT_NOBODY, SEAT_NOBODY };
 };
 
 // Player i (0..3) and chain k (links player k and k+1).
@@ -49,6 +60,8 @@ PlayerList    Players(const Game& g);  // (only read from it)
 // Changes how many play (2..4). A new player appears next to the last one in
 // the chain (and gets chained to them); leaving players just disappear.
 void SetPlayerCount(Game& g, int count);
+// Players 3 and 4 get looks that players 1 and 2 don't have.
+void GiveFreeSkins(Game& g);
 
 void InitGame(Game& g, const char* levelPath);
 void InitGameFromLevel(Game& g, const Level& level);  // for tests
@@ -63,7 +76,13 @@ void StepGame(Game& g);
 // lets the mountain update the camera, checkpoints and falls.
 void UpdateGame(Game& g, float frameTime);
 
-// The remote P2's input for this frame; clears the gathered presses (jump,
+// A remote seat's input for this frame; clears the gathered presses (jump,
 // grab, use) so each press counts once.
-PlayerInput TakeRemoteInput(Game& g);
+PlayerInput TakeRemoteInput(Game& g, int seat);
+
+// Decides who plays which player and how many play: P1, the remote players,
+// P2 on the keyboard if nobody joined, then the extra gamepads (index 2, 3)
+// that are connected. Someone whose seat number changes keeps their own
+// player (position, look...). Newcomers appear next to the last player.
+void UpdateSeats(Game& g, const bool gamepadConnected[MAX_PLAYERS]);
 void DrawGame(const Game& g);

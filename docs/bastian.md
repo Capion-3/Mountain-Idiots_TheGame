@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Alt er merget ind i `main` (2026-12-20): ulve, rettelserne til yetien og **netværks-co-op** med Host og Join i hovedmenuen. Josefine: hent `main` og prøv det sammen med mig (se "Til Josefine").
+På branch `networking` (ikke merget endnu): **auto-detect** af spil på netværket og **op til 4 spillere** i én lang kæde (P1-P2-P3-P4), over netværket og med gamepad 3 og 4. `main` har ulve, yeti-rettelser og netværks-co-op for 2.
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
@@ -16,7 +16,8 @@ Alt er merget ind i `main` (2026-12-20): ulve, rettelserne til yetien og **netv�
 - **Bue og pisk:** ting man samler op og kan svinge sig i
 - **Måger:** flyver forbi og kaster prutbomber
 - **Ulve:** `w` i banen, jager en når de ser en, kan ikke kravle
-- **Netværk:** co-op over localhost/det lokale netværk (`--host` / `--join`)
+- **Netværk:** co-op over localhost/det lokale netværk (`--host` / `--join`), op til 3 der joiner
+- **2-4 spillere:** én lang kæde P1-P2-P3-P4, hvem der styrer hvem ("pladser")
 - **Yeti:** dukker op tilfældigt, går langsomt efter en og yeeter en sky-højt eller stamper en flad
 - **Samarbejde mellem spillerne:** kollision, stå på (og blive båret på) hinandens hoveder, skub, grib og hal makkeren op
 
@@ -32,6 +33,7 @@ Alt er merget ind i `main` (2026-12-20): ulve, rettelserne til yetien og **netv�
 - [ ] Leddet lige under hver spiller dirrer ~2 px (skjult bag firkanten): finde årsagen
 
 ## Til Josefine
+- **Op til 4 spillere** (branch `networking`): `Game` har nu `p3`, `p4`, `playerCount` (2-4) og kæderne `chain23`, `chain34`. Brug `PlayerAt(g, i)` og `Players(g)`, hvis du vil løbe alle spillere igennem. Dit bjerg har fået `StepMountainN`/`UpdateMountainN` til N spillere: kameraet følger midten af alle, og "begge ved målet" betyder nu "alle". Din gamle `StepMountain` med to spillere findes stadig (den kalder den nye), så dine tests er uændrede og består. I `StartLevel` (`app.cpp`) har jeg tilføjet én linje, `GiveFreeSkins`, så P3 og P4 får figurer, som P1 og P2 ikke har valgt. Karaktervalget handler stadig kun om P1 og P2; vil du have P3/P4 med der, så sig til. Kort fortalt: med to spillere er alt som før.
 - **Jeg har rørt dine menuer (`app.h`/`app.cpp`), Bastian bad om det:** hovedmenuen har nu "Host game (online)" (bliver til "Stop hosting", mens man er vært) og "Join game (online)", så der er 6 knapper, og de starter lidt højere (`top = 220`). To nye skærme: `JoinSetup` (skriv værtens adresse, Enter forbinder) og `Joined` (man spiller P2 på værtens spil). `StepApp` kalder nu netværket før og efter skærmene (den gamle krop hedder `StepScreens`). `AppInput` har fået `typed` og `backspace` til adressefeltet. På karaktervalget er P2 automatisk klar, når nogen har joinet. Alt dit andet er uændret, og dine tests består. Pynt gerne på join-skærmen og knapperne, og ret gerne teksterne.
 - **Test-taster i debug-tilstand (F1):** Y henter en yeti, U henter en ulv lige ved siden af jer. Står også i hjælpeteksten. Hvis du laver en Controls-skærm, behøver de ikke være med der.
 - **Nyt banetegn `w` = ulv.** Sæt den på jorden (et felt med klippe under). Flere `w` tæt på hinanden er en flok: hyler én, kommer de andre også. De ser 420 px (ca. 10 felter), og de kan ikke kravle, så en væg er et godt sted at flygte op ad. Jeg har sat to ind i `level1.txt` (linje 39, på det første plateau), flyt dem gerne. Ulvene tegnes med simple former i `DrawWolves` (`src/wolf.cpp`), klar til pixel art.
@@ -60,6 +62,8 @@ Alt er merget ind i `main` (2026-12-20): ulve, rettelserne til yetien og **netv�
 
 ## Log
 ### 2026-12-20
+- **P3 og P4 over netværket og med gamepads** (branch `networking`): værten tager imod op til 3, der joiner. De får spiller 2, 3 og 4 i den rækkefølge, de kommer, og en besked om, hvem de er ("Online: you are player 3"). Nummer fem får "That game is full". Går én, rykker de næste et nummer op og beholder deres egen spiller (sted, figur). Gamepad 3 og 4 på værtens computer giver spiller 3 og 4 (efter dem, der har joinet), og de forsvinder igen, når de tages ud. Det hele styres af "pladser" (`UpdateSeats` i `game.cpp`). Protokollen er version 2, så et gammelt build står som "(rebuild)". 2 nye tests (219), blandt andet tre klienter og en fjerde, der bliver afvist.
+- **Op til 4 spillere i én kæde** (branch `networking`): alt, der før tog `p1, p2`, tager nu en liste af spillere (Kaboomer, planter, pads, ting, måger, ulve, yeti, skub/grib/hal, bjerget). Skub og grib virker på den nærmeste anden spiller. At hale korter kæderne ind til ens naboer (den midterste af tre haler i begge). Pisken trækker den nærmeste spiller i luften foran en. Med to spillere sker alt i præcis samme rækkefølge som før, så alle gamle tests består uændret. 5 nye tests (217), blandt andet 4 spillere der trykker tilfældigt i 10 sekunder uden at blive skudt af sted.
 - **Auto-detect af spil på netværket** (branch `networking`): værten råber "her er et spil" (UDP-broadcast på port 7778) hver halve sekund, og join-skærmen viser de spil, den hører, som knapper (computerens navn og antal spillere). Den første, der dukker op, er valgt, så Enter joiner den. Man kan stadig skrive en adresse og trykke Connect. Værten viser sin egen adresse nederst ("Hosting at 192.168.50.210"). Et spil fra et andet build står som "(rebuild)". 1 ny test (212).
 - Mergede `networking` ind i `dev` og `main` (ulve, yeti-rettelser, netværks-co-op med Host/Join i menuen), så Josefine og jeg kan teste det sammen.
 - **Host og Join i hovedmenuen** (branch `networking`): "Host game (online)" starter værten og går til baneudvalget; "Join game (online)" viser et felt til værtens adresse (`127.0.0.1` er forvalgt), Enter forbinder, og så spiller man P2. Esc forlader spillet. Mens man er vært, står der "Stop hosting" i stedet. På karaktervalget er P2 automatisk klar, når nogen har joinet. `--host`/`--join` går nu gennem de samme funktioner (`StartHosting`, `StartJoining`), og klientens separate vindue-løkke er væk. 3 nye tests (180), blandt andet hele forløbet gennem menuerne med to apps over localhost.

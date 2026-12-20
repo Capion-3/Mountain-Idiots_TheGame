@@ -1358,3 +1358,23 @@ TEST(random_mashing_with_four_players_never_rockets_anyone) {
     }
     CHECK(worst < 1700.0f);
 }
+
+TEST(gamepads_3_and_4_add_players_3_and_4) {
+    Game g = FlatGame();
+    Place(g, { 600, 460 }, { 680, 460 });
+    bool pads[MAX_PLAYERS] = { true, true, true, false };
+    UpdateSeats(g, pads);
+    CHECK(g.playerCount == 3);
+    CHECK(g.p3.controls.gamepad == 2);
+    pads[3] = true;
+    UpdateSeats(g, pads);
+    CHECK(g.playerCount == 4 && g.p4.controls.gamepad == 3);
+    // Gamepad 3 unplugged: gamepad 4's player moves up to P3, where they were.
+    float x = g.p4.body.pos.x;
+    pads[2] = false;
+    UpdateSeats(g, pads);
+    CHECK(g.playerCount == 3);
+    CHECK(g.p3.controls.gamepad == 3 && g.p3.body.pos.x == x);
+    Run(g, 1.0f);
+    CHECK(Finite(g));
+}

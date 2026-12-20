@@ -27,9 +27,11 @@ enum NetMsg : uint8_t {
     MSG_LEVEL = 2,     // host -> client: the level being played ("" = in the menus)
     MSG_INPUT = 3,     // client -> host: the joined player's input
     MSG_SNAPSHOT = 4,  // host -> client: the game to draw
+    MSG_WELCOME = 5,   // host -> client: which player you are (seat 1..3)
+    MSG_FULL = 6,      // host -> client: 4 players already, sorry
 };
 
-constexpr uint32_t NET_PROTOCOL_VERSION = 1;
+constexpr uint32_t NET_PROTOCOL_VERSION = 2;
 constexpr float NET_SNAPSHOT_INTERVAL = 1.0f / 60.0f;
 
 // A game found on the local network (from the host's announcements).
@@ -53,24 +55,35 @@ void NetDiscoveryStop(NetDiscovery& d);
 
 constexpr float NET_BEACON_INTERVAL = 0.5f;
 
+// Host: one player who joined.
+struct NetPeer {
+    NetSocket sock;
+    std::vector<uint8_t> inbox;
+    int id = 0;                       // stays the same while connected
+    int seat = 1;                     // which player they are (1..3), last told
+    bool levelSent = false;
+    std::string sentLevel;
+};
+
 struct NetPlay {
     NetRole role = NetRole::Off;
     int port = NET_DEFAULT_PORT;
     std::string host = "127.0.0.1";  // client: where to connect
-    NetSocket listener, peer;
-    std::vector<uint8_t> inbox;
-    bool connected = false;
+    NetSocket listener, peer;         // host: listener; client: peer = the host
+    std::vector<uint8_t> inbox;       // client
+    bool connected = false;           // host: someone joined; client: connected to the host
     std::string status;               // a line to show on screen
 
     // Host
+    std::vector<NetPeer> peers;       // the players who joined (up to 3), in seat order
+    int nextId = 1;
     NetSocket beacon;                 // announces the game on the local network
     float beaconTimer = 0.0f;
     std::string address;              // this computer's address, shown on screen
-    bool levelSent = false;
-    std::string sentLevel;            // what the client was last told
     float sendTimer = 0.0f;
 
     // Client
+    int mySeat = 1;                   // which player I am (from the host)
     bool helloOk = false;
     std::string level;                // the level the host is playing ("" = menus)
     bool haveSnapshot = false;

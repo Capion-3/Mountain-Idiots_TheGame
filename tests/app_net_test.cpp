@@ -108,7 +108,7 @@ TEST(host_and_join_from_the_menus_and_play_together) {
     }
     CHECK(!host.net.connected);
     StepApp(host, AppInput{}, 0.02f);  // P2 goes back to the host's keyboard on the next frame
-    CHECK(!host.game.remoteP2);
+    CHECK(host.game.remotePlayers == 0);
 
     // Stop hosting from the main menu.
     host.screen = Screen::Playing;

@@ -1,6 +1,6 @@
 # MountainIdiots
 
-A 2D couch co-op game about two players chained together, climbing a mountain.
+A 2D couch co-op game about two to four players chained together, climbing a mountain.
 
 Built with C++ and [raylib](https://www.raylib.com/).
 
@@ -26,7 +26,9 @@ The first build also compiles raylib, which takes a minute. Later builds are fas
 
 ## Playing over the network
 
-Two windows (or two computers on the same network) can play together. In
+Up to four can play: up to three join over the network, and gamepads 3 and 4
+on any computer that runs the game add players 3 and 4 there. Everyone hangs
+in one long chain, P1-P2-P3-P4. In
 the main menu one picks **Host game (online)** and the other **Join game
 (online)**: games on the local network show up there by themselves (the host
 announces itself on UDP port 7778), so just pick one. You can also type an
@@ -38,12 +40,17 @@ make host        # or: ./mountainidiots --host [port]
 make join        # or: ./mountainidiots --join 127.0.0.1
 ```
 
-The host plays P1 and picks the level in the menus as usual; whoever joins
-plays P2, with WASD, the arrows or a gamepad (on the character screen only
-the host has to get ready). Esc leaves. It doesn't matter who starts
-first. The host runs the whole game and sends the joined player what to draw
-about 60 times a second, so the two can't get out of sync. Both must run the
-same build (the joined window says so if they don't). Default port: 7777.
+The host plays P1 and picks the level in the menus as usual; the first to
+join plays P2, the next P3 and P4, each with WASD, the arrows or a gamepad
+(on the character screen only the host has to get ready). A fifth is told the
+game is full. If someone leaves, the ones after them move up a number and keep
+their own player. Esc leaves. It doesn't matter who starts first. The host
+runs the whole game and sends the joined players what to draw about 60 times
+a second, so nobody gets out of sync. Everyone must run the same build (the
+joined window says so if they don't). Default port: 7777.
+
+Without the network, plug in a third and fourth gamepad: players 3 and 4
+appear next to the last player in the chain (and leave when unplugged).
 
 ## Controls
 

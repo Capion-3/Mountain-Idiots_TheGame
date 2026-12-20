@@ -38,6 +38,11 @@ static int FreeSkin(const Game& g, int upTo) {
     return 0;
 }
 
+void GiveFreeSkins(Game& g) {
+    for (int i = 2; i < MAX_PLAYERS; i++) PlayerAt(g, i).skin = -1;
+    for (int i = 2; i < MAX_PLAYERS; i++) PlayerAt(g, i).skin = FreeSkin(g, i);
+}
+
 void SetPlayerCount(Game& g, int count) {
     count = count < 2 ? 2 : (count > MAX_PLAYERS ? MAX_PLAYERS : count);
     for (int i = g.playerCount; i < count; i++) {
@@ -175,12 +180,60 @@ void StepGame(Game& g) {
     }
 }
 
-PlayerInput TakeRemoteInput(Game& g) {
-    PlayerInput in = g.remoteP2Input;
-    g.remoteP2Input.jumpPressed = false;
-    g.remoteP2Input.interactPressed = false;
-    g.remoteP2Input.usePressed = false;
+PlayerInput TakeRemoteInput(Game& g, int seat) {
+    PlayerInput& r = g.remoteInput[seat];
+    PlayerInput in = r;
+    r.jumpPressed = false;
+    r.interactPressed = false;
+    r.usePressed = false;
     return in;
+}
+
+void UpdateSeats(Game& g, const bool gamepadConnected[MAX_PLAYERS]) {
+    int owners[MAX_PLAYERS];
+    int n = 0;
+    owners[n++] = SEAT_P1_KEYS;
+    if (g.remotePlayers == 0) owners[n++] = SEAT_P2_KEYS;
+    for (int r = 0; r < g.remotePlayers && n < MAX_PLAYERS; r++) owners[n++] = SEAT_REMOTE + g.remoteIds[r];
+    for (int pad = 2; pad < MAX_PLAYERS && n < MAX_PLAYERS; pad++)
+        if (gamepadConnected[pad]) owners[n++] = SEAT_GAMEPAD + pad;
+    if (n < 2) owners[n++] = SEAT_NOBODY;  // always at least two on the chain
+
+    bool same = n == g.playerCount;
+    for (int s = 0; s < n && same; s++) same = owners[s] == g.seatOwner[s];
+    if (same) return;
+
+    // Someone whose seat moved takes their player along.
+    Player old[MAX_PLAYERS];
+    int oldOwner[MAX_PLAYERS];
+    int oldCount = g.playerCount;
+    for (int t = 0; t < MAX_PLAYERS; t++) { old[t] = PlayerAt(g, t); oldOwner[t] = g.seatOwner[t]; }
+    bool moved = false;
+    for (int s = 0; s < n; s++) {
+        int from = -1;
+        for (int t = 0; t < oldCount; t++)
+            if (oldOwner[t] == owners[s] && owners[s] != SEAT_NOBODY) from = t;
+        if (from >= 0 && from != s) {
+            PlayerControls seatControls = PlayerAt(g, s).controls;
+            PlayerAt(g, s) = old[from];
+            PlayerAt(g, s).controls = seatControls;  // keys belong to the seat
+            moved = true;
+        }
+    }
+    for (int s = 0; s < MAX_PLAYERS; s++) g.seatOwner[s] = s < n ? owners[s] : SEAT_NOBODY;
+    // Gamepad seats read their own gamepad.
+    for (int s = 2; s < n; s++)
+        if (owners[s] >= SEAT_GAMEPAD && owners[s] < SEAT_REMOTE) PlayerAt(g, s).controls.gamepad = owners[s] - SEAT_GAMEPAD;
+
+    if (n > oldCount) {
+        SetPlayerCount(g, n);  // newcomers next to the last one
+    } else {
+        g.playerCount = n;
+    }
+    if (moved) {  // re-link the chain between players who are now neighbours
+        for (int k = 0; k + 1 < g.playerCount; k++)
+            ResetChain(ChainAt(g, k), PlayerAt(g, k).body.pos, PlayerAt(g, k + 1).body.pos);
+    }
 }
 
 void UpdateGame(Game& g, float frameTime) {
@@ -193,9 +246,14 @@ void UpdateGame(Game& g, float frameTime) {
         if (IsKeyPressed(KEY_U)) SpawnWolfNear(g.wolves, mid, side, g.mountain.level);
     }
 
-    SetPlayerInput(g.p1, ReadPlayerInput(g.p1.controls));
-    SetPlayerInput(g.p2, g.remoteP2 ? TakeRemoteInput(g) : ReadPlayerInput(g.p2.controls));
-    for (int i = 2; i < g.playerCount; i++) SetPlayerInput(PlayerAt(g, i), ReadPlayerInput(PlayerAt(g, i).controls));
+    // Who plays (gamepads 3 and 4 add players 3 and 4), then everyone's input.
+    bool pads[MAX_PLAYERS];
+    for (int i = 0; i < MAX_PLAYERS; i++) pads[i] = IsGamepadAvailable(i);
+    UpdateSeats(g, pads);
+    for (int i = 0; i < g.playerCount; i++) {
+        bool remote = i >= 1 && i <= g.remotePlayers;
+        SetPlayerInput(PlayerAt(g, i), remote ? TakeRemoteInput(g, i) : ReadPlayerInput(PlayerAt(g, i).controls));
+    }
 
     g.accumulator += fminf(frameTime, 0.1f);
     while (g.accumulator >= cfg::FIXED_DT) {

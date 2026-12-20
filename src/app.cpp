@@ -201,7 +201,7 @@ void StopHosting(App& app) {
     int port = app.net.port;
     app.net = NetPlay{};
     app.net.port = port;
-    app.game.remoteP2 = false;
+    app.game.remotePlayers = 0;
 }
 
 void StartJoining(App& app, const std::string& address) {
@@ -252,6 +252,7 @@ static void StartLevel(App& app, const std::string& path) {
     ApplySettings(app);
     app.game.p1.skin = app.skins[0];
     app.game.p2.skin = app.skins[1];
+    GiveFreeSkins(app.game);  // players 3 and 4 (Bastian): looks nobody picked
     if (app.expedition) {
         // The company's gear: both players get it, then reset so the backpack's farts count.
         app.game.p1.gear = app.game.p2.gear = GearFor(app.career);
