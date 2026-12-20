@@ -1,6 +1,6 @@
 // The mountain: a grid of tiles loaded from a text file (Josefine).
 //   '#' rock   '.' air   'S' start   'C' checkpoint   'G' goal   ';' comment line
-//   'K' Kaboomer enemy spawn, 'P' cabbage plant, 'J' jump pad, 'B' bow, 'W' whip, 'M' seagull lane (Bastian)
+//   'K' Kaboomer enemy spawn, 'P' cabbage plant, 'J' jump pad, 'B' bow, 'W' whip, 'M' seagull lane, 'w' wolf (Bastian)
 #pragma once
 
 #include "raylib.h"
@@ -27,6 +27,7 @@ struct Level {
     std::vector<Vector2> padSpawns;       // centers of J tiles
     std::vector<Vector2> bowSpawns;       // centers of B tiles (Bastian)
     std::vector<Vector2> whipSpawns;      // centers of W tiles (Bastian)
+    std::vector<Vector2> wolfSpawns;      // centers of w tiles: wolves (Bastian)
     std::vector<Vector2> gullLanes;       // centers of M tiles: seagulls fly past at this height (Bastian)
     // Decorations (Josefine): only drawn, not solid. kind is the level character:
     // 'T' pine, 'b' bush, 'o' boulder, '>' sign, 'm' snowman, 'g' mountain goat.

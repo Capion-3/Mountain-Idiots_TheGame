@@ -96,6 +96,21 @@ constexpr float YETI_ROAR_TIME    = 2.0f;    // pause after a throw
 constexpr float YETI_STUN_TIME    = 2.5f;    // hit by an arrow
 constexpr float YETI_LIFETIME     = 45.0f;   // then it wanders off (disappears when off screen)
 
+// Wolves (wolf.cpp): 'w' in the level, they hunt you when they see you
+constexpr float WOLF_W           = 44.0f;
+constexpr float WOLF_H           = 28.0f;
+constexpr float WOLF_SIGHT       = 420.0f;
+constexpr float WOLF_HOWL_TIME   = 0.5f;    // howls before the chase
+constexpr float WOLF_SPEED       = 290.0f;  // just under your 320: you can barely outrun them
+constexpr float WOLF_ACCEL       = 900.0f;
+constexpr float WOLF_JUMP        = 520.0f;  // hops up steps (~2 tiles) and over gaps
+constexpr float WOLF_POUNCE_RANGE = 130.0f;
+constexpr float WOLF_POUNCE_SPEED = 380.0f;
+constexpr float WOLF_BITE_KNOCK  = 420.0f;  // a bite shoves you (and you let go)
+constexpr float WOLF_BACK_OFF    = 1.0f;    // backs off this long after a bite
+constexpr float WOLF_GIVE_UP     = 3.0f;    // stops hunting after not seeing anyone this long
+constexpr float WOLF_SCARED_TIME = 5.0f;    // runs home after an arrow / the whip
+
 // Cabbage plants and fart double jumps (plant.cpp, player.cpp)
 constexpr int   CABBAGE_FARTS      = 3;      // farts you get from eating one plant
 constexpr int   MAX_FARTS          = 6;

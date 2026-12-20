@@ -18,7 +18,7 @@
 
 namespace fs = std::filesystem;
 
-static const std::string KNOWN = "#.SCGKPJTbo>mg^v%~*BWM";  // + Bastian: bow, whip, seagull lane
+static const std::string KNOWN = "#.SCGKPJTbo>mg^v%~*BWMw";  // + Bastian: bow, whip, seagull lane, wolf
 
 static std::vector<fs::path> LevelFiles() {
     std::vector<fs::path> out;

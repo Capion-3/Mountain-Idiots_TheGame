@@ -1124,3 +1124,88 @@ TEST(yetis_show_up_by_themselves_on_the_ground) {
     CHECK(g.yetis.yetis[0].grounded);
     CHECK(fabsf(g.yetis.yetis[0].pos.y - YETI_GROUND_Y) < 2.0f);
 }
+
+// ---------------------------------------------------------------------------
+// Wolves
+// ---------------------------------------------------------------------------
+static const float WOLF_GROUND_Y = 480.0f - cfg::WOLF_H * 0.5f - 1.0f;  // on FlatGame's floor
+
+static Game WolfGame(Vector2 a, Vector2 b, float wolfX) {
+    Game g = FlatGame();
+    Place(g, a, b);
+    g.yetis.timer = 1000.0f;
+    g.wolves.wolves.clear();
+    g.wolves.wolves.push_back(MakeWolf({ wolfX, WOLF_GROUND_Y }));
+    return g;
+}
+
+TEST(wolf_rests_until_it_sees_you_then_hunts) {
+    Game g = WolfGame({ 1000, 460 }, { 1040, 460 }, 300);  // 700 px away: too far to see
+    Run(g, 1.0f);
+    CHECK(g.wolves.wolves[0].state == WolfState::Rest);
+    CHECK(fabsf(g.wolves.wolves[0].pos.x - 300.0f) < 2.0f);
+    Place(g, { 600, 460 }, { 640, 460 });  // now in sight
+    Run(g, 0.1f);
+    CHECK(g.wolves.wolves[0].state == WolfState::Howl);
+    Run(g, 1.0f);
+    CHECK(g.wolves.wolves[0].pos.x > 350.0f);  // on its way
+}
+
+TEST(wolf_catches_and_bites_you) {
+    Game g = WolfGame({ 600, 460 }, { 640, 460 }, 300);
+    for (int i = 0; i < 120 * 4 && g.wolves.bites == 0; i++) StepGame(g);
+    CHECK(g.wolves.bites == 1);
+    CHECK(fabsf(g.p1.body.vel.x) > 150.0f || fabsf(g.p2.body.vel.x) > 150.0f);  // shoved
+    CHECK(g.wolves.wolves[0].state == WolfState::BackOff);
+    CHECK(Finite(g));
+}
+
+TEST(you_can_barely_outrun_a_wolf) {
+    Game g = WolfGame({ 520, 460 }, { 480, 460 }, 250);
+    SetPlayerInput(g.p1, { 1.0f });
+    SetPlayerInput(g.p2, { 1.0f });
+    Run(g, 2.5f);
+    CHECK(g.wolves.bites == 0);
+    CHECK(g.p2.body.pos.x - g.wolves.wolves[0].pos.x > 230.0f);  // the gap grew
+    CHECK(g.wolves.wolves[0].state == WolfState::Chase);  // but it's still coming
+}
+
+TEST(wolves_cant_climb_so_up_a_wall_is_safe) {
+    Game g = ClimbGame();
+    Place(g, { 459, 420 }, { 360, 300 });  // P1 hangs on the wall, P2 on the ledge
+    g.yetis.timer = 1000.0f;
+    g.wolves.wolves.clear();
+    g.wolves.wolves.push_back(MakeWolf({ 220, 720.0f - cfg::WOLF_H * 0.5f - 1.0f }));
+    GripWall(g.p1, 0.0f);
+    Run(g, 4.0f);
+    CHECK(g.wolves.bites == 0);
+    CHECK(g.p1.gripping);
+    CHECK(g.wolves.wolves[0].state == WolfState::Chase);
+    CHECK(g.wolves.wolves[0].pos.x > 380.0f);  // it came over and waits below
+}
+
+TEST(arrow_scares_a_wolf_home) {
+    Game g = WolfGame({ 700, 460 }, { 740, 460 }, 400);
+    Run(g, 1.0f);  // howls, starts the chase
+    CHECK(g.wolves.wolves[0].state == WolfState::Chase);
+    Arrow a;
+    a.pos = { g.wolves.wolves[0].pos.x + 60.0f, g.wolves.wolves[0].pos.y };
+    a.vel = { -1000, 0 };
+    g.items.arrows.push_back(a);
+    Run(g, 0.2f);
+    CHECK(g.wolves.wolves[0].state == WolfState::Scared);
+    Run(g, 2.0f);
+    CHECK(fabsf(g.wolves.wolves[0].pos.x - 400.0f) < 20.0f);  // ran back to its den
+    CHECK(g.wolves.bites == 0);
+}
+
+TEST(w_in_the_level_is_a_wolf_on_the_ground) {
+    std::string t;
+    for (int r = 0; r < 11; r++) t += Row(30, '.');
+    t += std::string("..S.........w.................") + "\n" + Row(30, '#') + Row(30, '#');
+    Game g = GameFor(t);
+    CHECK(g.wolves.wolves.size() == 1);
+    Run(g, 0.5f);
+    CHECK(g.wolves.wolves[0].grounded);
+    CHECK(fabsf(g.wolves.wolves[0].pos.y - WOLF_GROUND_Y) < 2.0f);
+}

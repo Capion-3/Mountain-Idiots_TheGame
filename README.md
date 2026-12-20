@@ -51,6 +51,13 @@ spot after 10 s.
 to land on you. A hit shoves you and makes you let go of a grip, rope or whip.
 Shoot them down with an arrow or the whip.
 
+**Wolves** (`w` in a level; a few together make a pack) rest at their den
+until one sees you. Then it howls and hunts you: almost as fast as you, it
+hops up steps and over gaps and pounces when close. A bite shoves you and
+makes you let go. Wolves can't climb, so high up on a wall you're safe. They
+give up after a few seconds without seeing you; an arrow or the whip scares
+them home.
+
 **The Yeti** shows up now and then (first after ~25 s, then every 25-45 s, one
 at a time), just off screen on the ground near you, and plods slowly toward
 the nearest player. If it catches you, it lifts you over its head and then
@@ -116,6 +123,7 @@ or the chain yanks whoever stayed behind.
 | `src/pad.*`    | Jump pads: land on one to get launched | Bastian |
 | `src/items.*`  | Bow (rope arrows) and whip (swing hook) | Bastian |
 | `src/gull.*`   | Seagulls that drop fart bombs | Bastian |
+| `src/wolf.*`   | Wolves that hunt you | Bastian |
 | `src/yeti.*`   | The Yeti: catches you and yeets you | Bastian |
 | `src/effects.*`| Visual effects: fart clouds | Bastian |
 | `src/physics.*`| Shared physics helpers | Bastian |

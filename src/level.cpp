@@ -49,6 +49,7 @@ bool ParseLevel(Level& level, const std::string& text) {
                 case 'B': out.bowSpawns.push_back(center); break;
                 case 'W': out.whipSpawns.push_back(center); break;
                 case 'M': out.gullLanes.push_back(center); break;
+                case 'w': out.wolfSpawns.push_back(center); break;
                 case 'T': case 'b': case 'o': case '>': case 'm': case 'g':
                     out.decorations.push_back({ c, center }); break;
                 default: break;  // '.' and unknown characters are air

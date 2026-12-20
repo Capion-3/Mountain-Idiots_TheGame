@@ -41,6 +41,7 @@ void ResetGame(Game& g) {
     g.items = MakeItems(g.mountain.level);
     g.gulls = MakeGulls(g.mountain.level);
     g.yetis = Yetis{};
+    g.wolves = MakeWolves(g.mountain.level);
     g.accumulator = 0.0f;
 }
 
@@ -61,6 +62,7 @@ void StepGame(Game& g) {
     bool taut = Vector2Distance(g.p1.body.pos, g.p2.body.pos) >= g.chain.length * 0.97f;
     PlayerPreStep(g.p1, level, taut, dt);
     PlayerPreStep(g.p2, level, taut, dt);
+    UpdateWolves(g.wolves, g.p1, g.p2, g.items, level, dt);
     UpdateYetis(g.yetis, g.p1, g.p2, g.items, g.effects, g.mountain.cam, level, dt);  // after PreStep: pins a held player
 
     UpdatePads(g.pads, g.p1, g.p2, g.effects, dt);
@@ -142,6 +144,7 @@ void DrawGame(const Game& g) {
     DrawEffects(g.effects);
     for (const Kaboomer& k : g.kaboomers) DrawKaboomer(k);
     DrawGulls(g.gulls);
+    DrawWolves(g.wolves);
     DrawYetis(g.yetis);
     DrawChain(g.chain, g.p1.body, g.p2.body);
     DrawCoop(g.p1, g.p2, g.chain);
