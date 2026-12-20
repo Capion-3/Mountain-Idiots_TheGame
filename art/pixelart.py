@@ -27,6 +27,16 @@ def write_png(path, pixels):
 
 CLEAR = (0, 0, 0, 0)
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from asset_paths import asset_path
+
+
+def write_asset(root, name, img):
+    """Game assets go into topic folders: assets/characters/rudy/idle.png, assets/tiles/rock.png, ..."""
+    path = os.path.join(root, asset_path(name) + ".png")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    write_png(path, img)
+
 def rgb(h):
     return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255)
 
@@ -789,7 +799,7 @@ if len(sys.argv) > 2:
     game.update(kab)
     # (character frames are exported further down, with the animations)
     for n, img in game.items():
-        write_png(os.path.join(ADIR, n + ".png"), img)
+        write_asset(sys.argv[2], n, img)
     print("assets ok", len(game))
 
 # ===========================================================================
@@ -1101,7 +1111,7 @@ write_png(os.path.join(OUT, "scene_deco_2x.png"), scale(deco, 2))
 
 if len(sys.argv) > 2:
     for n, img in extras.items():
-        write_png(os.path.join(sys.argv[2], n + ".png"), img)
+        write_asset(sys.argv[2], n, img)
     print("extra assets ok", len(extras))
 
 # ===========================================================================
@@ -1230,7 +1240,7 @@ for j, name in enumerate(CHAR_GRIDS):
 write_png(os.path.join(OUT, "animations_4x.png"), scale(anim_sheet, 4))
 if len(sys.argv) > 2:
     for n, img in anim.items():
-        write_png(os.path.join(sys.argv[2], n + ".png"), img)
+        write_asset(sys.argv[2], n, img)
     print("animation assets ok", len(anim))
 
 # ===========================================================================
@@ -1335,7 +1345,7 @@ paste(ob_sheet, extras["ice"], 2 + len(obstacles) * 24 - 24, 2)
 write_png(os.path.join(OUT, "obstacles_6x.png"), scale(ob_sheet, 6))
 if len(sys.argv) > 2:
     for n, img in obstacles.items():
-        write_png(os.path.join(sys.argv[2], n + ".png"), img)
+        write_asset(sys.argv[2], n, img)
     print("obstacle assets ok", len(obstacles))
 
 # ===========================================================================
@@ -1504,7 +1514,7 @@ paste(ui_sheet, ui_sprites["cabin"], 148, 2)
 write_png(os.path.join(OUT, "expedition_ui_6x.png"), scale(ui_sheet, 6))
 if len(sys.argv) > 2:
     for n, img in ui_sprites.items():
-        write_png(os.path.join(sys.argv[2], n + ".png"), img)
+        write_asset(sys.argv[2], n, img)
     print("ui assets ok", len(ui_sprites))
 
 # ===========================================================================
@@ -1558,5 +1568,5 @@ paste(skin_sheet, skin["btn_wood"], 2, 2); paste(skin_sheet, skin["btn_wood_hi"]
 write_png(os.path.join(OUT, "ui_skin_6x.png"), scale(skin_sheet, 6))
 if len(sys.argv) > 2:
     for n, img in skin.items():
-        write_png(os.path.join(sys.argv[2], n + ".png"), img)
+        write_asset(sys.argv[2], n, img)
     print("skin assets ok", len(skin))

@@ -74,7 +74,7 @@ static std::map<std::string, Color> g_backgroundSky;
 
 const SpriteSet& Sprites() { return g_sprites; }
 
-// assets/ next to the working folder, or next to the game binary (Finder).
+// assets/<topic>/<name>.png next to the working folder, or next to the game binary (Finder).
 static Texture2D LoadArt(const char* name, bool& ok) {
     std::string path = std::string("assets/") + name + ".png";
     if (!FileExists(path.c_str())) path = std::string(GetApplicationDirectory()) + path;
@@ -92,48 +92,48 @@ static Texture2D LoadArt(const char* name, bool& ok) {
 void LoadSprites() {
     bool ok = true;
     SpriteSet& s = g_sprites;
-    s.tiles[(int)TileArt::SnowTop]         = LoadArt("snow_top", ok);
-    s.tiles[(int)TileArt::SnowCornerLeft]  = LoadArt("snow_corner_left", ok);
-    s.tiles[(int)TileArt::SnowCornerRight] = LoadArt("snow_corner_right", ok);
-    s.tiles[(int)TileArt::RockLeft]        = LoadArt("rock_left", ok);
-    s.tiles[(int)TileArt::RockRight]       = LoadArt("rock_right", ok);
-    s.tiles[(int)TileArt::Rock]            = LoadArt("rock", ok);
-    s.tiles[(int)TileArt::RockStone]       = LoadArt("rock_stone", ok);
-    s.tiles[(int)TileArt::RockCrack]       = LoadArt("rock_crack", ok);
-    s.flagOff = LoadArt("flag_off", ok);
-    s.flagOn = LoadArt("flag_on", ok);
-    s.cabbage = LoadArt("cabbage", ok);
-    s.kaboomer[(int)KaboomerFace::Calm]       = LoadArt("kaboomer_calm", ok);
-    s.kaboomer[(int)KaboomerFace::Angry]      = LoadArt("kaboomer_angry", ok);
-    s.kaboomer[(int)KaboomerFace::CalmFlash]  = LoadArt("kaboomer_calm_flash", ok);
-    s.kaboomer[(int)KaboomerFace::AngryFlash] = LoadArt("kaboomer_angry_flash", ok);
-    s.kaboomerLegs[0] = LoadArt("kaboomer_legs_a", ok);
-    s.kaboomerLegs[1] = LoadArt("kaboomer_legs_b", ok);
-    s.pine = LoadArt("pine", ok);         s.bush = LoadArt("bush", ok);
-    s.boulder = LoadArt("boulder", ok);   s.sign = LoadArt("sign", ok);
-    s.snowman = LoadArt("snowman", ok);   s.goat = LoadArt("goat", ok);
-    s.summitFlag = LoadArt("summit_flag", ok);
-    s.cloud = LoadArt("cloud", ok);
-    s.bird[0] = LoadArt("bird_a", ok);    s.bird[1] = LoadArt("bird_b", ok);
-    s.gem = LoadArt("gem", ok);
-    s.fart[0] = LoadArt("fart_small", ok); s.fart[1] = LoadArt("fart_medium", ok); s.fart[2] = LoadArt("fart_large", ok);
-    s.padPixel = LoadArt("pad_pixel", ok);
-    s.spikes = LoadArt("spikes", ok);     s.icicles = LoadArt("icicles", ok);
-    s.crumble[0] = LoadArt("crumble_1", ok); s.crumble[1] = LoadArt("crumble_2", ok); s.crumble[2] = LoadArt("crumble_3", ok);
-    s.tiles[(int)TileArt::Ice] = LoadArt("ice", ok);
-    s.tiles[(int)TileArt::IceTop] = LoadArt("ice_top", ok);
+    s.tiles[(int)TileArt::SnowTop]         = LoadArt("tiles/snow_top", ok);
+    s.tiles[(int)TileArt::SnowCornerLeft]  = LoadArt("tiles/snow_corner_left", ok);
+    s.tiles[(int)TileArt::SnowCornerRight] = LoadArt("tiles/snow_corner_right", ok);
+    s.tiles[(int)TileArt::RockLeft]        = LoadArt("tiles/rock_left", ok);
+    s.tiles[(int)TileArt::RockRight]       = LoadArt("tiles/rock_right", ok);
+    s.tiles[(int)TileArt::Rock]            = LoadArt("tiles/rock", ok);
+    s.tiles[(int)TileArt::RockStone]       = LoadArt("tiles/rock_stone", ok);
+    s.tiles[(int)TileArt::RockCrack]       = LoadArt("tiles/rock_crack", ok);
+    s.flagOff = LoadArt("items/flag_off", ok);
+    s.flagOn = LoadArt("items/flag_on", ok);
+    s.cabbage = LoadArt("items/cabbage", ok);
+    s.kaboomer[(int)KaboomerFace::Calm]       = LoadArt("enemies/kaboomer/calm", ok);
+    s.kaboomer[(int)KaboomerFace::Angry]      = LoadArt("enemies/kaboomer/angry", ok);
+    s.kaboomer[(int)KaboomerFace::CalmFlash]  = LoadArt("enemies/kaboomer/calm_flash", ok);
+    s.kaboomer[(int)KaboomerFace::AngryFlash] = LoadArt("enemies/kaboomer/angry_flash", ok);
+    s.kaboomerLegs[0] = LoadArt("enemies/kaboomer/legs_a", ok);
+    s.kaboomerLegs[1] = LoadArt("enemies/kaboomer/legs_b", ok);
+    s.pine = LoadArt("decor/pine", ok);         s.bush = LoadArt("decor/bush", ok);
+    s.boulder = LoadArt("decor/boulder", ok);   s.sign = LoadArt("decor/sign", ok);
+    s.snowman = LoadArt("decor/snowman", ok);   s.goat = LoadArt("decor/goat", ok);
+    s.summitFlag = LoadArt("items/summit_flag", ok);
+    s.cloud = LoadArt("decor/cloud", ok);
+    s.bird[0] = LoadArt("decor/bird_a", ok);    s.bird[1] = LoadArt("decor/bird_b", ok);
+    s.gem = LoadArt("items/gem", ok);
+    s.fart[0] = LoadArt("effects/fart_small", ok); s.fart[1] = LoadArt("effects/fart_medium", ok); s.fart[2] = LoadArt("effects/fart_large", ok);
+    s.padPixel = LoadArt("items/pad_pixel", ok);
+    s.spikes = LoadArt("tiles/spikes", ok);     s.icicles = LoadArt("tiles/icicles", ok);
+    s.crumble[0] = LoadArt("tiles/crumble_1", ok); s.crumble[1] = LoadArt("tiles/crumble_2", ok); s.crumble[2] = LoadArt("tiles/crumble_3", ok);
+    s.tiles[(int)TileArt::Ice] = LoadArt("tiles/ice", ok);
+    s.tiles[(int)TileArt::IceTop] = LoadArt("tiles/ice_top", ok);
     s.tiles[(int)TileArt::Crumble] = s.crumble[0];
-    s.star[0] = LoadArt("star_off", ok);  s.star[1] = LoadArt("star_on", ok);
-    s.coin = LoadArt("coin", ok);         s.cabin = LoadArt("cabin", ok);
-    const char* icons[5] = { "icon_gloves", "icon_boots", "icon_spring", "icon_backpack", "icon_helmet" };
+    s.star[0] = LoadArt("ui/star_off", ok);  s.star[1] = LoadArt("ui/star_on", ok);
+    s.coin = LoadArt("ui/coin", ok);         s.cabin = LoadArt("ui/cabin", ok);
+    const char* icons[5] = { "ui/icons/gloves", "ui/icons/boots", "ui/icons/spring", "ui/icons/backpack", "ui/icons/helmet" };
     for (int i = 0; i < 5; i++) s.gearIcon[i] = LoadArt(icons[i], ok);
-    s.button = LoadArt("btn_wood", ok); s.buttonHi = LoadArt("btn_wood_hi", ok); s.panel = LoadArt("panel_paper", ok);
-    s.ice = LoadArt("ice", ok);           s.plank = LoadArt("plank", ok);
+    s.button = LoadArt("ui/btn_wood", ok); s.buttonHi = LoadArt("ui/btn_wood_hi", ok); s.panel = LoadArt("ui/panel_paper", ok);
+    s.ice = LoadArt("tiles/ice", ok);           s.plank = LoadArt("tiles/plank", ok);
     static const char* names[SKIN_COUNT] = { "rudy", "bo", "bjorn", "zippy", "ace", "grumbo" };
     static const char* frames[(int)PlayerFrame::Count] = { "idle", "blink", "step_a", "step_b", "jump", "fall" };
     for (int i = 0; i < SKIN_COUNT; i++)
         for (int f = 0; f < (int)PlayerFrame::Count; f++)
-            s.skins[i].frames[f] = LoadArt((std::string(names[i]) + "_" + frames[f]).c_str(), ok);
+            s.skins[i].frames[f] = LoadArt((std::string("characters/") + names[i] + "/" + frames[f]).c_str(), ok);
     s.loaded = ok;
 }
 
