@@ -30,6 +30,12 @@ struct Level {
     std::vector<Decoration> decorations;
     std::vector<Vector2> gems;            // centers of * tiles (collectibles)
     std::string theme = "day";            // from an "@theme day|dusk|night" line
+    // Idiot Expeditions job info (Josefine), from "@" lines in the level file:
+    int pay = 100;                        // @pay 150       - paid for reaching the summit
+    float parTime = 120.0f;               // @par 90        - gold time in seconds (silver = 1.5x)
+    int starsNeeded = 0;                  // @stars 3       - stars needed to unlock the job
+    std::string job = "Climb the mountain";  // @job ...    - what the client wants
+    std::string client = "A tourist";        // @client ...
 };
 
 // Parses level text. Returns false (level unchanged) unless there is exactly one 'S'.

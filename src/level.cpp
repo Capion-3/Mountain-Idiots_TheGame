@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
 
@@ -56,8 +57,15 @@ bool ParseLevel(Level& level, const std::string& text) {
     for (const std::string& d : directives) {
         std::istringstream ds(d.substr(1));
         std::string key, value;
-        ds >> key >> value;
-        if (key == "theme" && !value.empty()) out.theme = value;
+        ds >> key;
+        std::getline(ds >> std::ws, value);  // the rest of the line
+        if (value.empty()) continue;
+        if (key == "theme") out.theme = value;
+        else if (key == "pay") out.pay = std::atoi(value.c_str());
+        else if (key == "par") out.parTime = (float)std::atof(value.c_str());
+        else if (key == "stars") out.starsNeeded = std::atoi(value.c_str());
+        else if (key == "job") out.job = value;
+        else if (key == "client") out.client = value;
     }
     level = out;
     return true;
