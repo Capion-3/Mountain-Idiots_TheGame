@@ -143,3 +143,11 @@ TEST(menu_rows_start_at_menu_top) {
     CHECK(MenuRowRect(m, 0, 1280, row));
     CHECK(row.y >= 570 && row.y <= 580);
 }
+
+TEST(menu_rows_can_be_laid_out_left_of_centre) {
+    Menu m = MenuWith(2);
+    m.layoutW = 900;  // list centred in the left 900 px (a side panel on the right)
+    Rectangle row;
+    CHECK(MenuRowRect(m, 0, 1280, row));
+    CHECK_NEAR(row.x + row.width / 2, 450.0f);
+}

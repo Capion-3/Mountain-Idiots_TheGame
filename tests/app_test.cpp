@@ -42,7 +42,7 @@ static AppInput Enter() { AppInput in{}; in.confirm = true; return in; }
 
 // Main menu -> Levels -> the level with this label -> characters (Enter = go).
 static bool Play(App& app, const char* level) {
-    if (!(Choose(app, "Levels") && Choose(app, level))) return false;
+    if (!(Choose(app, "Free play") && Choose(app, level))) return false;
     if (app.screen != Screen::CharacterSelect) return false;
     StepApp(app, Enter(), 0.0f);
     return app.screen == Screen::Playing;
@@ -59,7 +59,7 @@ TEST(app_starts_in_main_menu) {
     App app;
     InitApp(app, MakeLevels({ "level1.txt", "level2.txt" }).c_str());
     CHECK(app.screen == Screen::MainMenu);
-    CHECK(HasItem(app, "Levels"));
+    CHECK(HasItem(app, "Free play"));
     CHECK(HasItem(app, "Settings"));
     CHECK(HasItem(app, "Controls"));
     CHECK(HasItem(app, "Quit game"));
@@ -69,7 +69,7 @@ TEST(app_starts_in_main_menu) {
 TEST(app_level_select_has_back_to_main) {
     App app;
     InitApp(app, MakeLevels({ "level1.txt", "level2.txt" }).c_str());
-    CHECK(Choose(app, "Levels"));
+    CHECK(Choose(app, "Free play"));
     CHECK(app.screen == Screen::LevelSelect);
     CHECK(app.levelSelect.items.size() == 3);
     CHECK(app.levelSelect.items.back().label == "Back");
@@ -80,7 +80,7 @@ TEST(app_level_select_has_back_to_main) {
 TEST(app_esc_in_submenu_goes_back_to_main) {
     App app;
     InitApp(app, MakeLevels({ "level1.txt" }).c_str());
-    Choose(app, "Levels");
+    Choose(app, "Free play");
     StepApp(app, Back(), 0.0f);
     CHECK(app.screen == Screen::MainMenu);
     Choose(app, "Settings");
@@ -251,7 +251,7 @@ TEST(app_last_level_has_no_next) {
 TEST(app_level_goes_to_character_select) {
     App app;
     InitApp(app, MakeLevels({ "level1.txt" }).c_str());
-    Choose(app, "Levels");
+    Choose(app, "Free play");
     Choose(app, "Level 1");
     CHECK(app.screen == Screen::CharacterSelect);
     CHECK(CursorVisible(app));
@@ -262,7 +262,7 @@ TEST(app_level_goes_to_character_select) {
 TEST(app_character_select_cycles_and_skips_partner) {
     App app;
     InitApp(app, MakeLevels({ "level1.txt" }).c_str());
-    Choose(app, "Levels");
+    Choose(app, "Free play");
     Choose(app, "Level 1");
     AppInput right{}; right.p1Right = true;
     StepApp(app, right, 0.0f);
@@ -276,7 +276,7 @@ TEST(app_character_select_cycles_and_skips_partner) {
 TEST(app_both_ready_starts_with_chosen_looks) {
     App app;
     InitApp(app, MakeLevels({ "level1.txt" }).c_str());
-    Choose(app, "Levels");
+    Choose(app, "Free play");
     Choose(app, "Level 1");
     AppInput r1{}; r1.p1Right = true;
     StepApp(app, r1, 0.0f);                     // P1: Anchor
@@ -295,7 +295,7 @@ TEST(app_both_ready_starts_with_chosen_looks) {
 TEST(app_ready_player_cannot_change) {
     App app;
     InitApp(app, MakeLevels({ "level1.txt" }).c_str());
-    Choose(app, "Levels");
+    Choose(app, "Free play");
     Choose(app, "Level 1");
     AppInput ready1{}; ready1.p1Ready = true;
     StepApp(app, ready1, 0.0f);
@@ -310,7 +310,7 @@ TEST(app_ready_player_cannot_change) {
 TEST(app_character_select_esc_back_to_levels) {
     App app;
     InitApp(app, MakeLevels({ "level1.txt" }).c_str());
-    Choose(app, "Levels");
+    Choose(app, "Free play");
     Choose(app, "Level 1");
     StepApp(app, Back(), 0.0f);
     CHECK(app.screen == Screen::LevelSelect);
@@ -319,7 +319,7 @@ TEST(app_character_select_esc_back_to_levels) {
 TEST(app_click_arrow_changes_character) {
     App app;
     InitApp(app, MakeLevels({ "level1.txt" }).c_str());
-    Choose(app, "Levels");
+    Choose(app, "Free play");
     Choose(app, "Level 1");
     Rectangle r = CharSelectArrowRect(1, +1);  // player 2's right arrow
     AppInput click{};
@@ -332,7 +332,7 @@ TEST(app_click_arrow_changes_character) {
 TEST(app_play_again_keeps_characters) {
     App app;
     InitApp(app, MakeLevels({ "level1.txt", "level2.txt" }).c_str());
-    Choose(app, "Levels");
+    Choose(app, "Free play");
     Choose(app, "Level 1");
     AppInput r1{}; r1.p1Right = true;
     StepApp(app, r1, 0.0f);
@@ -342,4 +342,155 @@ TEST(app_play_again_keeps_characters) {
     CHECK(Choose(app, "Next level"));
     CHECK(app.screen == Screen::Playing);  // no character select in between
     CHECK(app.game.p1.skin == SKIN_BJORN);
+}
+
+// ---------------------------------------------------------------- Idiot Expeditions
+static std::string MakeJobs() {
+    fs::path dir = fs::temp_directory_path() / "mountainidiots_jobs_test";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const char* lv[] = {
+        "@job Pizza\n@client Hikers\n@pay 200\n@par 60\n@stars 0\n........\n...S..G.\n########\n",
+        "@job Selfie stick\n@pay 300\n@stars 2\n........\n...S..G.\n########\n",
+    };
+    for (int i = 0; i < 2; i++) {
+        FILE* fp = std::fopen((dir / ("level" + std::to_string(i + 1) + ".txt")).string().c_str(), "w");
+        std::fputs(lv[i], fp);
+        std::fclose(fp);
+    }
+    return dir.string();
+}
+static std::string FreshSave() {
+    std::string p = (fs::temp_directory_path() / "mountainidiots_save_app_test.txt").string();
+    std::remove(p.c_str());
+    return p;
+}
+static bool HasItemStarting(App& app, const char* prefix) {
+    Menu* m = CurrentMenu(app);
+    if (!m) return false;
+    for (const MenuItem& it : m->items) if (it.label.rfind(prefix, 0) == 0) return true;
+    return false;
+}
+static bool ChooseStarting(App& app, const char* prefix) {
+    Menu* m = CurrentMenu(app);
+    if (!m) return false;
+    for (int i = 0; i < (int)m->items.size(); i++) {
+        if (m->items[i].label.rfind(prefix, 0) == 0) {
+            m->selected = i;
+            AppInput in{};
+            in.confirm = true;
+            StepApp(app, in, 0.0f);
+            return true;
+        }
+    }
+    return false;
+}
+// Win the current job and let the payday count-up finish.
+static void WinJob(App& app) {
+    app.game.mountain.won = true;
+    app.game.mountain.time = 30.0f;
+    StepApp(app, None(), 0.0f);
+    StepApp(app, None(), 10.0f);
+}
+
+TEST(expedition_base_camp) {
+    App app;
+    InitApp(app, MakeJobs().c_str(), FreshSave().c_str());
+    CHECK(Choose(app, "Expeditions"));
+    CHECK(app.screen == Screen::BaseCamp);
+    CHECK(app.career.money == 0);
+    CHECK(HasItemStarting(app, "Next job"));
+    CHECK(HasItem(app, "Shop"));
+    CHECK(HasItem(app, "Crew"));
+}
+
+TEST(expedition_job_board_locks_by_stars) {
+    App app;
+    InitApp(app, MakeJobs().c_str(), FreshSave().c_str());
+    Choose(app, "Expeditions");
+    CHECK(Choose(app, "Job board"));
+    CHECK(app.screen == Screen::Jobs);
+    CHECK(app.jobs.size() == 2);
+    CHECK(JobUnlocked(app.career, app.jobs[0].starsNeeded));
+    CHECK(!JobUnlocked(app.career, app.jobs[1].starsNeeded));
+    CHECK(ChooseStarting(app, "Level 2"));
+    CHECK(app.screen == Screen::Jobs);  // locked: nothing happens
+    CHECK(ChooseStarting(app, "Level 1"));
+    CHECK(app.screen == Screen::CharacterSelect);
+}
+
+TEST(expedition_win_pays_saves_and_shows_payday) {
+    std::string save = FreshSave();
+    App app;
+    InitApp(app, MakeJobs().c_str(), save.c_str());
+    Choose(app, "Expeditions");
+    ChooseStarting(app, "Next job");
+    StepApp(app, Enter(), 0.0f);  // characters: go
+    CHECK(app.screen == Screen::Playing);
+    WinJob(app);
+    CHECK(app.screen == Screen::Payday);
+    CHECK(app.payday.total > 200);       // summit pay + gold time + safety
+    CHECK(app.career.money == app.payday.total);
+    CHECK(app.career.stars["level1.txt"] == 3);  // summit, all 0 gems, gold
+    Career saved;
+    CHECK(LoadCareer(saved, save.c_str()));
+    CHECK(saved.money == app.career.money);
+    CHECK(HasItemStarting(app, "Next job"));  // 3 stars unlocked level 2
+    CHECK(ChooseStarting(app, "Next job"));
+    CHECK(app.screen == Screen::Playing);
+}
+
+TEST(expedition_payday_count_up_can_be_skipped) {
+    App app;
+    InitApp(app, MakeJobs().c_str(), FreshSave().c_str());
+    Choose(app, "Expeditions");
+    ChooseStarting(app, "Next job");
+    StepApp(app, Enter(), 0.0f);
+    app.game.mountain.won = true;
+    StepApp(app, None(), 0.0f);
+    CHECK(app.screen == Screen::Payday);
+    CHECK(!PaydayDone(app));
+    StepApp(app, Enter(), 0.0f);   // first Enter skips the count-up, doesn't pick a button
+    CHECK(PaydayDone(app));
+    CHECK(app.screen == Screen::Payday);
+}
+
+TEST(expedition_shop_buys_and_applies_gear) {
+    std::string save = FreshSave();
+    App app;
+    InitApp(app, MakeJobs().c_str(), save.c_str());
+    app.career.money = 1000;
+    Choose(app, "Expeditions");
+    CHECK(Choose(app, "Shop"));
+    CHECK(app.screen == Screen::Shop);
+    CHECK(ChooseStarting(app, "Spring boots"));
+    CHECK(app.career.gear[GEAR_SPRING] == 1);
+    CHECK(app.career.money == 1000 - 200);
+    Career saved;
+    LoadCareer(saved, save.c_str());
+    CHECK(saved.gear[GEAR_SPRING] == 1);
+    CHECK(Choose(app, "Back"));
+    ChooseStarting(app, "Next job");
+    StepApp(app, Enter(), 0.0f);
+    CHECK_NEAR(app.game.p1.gear.jump, 1.05f);
+    CHECK_NEAR(app.game.p2.gear.jump, 1.05f);
+}
+
+TEST(expedition_crew_hire_and_only_hired_can_climb) {
+    App app;
+    InitApp(app, MakeJobs().c_str(), FreshSave().c_str());
+    app.career.money = 300;
+    Choose(app, "Expeditions");
+    CHECK(Choose(app, "Crew"));
+    CHECK(app.screen == Screen::Crew);
+    CHECK(ChooseStarting(app, "Big Bjorn"));
+    CHECK(app.career.hired[SKIN_BJORN]);
+    CHECK(app.career.money == 0);
+    Choose(app, "Back");
+    ChooseStarting(app, "Next job");
+    AppInput right{}; right.p1Right = true;
+    StepApp(app, right, 0.0f);
+    CHECK(app.skins[0] == SKIN_BJORN);   // Bo is taken by player 2
+    StepApp(app, right, 0.0f);
+    CHECK(app.skins[0] == SKIN_RUDY);    // Zippy, Ace, Grumbo aren't hired: skipped
 }

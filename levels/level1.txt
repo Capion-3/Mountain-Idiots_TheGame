@@ -1,3 +1,8 @@
+@job Deliver a pizza to the summit hut
+@client Hungry hikers
+@pay 120
+@par 90
+@stars 0
 ; Mountain Idiots - level 1. # = klippe, . = luft, S = start, C = checkpoint, G = mål, K = Kaboomer, P = kålplante, J = jump pad
 ; Pynt (ikke fast): T grantræ, b busk, o kampesten, > skilt, m snemand, g bjerggede
 ; Bjerget går mod højre og opad. Uden for banen og i kløfterne er der afgrund.

@@ -135,3 +135,17 @@ TEST(gear_effects) {
     CHECK_NEAR(g.jump, 1.05f);
     CHECK(g.startFarts == 2);
 }
+
+TEST(replaying_a_job_pays_a_quarter_unless_you_get_a_new_star) {
+    JobResult r;
+    r.time = 95.0f; r.pay = 200; r.parTime = 60.0f;   // summit + all of 0 gems = 2 stars
+    Payout first = ComputePayout(r, 0);
+    r.previousStars = 2;                               // already had those 2 stars
+    Payout replay = ComputePayout(r, 0);
+    CHECK(replay.total == first.total / 4);
+    CHECK(replay.replay);
+    r.time = 50.0f;                                    // gold time: a new third star
+    Payout better = ComputePayout(r, 0);
+    CHECK(!better.replay);
+    CHECK(better.total > first.total);
+}

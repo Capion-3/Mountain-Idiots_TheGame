@@ -20,6 +20,8 @@ struct Menu {
     int selected = 0;
     int scroll = 0;  // first visible row (the list scrolls only to keep the selection visible)
     int top = 240;   // y of the first row on screen
+    int layoutW = 0; // > 0: centre the rows in the left layoutW pixels (room for a side panel)
+    bool onDark = false;  // light text, for menus drawn over a dark background
 };
 
 // "level12.txt" -> "Level 12"; any other file is a test level: "kloefter.txt" -> "Test level: kloefter".

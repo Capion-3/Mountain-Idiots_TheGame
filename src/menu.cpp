@@ -63,7 +63,7 @@ void InitMenu(Menu& m, const char* dir) {
 }
 
 // Menu layout (shared by drawing and mouse hit-testing).
-static constexpr int ROWS = 9, ROW_H = 44, ROW_W = 420;
+static constexpr int ROWS = 9, ROW_H = 44, ROW_W = 520;
 
 // First visible row: keeps the scroll position unless the selection is outside it.
 static int FirstVisible(const Menu& m) {
@@ -75,6 +75,7 @@ static int FirstVisible(const Menu& m) {
 bool MenuRowRect(const Menu& m, int i, int screenW, Rectangle& out) {
     int first = FirstVisible(m);
     if (i < first || i >= std::min((int)m.items.size(), first + ROWS)) return false;
+    if (m.layoutW > 0) screenW = m.layoutW;
     out = { (float)(screenW - ROW_W) / 2, (float)(m.top + (i - first) * ROW_H - 6), (float)ROW_W, (float)ROW_H };
     return true;
 }
@@ -102,7 +103,7 @@ int StepMenuMouse(Menu& m, Vector2 mouse, bool mouseMoved, bool clicked, float w
 }
 
 void DrawMenuItems(const Menu& m, int screenW) {
-    const Color ink = { 50, 50, 60, 255 };
+    const Color ink = m.onDark ? Color{ 230, 230, 240, 255 } : Color{ 50, 50, 60, 255 };
     for (int i = 0; i < (int)m.items.size(); i++) {
         Rectangle row;
         if (!MenuRowRect(m, i, screenW, row)) continue;
@@ -110,9 +111,10 @@ void DrawMenuItems(const Menu& m, int screenW) {
         const char* label = m.items[i].label.c_str();
         int w = MeasureText(label, 32);
         if (sel) DrawRectangleRounded(row, 0.3f, 6, Fade(WHITE, 0.75f));
-        DrawText(label, (screenW - w) / 2, (int)row.y + 6, 32, sel ? (Color){ 220, 70, 60, 255 } : ink);
+        DrawText(label, (int)(row.x + row.width / 2) - w / 2, (int)row.y + 6, 32, sel ? (Color){ 220, 70, 60, 255 } : ink);
     }
     int first = FirstVisible(m);
-    if (first > 0) DrawText("^", screenW / 2 - 6, m.top - 34, 24, DARKGRAY);
-    if (first + ROWS < (int)m.items.size()) DrawText("v", screenW / 2 - 6, m.top + ROWS * ROW_H, 24, DARKGRAY);
+    const int cx = (m.layoutW > 0 ? m.layoutW : screenW) / 2;
+    if (first > 0) DrawText("^", cx - 6, m.top - 34, 24, DARKGRAY);
+    if (first + ROWS < (int)m.items.size()) DrawText("v", cx - 6, m.top + ROWS * ROW_H, 24, DARKGRAY);
 }

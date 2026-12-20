@@ -6,11 +6,24 @@
 
 #include <string>
 
+#include "career.h"
 #include "game.h"
 #include "menu.h"
 #include "sprites.h"
 
-enum class Screen { MainMenu, LevelSelect, CharacterSelect, Settings, Controls, Playing, Paused, Won };
+enum class Screen { MainMenu, LevelSelect, CharacterSelect, Settings, Controls, Playing, Paused, Won,
+                    BaseCamp, Jobs, Shop, Crew, Payday };  // the last five: Idiot Expeditions
+
+// One job on the job board: a numbered level and what its file says about the job.
+struct JobInfo {
+    std::string path, file;  // "levels/level2.txt", "level2.txt"
+    int number = 0;
+    std::string job, client;
+    int pay = 0, starsNeeded = 0, gemsTotal = 0;
+    float parTime = 0.0f;
+};
+
+constexpr float PAYDAY_LINE_TIME = 0.45f;  // count-up time per payday line
 
 struct Settings {
     bool showTimer = true;     // timer in the corner while playing
@@ -42,9 +55,25 @@ struct App {
     std::string pendingLevel;                // chosen level, waiting for characters
     Game game;
     bool quit = false;      // main.cpp closes the window when this is set
+
+    // Idiot Expeditions (career mode)
+    bool expedition = false;    // true while playing jobs for money, false in Free play
+    Career career;
+    std::string savePath;       // empty = don't save (tests that don't care)
+    std::vector<JobInfo> jobs;
+    int currentJob = -1;
+    Menu baseCamp, jobsMenu, shopMenu, crewMenu, paydayMenu;
+    Payout payday;
+    int paydayPrevStars = 0;
+    float paydayTime = 0.0f;    // count-up animation clock
 };
 
-void InitApp(App& app, const char* levelsDir);
+// savePath: where Idiot Expeditions keeps the company's money, gear, crew and stars.
+void InitApp(App& app, const char* levelsDir, const char* savePath = "");
+
+// Payday count-up finished (or skipped)?
+bool PaydayDone(const App& app);
+float PaydayDuration();
 
 // Handles navigation and runs the game while Playing. No window needed for
 // the navigation itself, so tests can drive it with AppInput.

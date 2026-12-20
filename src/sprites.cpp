@@ -120,6 +120,10 @@ void LoadSprites() {
     s.tiles[(int)TileArt::Ice] = LoadArt("ice", ok);
     s.tiles[(int)TileArt::IceTop] = LoadArt("ice_top", ok);
     s.tiles[(int)TileArt::Crumble] = s.crumble[0];
+    s.star[0] = LoadArt("star_off", ok);  s.star[1] = LoadArt("star_on", ok);
+    s.coin = LoadArt("coin", ok);         s.cabin = LoadArt("cabin", ok);
+    const char* icons[5] = { "icon_gloves", "icon_boots", "icon_spring", "icon_backpack", "icon_helmet" };
+    for (int i = 0; i < 5; i++) s.gearIcon[i] = LoadArt(icons[i], ok);
     s.ice = LoadArt("ice", ok);           s.plank = LoadArt("plank", ok);
     static const char* names[SKIN_COUNT] = { "rudy", "bo", "bjorn", "zippy", "ace", "grumbo" };
     static const char* frames[(int)PlayerFrame::Count] = { "idle", "blink", "step_a", "step_b", "jump", "fall" };
@@ -140,7 +144,9 @@ void UnloadSprites() {
         for (Texture2D& t : k.frames) unload(t);
     for (Texture2D* t : { &s.pine, &s.bush, &s.boulder, &s.sign, &s.snowman, &s.goat, &s.summitFlag, &s.cloud,
                           &s.bird[0], &s.bird[1], &s.gem, &s.fart[0], &s.fart[1], &s.fart[2], &s.padPixel,
-                          &s.ice, &s.plank, &s.spikes, &s.icicles, &s.crumble[1], &s.crumble[2] })
+                          &s.ice, &s.plank, &s.spikes, &s.icicles, &s.crumble[1], &s.crumble[2],
+                          &s.star[0], &s.star[1], &s.coin, &s.cabin, &s.gearIcon[0], &s.gearIcon[1],
+                          &s.gearIcon[2], &s.gearIcon[3], &s.gearIcon[4] })
         unload(*t);
     s.crumble[0] = {};  // was unloaded as tiles[Crumble]
     s.loaded = false;

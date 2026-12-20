@@ -75,6 +75,10 @@ Payout ComputePayout(const JobResult& r, int helmetLevel) {
     p.helmet = sum * std::clamp(helmetLevel, 0, 3) / 10;
     p.total = sum + p.helmet;
     p.stars = 1 + (r.gems >= r.gemsTotal ? 1 : 0) + (p.medal == 2 ? 1 : 0);
+    if (r.previousStars > 0 && p.stars <= r.previousStars) {
+        p.replay = true;
+        p.total /= 4;
+    }
     return p;
 }
 

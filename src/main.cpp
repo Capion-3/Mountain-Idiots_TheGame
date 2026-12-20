@@ -1,6 +1,8 @@
 // MountainIdiots: two players chained together, climbing a mountain.
 
 #include "app.h"
+
+#include <string>
 #include "config.h"
 #include "raylib.h"
 #include "sprites.h"
@@ -14,7 +16,9 @@ int main() {
     LoadSprites();         // pixel art from assets/ (falls back to shapes if missing)
 
     App app;
-    InitApp(app, "levels");
+    // Idiot Expeditions saves the company (money, gear, crew, stars) next to the game.
+    std::string save = std::string(GetApplicationDirectory()) + "savegame.txt";
+    InitApp(app, "levels", save.c_str());
 
     while (!WindowShouldClose() && !app.quit) {
         StepApp(app, ReadAppInput(), GetFrameTime());

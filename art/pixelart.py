@@ -1337,3 +1337,172 @@ if len(sys.argv) > 2:
     for n, img in obstacles.items():
         write_png(os.path.join(sys.argv[2], n + ".png"), img)
     print("obstacle assets ok", len(obstacles))
+
+# ===========================================================================
+# IDIOT EXPEDITIONS UI (2026-12-20): stars, coin, gear icons, base camp cabin
+# ===========================================================================
+UI = {"k": rgb("3a2c36"), "Y": rgb("f6c453"), "y": rgb("fff0a0"), "O": rgb("d99a2b"), "g": rgb("9aa3b5"),
+      "G": rgb("c8cdd8"), "W": rgb("ffffff"), "B": rgb("86593f"), "b": rgb("5c4028"), "R": rgb("d6564a"),
+      "r": rgb("7a2a2e"), "L": rgb("c9a46a"), "l": rgb("8a6a3a"), "N": rgb("7cc26b"), "n": rgb("4f9446"),
+      "S": rgb("9aa3b5"), "s": rgb("5f6678"), "M": rgb("5f8a55"), "w": rgb("f7f9fc"), "v": rgb("d6e3ef")}
+STAR_ON = [
+    ".....kk.....",
+    ".....kYk....",
+    "....kYYk....",
+    "kkkkkYyYkkkk",
+    "kYYYYyyYYYYk",
+    ".kYYYyYYYYk.",
+    "..kYYYYYYk..",
+    "..kYYYYYYk..",
+    ".kYYYkkYYYk.",
+    ".kYYk..kYYk.",
+    "kYkk....kkYk",
+    "kk........kk",
+]
+STAR_OFF = [r.replace("Y", "G").replace("y", "G") for r in STAR_ON]
+COIN = [
+    "...kkkkkk...",
+    "..kYYYYYYk..",
+    ".kYyyYYYYOk.",
+    "kYyYYkkYYYOk",
+    "kYyYkYYYYYOk",
+    "kYYYkYYYYYOk",
+    "kYYYkYYYYYOk",
+    "kYYYYkkYYYOk",
+    "kYYYYYYYYYOk",
+    ".kOYYYYYYOk.",
+    "..kOOOOOOk..",
+    "...kkkkkk...",
+]
+ICON_GLOVES = [
+    "................",
+    "...kk.kk.kk.....",
+    "..kRRkRRkRRk....",
+    "..kRRkRRkRRkkk..",
+    "..kRRkRRkRRkRRk.",
+    "..kRRRRRRRRkRRk.",
+    "..kRRRRRRRRRRRk.",
+    "..kRRRRRRRRRRk..",
+    "..krRRRRRRRRRk..",
+    "...krRRRRRRRk...",
+    "...kWWWWWWWWk...",
+    "...kWWWWWWWWk...",
+    "....kkkkkkkk....",
+    "................",
+    "................",
+    "................",
+]
+ICON_BOOTS = [
+    "................",
+    "....kkkkk.......",
+    "....kBBBk.......",
+    "....kBBBk.......",
+    "....kBBBk.......",
+    "....kBBBk.......",
+    "....kBBBbkkkk...",
+    "....kBBBBBBBBk..",
+    "...kBBBBBBBBBBk.",
+    "...kbbbbbbbbbbk.",
+    "...kkkkkkkkkkkk.",
+    "...S.S.S.S.S.S..",
+    "...s.s.s.s.s.s..",
+    "................",
+    "................",
+    "................",
+]
+ICON_SPRING = [
+    "................",
+    "....kkkkk.......",
+    "....kNNNk.......",
+    "....kNNNk.......",
+    "....kNNNnkkkk...",
+    "...kNNNNNNNNNk..",
+    "...knnnnnnnnnk..",
+    "...kkkkkkkkkkk..",
+    "....kSSSSSSSk...",
+    ".....ksssssk....",
+    "....kSSSSSSSk...",
+    ".....ksssssk....",
+    "....kSSSSSSSk...",
+    "...kkkkkkkkkkk..",
+    "................",
+    "................",
+]
+ICON_BACKPACK = [
+    "................",
+    ".....kkkkkk.....",
+    "....kLLLLLLk....",
+    "...kLLkkkkLLk...",
+    "...kLk....kLk...",
+    "..kkLkkkkkkLkk..",
+    "..kLLLNNNNLLLk..",
+    "..kLLNNnNNNLLk..",
+    "..kLLNnNNnNLLk..",
+    "..kLLLNNNNLLLk..",
+    "..kLLLLLLLLLLk..",
+    "..klllllllllll..",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "................",
+    "................",
+]
+ICON_HELMET = [
+    "................",
+    "......kkkk......",
+    "....kkRRRRkk....",
+    "...kRRRYYRRRk...",
+    "..kRRRYyyYRRRk..",
+    "..kRRRRYYRRRRk..",
+    "..kRRRRRRRRRRk..",
+    ".kkrrrrrrrrrrkk.",
+    ".kYYYYYYYYYYYYk.",
+    "..kkkkkkkkkkkk..",
+    "................",
+    "....kN.kN.kN....",
+    ".....N..N..N....",
+    "................",
+    "................",
+    "................",
+]
+CABIN = [
+    "..........................wwww..................",
+    "........................wwwwwwww................",
+    "......................wwwwvvvwwwww..............",
+    "....................wwwwwvvvvvwwwwww............",
+    "..................wwwwwwvvvvvvvwwwwwww..........",
+    "................wwwwwwwvvvvvvvvvwwwwwwww........",
+    "..............wwwwwwwvvvvvvvvvvvvwwwwwwwww......",
+    "............kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk....",
+    "...........kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk...",
+    "..........kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk..",
+    ".........kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.",
+    "...........kBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBk.....",
+    "...........kbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbk.....",
+    "...........kBBBkkkkkkBBBBBBBBBBBkkkkkkBBBBk.....",
+    "...........kbbbkYYYYkbbbbbbbbbbbkYYYYkbbbbk.....",
+    "...........kBBBkYyYYkBBBBkkkkBBBkYyYYkBBBBk.....",
+    "...........kbbbkYYYYkbbbkBBBBkbbkYYYYkbbbbk.....",
+    "...........kBBBkkkkkkBBBkBBBBkBBkkkkkkBBBBk.....",
+    "...........kbbbbbbbbbbbbkBBBBkbbbbbbbbbbbbk.....",
+    "...........kBBBBBBBBBBBBkBBYBkBBBBBBBBBBBBk.....",
+    "...........kbbbbbbbbbbbbkBBBBkbbbbbbbbbbbbk.....",
+    "...........kBBBBBBBBBBBBkBBBBkBBBBBBBBBBBBk.....",
+    "...........kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.....",
+    "..........wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww....",
+]
+ui_sprites = {
+    "star_on": sprite(STAR_ON, UI), "star_off": sprite(STAR_OFF, UI), "coin": sprite(COIN, UI),
+    "icon_gloves": sprite(ICON_GLOVES, UI), "icon_boots": sprite(ICON_BOOTS, UI),
+    "icon_spring": sprite(ICON_SPRING, UI), "icon_backpack": sprite(ICON_BACKPACK, UI),
+    "icon_helmet": sprite(ICON_HELMET, UI), "cabin": sprite(CABIN, UI),
+}
+ui_sheet = blank(200, 30, rgb("efe6d8"))
+x = 2
+for n in ["star_on", "star_off", "coin", "icon_gloves", "icon_boots", "icon_spring", "icon_backpack", "icon_helmet"]:
+    paste(ui_sheet, ui_sprites[n], x, 2); x += 18
+paste(ui_sheet, ui_sprites["cabin"], 148, 2)
+write_png(os.path.join(OUT, "expedition_ui_6x.png"), scale(ui_sheet, 6))
+if len(sys.argv) > 2:
+    for n, img in ui_sprites.items():
+        write_png(os.path.join(sys.argv[2], n + ".png"), img)
+    print("ui assets ok", len(ui_sprites))

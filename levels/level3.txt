@@ -1,4 +1,9 @@
 @theme dusk
+@job Plant the company flag before sunset
+@client Your boss (also you)
+@pay 300
+@par 110
+@stars 3
 ; Level 3 - Icicle Gully. ^ pigge og v istapper sender jer tilbage. Jump pad op gennem skakten,
 ; lang klatrevæg med hvilehylde, smuldrende bro over pigge.
 ................................................................................................

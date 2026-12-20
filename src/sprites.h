@@ -51,6 +51,8 @@ struct SpriteSet {
     Texture2D fart[3] = {};       // small, medium, large puff
     Texture2D padPixel = {}, ice = {}, plank = {};
     Texture2D spikes = {}, icicles = {}, crumble[3] = {};  // crumble: calm, cracking, about to fall
+    Texture2D star[2] = {}, coin = {}, cabin = {};          // Idiot Expeditions UI (star[1] = earned)
+    Texture2D gearIcon[5] = {};                             // in GearItem order
     SkinTextures skins[SKIN_COUNT] = {};
 };
 

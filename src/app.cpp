@@ -1,5 +1,10 @@
 #include "app.h"
 
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <sstream>
+
 #include "config.h"
 #include "cursor.h"
 
@@ -17,6 +22,14 @@ static const char* SETTINGS   = "settings";
 static const char* CONTROLS   = "controls";
 static const char* TIMER      = "timer";
 static const char* HINTS      = "hints";
+static const char* EXPED      = "expeditions";
+static const char* NEXTJOB    = "nextjob";
+static const char* JOBS       = "jobs";
+static const char* SHOP       = "shop";
+static const char* CREW       = "crew";
+static const char* CAMP       = "camp";
+
+static std::string fs_filename(const std::string& path) { return std::filesystem::path(path).filename().string(); }
 
 static bool IsNumberedLevel(const MenuItem& it) { return it.label.rfind("Level ", 0) == 0; }
 
@@ -29,7 +42,105 @@ static void ShowMenu(App& app, Menu& m, Screen screen, std::vector<MenuItem> ite
 
 static void ShowMainMenu(App& app) {
     ShowMenu(app, app.mainMenu, Screen::MainMenu,
-             { { LEVELS, "Levels" }, { SETTINGS, "Settings" }, { CONTROLS, "Controls" }, { QUIT, "Quit game" } });
+             { { EXPED, "Expeditions" }, { LEVELS, "Free play" }, { SETTINGS, "Settings" },
+               { CONTROLS, "Controls" }, { QUIT, "Quit game" } });
+}
+
+// ------------------------------------------------------------ Idiot Expeditions
+static void SaveNow(const App& app) {
+    if (!app.savePath.empty()) SaveCareer(app.career, app.savePath.c_str());
+}
+
+// Every levelN.txt is a job; its @ lines say who wants what and what it pays.
+static void LoadJobs(App& app) {
+    app.jobs.clear();
+    for (const MenuItem& it : FindLevels(app.levelsDir.c_str())) {
+        if (it.label.rfind("Level ", 0) != 0) continue;  // test levels aren't jobs
+        Level l;
+        LoadLevel(l, it.value.c_str());
+        JobInfo j;
+        j.path = it.value;
+        j.file = fs_filename(it.value);
+        j.number = std::atoi(it.label.c_str() + 6);
+        j.job = l.job; j.client = l.client; j.pay = l.pay; j.starsNeeded = l.starsNeeded;
+        j.parTime = l.parTime; j.gemsTotal = (int)l.gems.size();
+        app.jobs.push_back(j);
+    }
+}
+
+static int BestStars(const App& app, int job) {
+    auto it = app.career.stars.find(app.jobs[job].file);
+    return it == app.career.stars.end() ? 0 : it->second;
+}
+
+static bool Unlocked(const App& app, int job) { return JobUnlocked(app.career, app.jobs[job].starsNeeded); }
+
+// The job to suggest: the first unlocked one without all 3 stars (else the last unlocked).
+static int NextJobIndex(const App& app) {
+    int last = -1;
+    for (int i = 0; i < (int)app.jobs.size(); i++) {
+        if (!Unlocked(app, i)) continue;
+        last = i;
+        if (BestStars(app, i) < 3) return i;
+    }
+    return last;
+}
+
+static std::string JobLabel(const App& app, int i) {
+    const JobInfo& j = app.jobs[i];
+    std::string n = "Level " + std::to_string(j.number);
+    if (!Unlocked(app, i))
+        return n + " - LOCKED (" + std::to_string(TotalStars(app.career)) + "/" + std::to_string(j.starsNeeded) + " stars)";
+    return n + " - $" + std::to_string(j.pay) + " - " + std::to_string(BestStars(app, i)) + "/3 stars";
+}
+
+static void ShowBaseCamp(App& app) {
+    app.expedition = true;
+    LoadJobs(app);
+    std::vector<MenuItem> items;
+    int next = NextJobIndex(app);
+    if (next >= 0) items.push_back({ NEXTJOB, "Next job: Level " + std::to_string(app.jobs[next].number) });
+    items.insert(items.end(), { { JOBS, "Job board" }, { SHOP, "Shop" }, { CREW, "Crew" }, { MAIN, "Main menu" } });
+    ShowMenu(app, app.baseCamp, Screen::BaseCamp, items);
+}
+
+static void ShowJobs(App& app, int select = -1) {
+    std::vector<MenuItem> items;
+    for (int i = 0; i < (int)app.jobs.size(); i++) items.push_back({ "job:" + std::to_string(i), JobLabel(app, i) });
+    items.push_back({ BACK, "Back" });
+    ShowMenu(app, app.jobsMenu, Screen::Jobs, items);
+    app.jobsMenu.top = 180;
+    app.jobsMenu.layoutW = cfg::SCREEN_W - 380;  // side panel on the right
+    if (select >= 0) app.jobsMenu.selected = select;
+}
+
+static std::vector<MenuItem> ShopItems(const App& app) {
+    std::vector<MenuItem> items;
+    for (int i = 0; i < GEAR_COUNT; i++) {
+        int lvl = app.career.gear[i];
+        std::string label = std::string(GearInfoFor(i).name) + "  " + std::to_string(lvl) + "/3  ";
+        label += lvl >= GEAR_MAX_LEVEL ? "MAX" : "$" + std::to_string(GearPrice(app.career, i));
+        items.push_back({ "gear:" + std::to_string(i), label });
+    }
+    items.push_back({ BACK, "Back" });
+    return items;
+}
+
+static std::vector<MenuItem> CrewItems(const App& app) {
+    std::vector<MenuItem> items;
+    for (int i = 0; i < SKIN_COUNT; i++) {
+        std::string label = std::string(SkinName(i)) + (app.career.hired[i] ? " - hired" : " - $" + std::to_string(HireCost(i)));
+        items.push_back({ "hire:" + std::to_string(i), label });
+    }
+    items.push_back({ BACK, "Back" });
+    return items;
+}
+
+static void ShowShop(App& app) { ShowMenu(app, app.shopMenu, Screen::Shop, ShopItems(app)); app.shopMenu.top = 180; app.shopMenu.layoutW = cfg::SCREEN_W - 380; }
+static void ShowCrew(App& app) { ShowMenu(app, app.crewMenu, Screen::Crew, CrewItems(app)); app.crewMenu.top = 180; app.crewMenu.layoutW = cfg::SCREEN_W - 380; }
+
+static int IndexAfter(const std::string& value, const char* prefix) {
+    return value.rfind(prefix, 0) == 0 ? std::atoi(value.c_str() + std::strlen(prefix)) : -1;
 }
 
 static const char* OnOff(bool on) { return on ? "On" : "Off"; }
@@ -59,21 +170,74 @@ static void StartLevel(App& app, const std::string& path) {
     ApplySettings(app);
     app.game.p1.skin = app.skins[0];
     app.game.p2.skin = app.skins[1];
+    if (app.expedition) {
+        // The company's gear: both players get it, then reset so the backpack's farts count.
+        app.game.p1.gear = app.game.p2.gear = GearFor(app.career);
+        ResetGame(app.game);
+    }
     app.screen = Screen::Playing;
+}
+
+static bool SkinAllowed(const App& app, int skin) { return !app.expedition || app.career.hired[skin]; }
+
+// Next/previous look for a player, skipping the one the other player has
+// (and, on an expedition, anyone the company hasn't hired).
+static void CycleSkin(App& app, int player, int dir) {
+    int other = app.skins[1 - player];
+    int s = app.skins[player];
+    for (int tries = 0; tries < SKIN_COUNT; tries++) {
+        s = (s + dir + SKIN_COUNT) % SKIN_COUNT;
+        if (s != other && SkinAllowed(app, s)) break;
+    }
+    app.skins[player] = s;
 }
 
 static void ShowCharacterSelect(App& app, const std::string& level) {
     app.pendingLevel = level;
     app.ready[0] = app.ready[1] = false;
+    // On an expedition, swap out anyone who isn't hired (Rudy and Bo always are).
+    if (!SkinAllowed(app, app.skins[0])) app.skins[0] = app.skins[1] == SKIN_RUDY ? SKIN_BO : SKIN_RUDY;
+    if (!SkinAllowed(app, app.skins[1]) || app.skins[1] == app.skins[0]) app.skins[1] = app.skins[0] == SKIN_BO ? SKIN_RUDY : SKIN_BO;
     app.screen = Screen::CharacterSelect;
 }
 
-// Next/previous look for a player, skipping the one the other player has.
-static void CycleSkin(App& app, int player, int dir) {
-    int other = app.skins[1 - player];
-    int s = app.skins[player];
-    do { s = (s + dir + SKIN_COUNT) % SKIN_COUNT; } while (s == other);
-    app.skins[player] = s;
+static void StartJob(App& app, int job) {
+    app.currentJob = job;
+    ShowCharacterSelect(app, app.jobs[job].path);
+}
+
+float PaydayDuration() { return PAYDAY_LINE_TIME * 6.0f; }  // 5 lines + total
+bool PaydayDone(const App& app) { return app.paydayTime >= PaydayDuration(); }
+
+// The job right after the current one, if it's unlocked; else the suggested next job.
+static int PaydayNextJob(const App& app) {
+    int after = app.currentJob + 1;
+    if (after < (int)app.jobs.size() && Unlocked(app, after)) return after;
+    int next = NextJobIndex(app);
+    return next != app.currentJob ? next : -1;
+}
+
+static void ShowPayday(App& app) {
+    const Mountain& m = app.game.mountain;
+    JobResult r;
+    r.time = m.time; r.gems = m.gemsCollected; r.gemsTotal = m.gemsTotal; r.respawns = m.respawns;
+    r.pay = m.level.pay; r.parTime = m.level.parTime;
+    const std::string file = app.currentJob >= 0 ? app.jobs[app.currentJob].file : "";
+    app.paydayPrevStars = app.currentJob >= 0 ? BestStars(app, app.currentJob) : 0;
+    r.previousStars = app.paydayPrevStars;
+    app.payday = ComputePayout(r, app.career.gear[GEAR_HELMET]);
+    app.career.money += app.payday.total;
+    if (!file.empty()) RecordStars(app.career, file, app.payday.stars);
+    SaveNow(app);
+    std::vector<MenuItem> items;
+    if (PaydayNextJob(app) >= 0) items.push_back({ NEXTJOB, "Next job" });
+    items.push_back({ AGAIN, "Play again" });
+    items.push_back({ CAMP, "Base camp" });
+    ShowMenu(app, app.paydayMenu, Screen::Payday, items);
+    app.paydayMenu.top = 520;
+    app.paydayMenu.onDark = true;
+    app.paydayTime = 0.0f;
+    app.game.mountain.won = false;  // payday replaces the "You made it!" overlay
 }
 
 // Character select layout: two panels, player 1 left, player 2 right.
@@ -108,7 +272,9 @@ static std::string NextLevelPath(const App& app) {
 static void ShowPause(App& app) {
     ShowMenu(app, app.pause, Screen::Paused,
              { { RESUME, "Resume" }, { CHECKPOINT, "Restart from checkpoint" }, { RESTART, "Restart level" },
-               { CONTROLS, "Controls" }, { LEVELS, "Level select" }, { MAIN, "Main menu" } });
+               { CONTROLS, "Controls" },
+               app.expedition ? MenuItem{ CAMP, "Base camp" } : MenuItem{ LEVELS, "Level select" },
+               { MAIN, "Main menu" } });
 }
 
 static void ShowWon(App& app) {
@@ -120,8 +286,12 @@ static void ShowWon(App& app) {
     app.screen = Screen::Won;
 }
 
-void InitApp(App& app, const char* levelsDir) {
+void InitApp(App& app, const char* levelsDir, const char* savePath) {
     app.levelsDir = levelsDir;
+    app.savePath = savePath ? savePath : "";
+    if (app.savePath.empty()) app.career = Career{};
+    else LoadCareer(app.career, app.savePath.c_str());
+    app.expedition = false;
     app.levelSelect = Menu{};
     app.quit = false;
     ShowMainMenu(app);
@@ -136,6 +306,11 @@ Menu* CurrentMenu(App& app) {
         case Screen::Controls:    return &app.controls;
         case Screen::Paused:      return &app.pause;
         case Screen::Won:         return &app.won;
+        case Screen::BaseCamp:    return &app.baseCamp;
+        case Screen::Jobs:        return &app.jobsMenu;
+        case Screen::Shop:        return &app.shopMenu;
+        case Screen::Crew:        return &app.crewMenu;
+        case Screen::Payday:      return &app.paydayMenu;
         case Screen::Playing:     return nullptr;
     }
     return nullptr;
@@ -154,7 +329,8 @@ void StepApp(App& app, const AppInput& in, float frameTime) {
     switch (app.screen) {
         case Screen::MainMenu: {
             std::string v = PickFromMenu(app.mainMenu, in);
-            if (v == LEVELS) ShowLevelSelect(app);
+            if (v == EXPED) ShowBaseCamp(app);
+            else if (v == LEVELS) { app.expedition = false; ShowLevelSelect(app); }
             else if (v == SETTINGS) ShowSettings(app);
             else if (v == CONTROLS) ShowControls(app, Screen::MainMenu);
             else if (v == QUIT) app.quit = true;
@@ -168,7 +344,7 @@ void StepApp(App& app, const AppInput& in, float frameTime) {
             break;
         }
         case Screen::CharacterSelect: {
-            if (in.back) { ShowLevelSelect(app); break; }
+            if (in.back) { if (app.expedition) ShowJobs(app, app.currentJob); else ShowLevelSelect(app); break; }
             if (in.confirm) { StartLevel(app, app.pendingLevel); break; }
             const bool left[2]  = { in.p1Left, in.p2Left };
             const bool right[2] = { in.p1Right, in.p2Right };
@@ -205,9 +381,9 @@ void StepApp(App& app, const AppInput& in, float frameTime) {
         }
         case Screen::Playing:
             if (in.back) { ShowPause(app); break; }
-            if (in.menuKey) { ShowLevelSelect(app); break; }
+            if (in.menuKey) { if (app.expedition) ShowBaseCamp(app); else ShowLevelSelect(app); break; }
             UpdateGame(app.game, frameTime);
-            if (app.game.mountain.won) ShowWon(app);
+            if (app.game.mountain.won) { if (app.expedition) ShowPayday(app); else ShowWon(app); }
             break;
         case Screen::Paused: {
             if (in.back) { app.screen = Screen::Playing; break; }
@@ -217,7 +393,63 @@ void StepApp(App& app, const AppInput& in, float frameTime) {
             else if (v == RESTART) StartLevel(app, app.levelPath);
             else if (v == CONTROLS) ShowControls(app, Screen::Paused);
             else if (v == LEVELS) ShowLevelSelect(app);
+            else if (v == CAMP) ShowBaseCamp(app);
             else if (v == MAIN) ShowMainMenu(app);
+            break;
+        }
+        case Screen::BaseCamp: {
+            if (in.back) { ShowMainMenu(app); break; }
+            std::string v = PickFromMenu(app.baseCamp, in);
+            if (v == NEXTJOB) StartJob(app, NextJobIndex(app));
+            else if (v == JOBS) ShowJobs(app, NextJobIndex(app));
+            else if (v == SHOP) ShowShop(app);
+            else if (v == CREW) ShowCrew(app);
+            else if (v == MAIN) ShowMainMenu(app);
+            break;
+        }
+        case Screen::Jobs: {
+            if (in.back) { ShowBaseCamp(app); break; }
+            std::string v = PickFromMenu(app.jobsMenu, in);
+            int job = IndexAfter(v, "job:");
+            if (job >= 0 && Unlocked(app, job)) StartJob(app, job);
+            else if (v == BACK) ShowBaseCamp(app);
+            break;
+        }
+        case Screen::Shop: {
+            if (in.back) { ShowBaseCamp(app); break; }
+            std::string v = PickFromMenu(app.shopMenu, in);
+            int item = IndexAfter(v, "gear:");
+            if (item >= 0 && BuyGear(app.career, item)) {
+                SaveNow(app);
+                int sel = app.shopMenu.selected;
+                app.shopMenu.items = ShopItems(app);  // new level and price
+                app.shopMenu.selected = sel;
+            } else if (v == BACK) ShowBaseCamp(app);
+            break;
+        }
+        case Screen::Crew: {
+            if (in.back) { ShowBaseCamp(app); break; }
+            std::string v = PickFromMenu(app.crewMenu, in);
+            int skin = IndexAfter(v, "hire:");
+            if (skin >= 0 && Hire(app.career, skin)) {
+                SaveNow(app);
+                int sel = app.crewMenu.selected;
+                app.crewMenu.items = CrewItems(app);
+                app.crewMenu.selected = sel;
+            } else if (v == BACK) ShowBaseCamp(app);
+            break;
+        }
+        case Screen::Payday: {
+            app.paydayTime += frameTime;
+            if (!PaydayDone(app) && (in.confirm || in.clicked)) {  // first press skips the count-up
+                app.paydayTime = PaydayDuration();
+                break;
+            }
+            if (in.back) { ShowBaseCamp(app); break; }
+            std::string v = PickFromMenu(app.paydayMenu, in);
+            if (v == NEXTJOB) { int next = PaydayNextJob(app); app.currentJob = next; StartLevel(app, app.jobs[next].path); }
+            else if (v == AGAIN) StartLevel(app, app.levelPath);
+            else if (v == CAMP) ShowBaseCamp(app);
             break;
         }
         case Screen::Won: {
@@ -307,6 +539,226 @@ static void DrawCharacterSelect(const App& app) {
         DrawText(keys[p], (int)(cx - kw / 2), 545, 18, DARKGRAY);
     }
     DrawHelp("Both ready (or Enter): start     Esc: back to levels");
+}
+
+// ------------------------------------------------------------ Idiot Expeditions screens
+static const Color INK = { 50, 50, 60, 255 };
+static const Color PANEL = { 255, 255, 255, 150 };
+
+// Scaled pixel art without going through ART_SCALE (UI icons are drawn bigger).
+static void DrawIcon(Texture2D t, float x, float y, float scale, Color tint = WHITE) {
+    if (t.id == 0) return;
+    DrawTexturePro(t, { 0, 0, (float)t.width, (float)t.height }, { x, y, t.width * scale, t.height * scale }, { 0, 0 }, 0, tint);
+}
+
+static void DrawStars(int earned, float x, float y, float scale) {
+    const SpriteSet& art = Sprites();
+    for (int i = 0; i < 3; i++) {
+        if (art.loaded) DrawIcon(art.star[i < earned ? 1 : 0], x + i * 13 * scale, y, scale);
+        else DrawText(i < earned ? "*" : "-", (int)(x + i * 13 * scale), (int)y, (int)(12 * scale), INK);
+    }
+}
+
+// Company money and stars, always in the top-right corner.
+static void DrawWallet(const App& app) {
+    const SpriteSet& art = Sprites();
+    const char* money = TextFormat("$%d", app.career.money);
+    const char* stars = TextFormat("%d", TotalStars(app.career));
+    int mw = MeasureText(money, 32), sw = MeasureText(stars, 32);
+    int x = cfg::SCREEN_W - 30 - mw;
+    DrawText(money, x, 24, 32, INK);
+    if (art.loaded) DrawIcon(art.coin, x - 34.0f, 26.0f, 2.5f);
+    int sx = x - 60 - sw;
+    DrawText(stars, sx, 24, 32, INK);
+    if (art.loaded) DrawIcon(art.star[1], sx - 34.0f, 26.0f, 2.5f);
+}
+
+// Simple word wrap inside a box.
+static void DrawWrapped(const std::string& text, int x, int y, int width, int size, Color color) {
+    std::string line, word;
+    std::istringstream in(text);
+    while (in >> word) {
+        std::string tryLine = line.empty() ? word : line + " " + word;
+        if (MeasureText(tryLine.c_str(), size) > width && !line.empty()) {
+            DrawText(line.c_str(), x, y, size, color);
+            y += size + 6;
+            line = word;
+        } else {
+            line = tryLine;
+        }
+    }
+    if (!line.empty()) DrawText(line.c_str(), x, y, size, color);
+}
+
+static const Rectangle SIDE_PANEL = { 880, 170, 370, 430 };
+
+static void DrawBaseCamp(const App& app) {
+    ClearBackground({ 180, 215, 240, 255 });
+    DrawWallet(app);
+    DrawCentered("IDIOT EXPEDITIONS", 80, 60, INK);
+    DrawCentered("Base Camp - the world's worst mountain guides", 150, 24, DARKGRAY);
+    if (Sprites().loaded) {
+        Texture2D cabin = Sprites().cabin;
+        DrawIcon(cabin, (cfg::SCREEN_W - cabin.width * 5.0f) / 2, 480.0f, 5.0f);
+    }
+    DrawMenuItems(app.baseCamp, cfg::SCREEN_W);
+    DrawHelp("Click or Enter: choose     Esc: main menu");
+}
+
+static void DrawJobs(const App& app) {
+    ClearBackground({ 180, 215, 240, 255 });
+    DrawWallet(app);
+    DrawText("JOB BOARD", 40, 60, 56, INK);
+    DrawMenuItems(app.jobsMenu, cfg::SCREEN_W);
+    int i = app.jobsMenu.selected;
+    if (i >= 0 && i < (int)app.jobs.size()) {
+        const JobInfo& j = app.jobs[i];
+        Rectangle p = SIDE_PANEL;
+        DrawRectangleRounded(p, 0.06f, 8, PANEL);
+        int x = (int)p.x + 20, y = (int)p.y + 20;
+        DrawText(TextFormat("Level %d", j.number), x, y, 32, INK); y += 46;
+        DrawText("Client:", x, y, 20, DARKGRAY); y += 26;
+        DrawWrapped(j.client, x, y, (int)p.width - 40, 24, INK); y += 40;
+        DrawText("Job:", x, y, 20, DARKGRAY); y += 26;
+        DrawWrapped(j.job, x, y, (int)p.width - 40, 24, INK); y += 84;
+        DrawText(TextFormat("Pay: $%d     Gold time: %d s", j.pay, (int)j.parTime), x, y, 22, INK); y += 34;
+        DrawText(TextFormat("Gems: %d", j.gemsTotal), x, y, 22, INK); y += 40;
+        if (JobUnlocked(app.career, j.starsNeeded)) {
+            auto it = app.career.stars.find(j.file);
+            DrawStars(it == app.career.stars.end() ? 0 : it->second, (float)x, (float)y, 3.0f);
+            DrawText("summit / all gems / gold time", x, y + 44, 18, DARKGRAY);
+        } else {
+            if (Sprites().loaded) DrawIcon(Sprites().star[1], (float)x, (float)y, 3.0f);
+            DrawText(TextFormat("%d/%d stars to unlock", TotalStars(app.career), j.starsNeeded), x + 46, y + 6, 24, MAROON);
+        }
+    }
+    DrawHelp("Click or Enter: take the job     Esc: back");
+}
+
+// "before -> after" for the next level of a gear item.
+static std::string GearEffect(const Career& c, int item) {
+    Career next = c;
+    if (next.gear[item] < GEAR_MAX_LEVEL) next.gear[item]++;
+    Gear a = GearFor(c), b = GearFor(next);
+    bool maxed = c.gear[item] >= GEAR_MAX_LEVEL;
+    switch (item) {
+        case GEAR_GLOVES:   return maxed ? TextFormat("Stamina lasts %d%%", (int)(100 / a.staminaDrain))
+                                         : TextFormat("Stamina lasts %d%% -> %d%%", (int)(100 / a.staminaDrain), (int)(100 / b.staminaDrain));
+        case GEAR_BOOTS:    return maxed ? TextFormat("Ice grip %d%%", (int)(a.iceGrip * 100))
+                                         : TextFormat("Ice grip %d%% -> %d%%", (int)(a.iceGrip * 100), (int)(b.iceGrip * 100));
+        case GEAR_SPRING:   return maxed ? TextFormat("Jump height +%d%%", (int)roundf((a.jump * a.jump - 1) * 100))
+                                         : TextFormat("Jump height +%d%% -> +%d%%", (int)roundf((a.jump * a.jump - 1) * 100), (int)roundf((b.jump * b.jump - 1) * 100));
+        case GEAR_BACKPACK: return maxed ? TextFormat("Start with %d farts", a.startFarts)
+                                         : TextFormat("Start with %d -> %d farts", a.startFarts, b.startFarts);
+        default:            return maxed ? TextFormat("Pay +%d%%", (int)roundf(a.payBonus * 100))
+                                         : TextFormat("Pay +%d%% -> +%d%%", (int)roundf(a.payBonus * 100), (int)roundf(b.payBonus * 100));
+    }
+}
+
+static void DrawShop(const App& app) {
+    ClearBackground({ 180, 215, 240, 255 });
+    DrawWallet(app);
+    DrawText("SHOP", 40, 60, 56, INK);
+    DrawText("Company gear: both idiots get it", 40, 124, 22, DARKGRAY);
+    DrawMenuItems(app.shopMenu, cfg::SCREEN_W);
+    int i = app.shopMenu.selected;
+    if (i >= 0 && i < GEAR_COUNT) {
+        const GearInfo& g = GearInfoFor(i);
+        Rectangle p = SIDE_PANEL;
+        DrawRectangleRounded(p, 0.06f, 8, PANEL);
+        int x = (int)p.x + 20, y = (int)p.y + 20;
+        if (Sprites().loaded) DrawIcon(Sprites().gearIcon[i], (float)x, (float)y, 6.0f);
+        // level pips
+        for (int k = 0; k < GEAR_MAX_LEVEL; k++) {
+            Rectangle pip = { (float)x + 120 + k * 34, (float)y + 30, 26, 26 };
+            DrawRectangleRounded(pip, 0.3f, 4, k < app.career.gear[i] ? Color{ 90, 200, 80, 255 } : Color{ 200, 200, 210, 255 });
+        }
+        y += 110;
+        DrawWrapped(g.name, x, y, (int)p.width - 40, 30, INK); y += 44;
+        DrawWrapped(g.perLevel, x, y, (int)p.width - 40, 20, DARKGRAY); y += 60;
+        DrawWrapped(GearEffect(app.career, i), x, y, (int)p.width - 40, 24, { 40, 140, 60, 255 }); y += 70;
+        int price = GearPrice(app.career, i);
+        if (price == 0) DrawText("MAX", x, y, 36, { 40, 140, 60, 255 });
+        else if (app.career.money >= price) DrawText(TextFormat("Buy for $%d", price), x, y, 32, INK);
+        else DrawText(TextFormat("Need $%d more", price - app.career.money), x, y, 30, MAROON);
+    }
+    DrawHelp("Click or Enter: buy     Esc: back");
+}
+
+static void DrawCrew(const App& app) {
+    ClearBackground({ 180, 215, 240, 255 });
+    DrawWallet(app);
+    DrawText("CREW", 40, 60, 56, INK);
+    DrawText("Hire more idiots (looks only)", 40, 124, 22, DARKGRAY);
+    DrawMenuItems(app.crewMenu, cfg::SCREEN_W);
+    int i = app.crewMenu.selected;
+    if (i >= 0 && i < SKIN_COUNT) {
+        Rectangle p = SIDE_PANEL;
+        DrawRectangleRounded(p, 0.06f, 8, PANEL);
+        bool hired = app.career.hired[i];
+        if (Sprites().loaded) {
+            Texture2D t = Sprites().skins[i].frames[(int)PlayerFrameFor(true, 0, 0, GetTime(), i * 0.9)];
+            DrawIcon(t, p.x + p.width / 2 - 70, p.y + 30, 7.0f, hired ? WHITE : Color{ 60, 60, 80, 255 });
+        }
+        int y = (int)p.y + 220;
+        const char* name = SkinName(i);
+        DrawText(name, (int)(p.x + p.width / 2 - MeasureText(name, 34) / 2), y, 34, INK);
+        const char* status = hired ? "On the team" :
+            (app.career.money >= HireCost(i) ? TextFormat("Hire for $%d", HireCost(i)) : TextFormat("Need $%d more", HireCost(i) - app.career.money));
+        Color sc = hired ? Color{ 40, 140, 60, 255 } : (app.career.money >= HireCost(i) ? INK : MAROON);
+        DrawText(status, (int)(p.x + p.width / 2 - MeasureText(status, 26) / 2), y + 50, 26, sc);
+    }
+    DrawHelp("Click or Enter: hire     Esc: back");
+}
+
+static void DrawPayday(const App& app) {
+    DrawGame(app.game);
+    DrawRectangle(0, 0, cfg::SCREEN_W, cfg::SCREEN_H, Fade((Color){ 20, 24, 40, 255 }, 0.75f));
+    const Payout& p = app.payday;
+    const Color light = { 240, 240, 250, 255 }, gold = { 246, 196, 83, 255 };
+    const char* title = "PAYDAY!";
+    DrawText(title, (cfg::SCREEN_W - MeasureText(title, 60)) / 2, 40, 60, gold);
+    if (app.currentJob >= 0) {
+        const JobInfo& j = app.jobs[app.currentJob];
+        const char* who = TextFormat("%s: \"%s\"", j.client.c_str(), j.job.c_str());
+        DrawText(who, (cfg::SCREEN_W - MeasureText(who, 22)) / 2, 112, 22, LIGHTGRAY);
+    }
+    struct Line { const char* label; int value; };
+    const char* medal = p.medal == 2 ? "Gold time" : (p.medal == 1 ? "Silver time" : "No time medal");
+    Line lines[5] = {
+        { "Reached the summit", p.summit },
+        { TextFormat("Gems %d/%d", app.game.mountain.gemsCollected, app.game.mountain.gemsTotal), p.gems },
+        { TextFormat("%s (%.1f s)", medal, app.game.mountain.time), p.time },
+        { TextFormat("Safety bonus (%d falls)", app.game.mountain.respawns), p.safety },
+        { "Lucky helmet", p.helmet },
+    };
+    const int x0 = 380, x1 = 900;
+    int y = 160;
+    for (int i = 0; i < 5; i++) {
+        float t0 = i * PAYDAY_LINE_TIME;
+        if (app.paydayTime < t0) break;
+        float k = fminf((app.paydayTime - t0) / PAYDAY_LINE_TIME, 1.0f);  // count up over a fixed time
+        DrawText(lines[i].label, x0, y, 26, light);
+        const char* v = TextFormat("$%d", (int)(lines[i].value * k));
+        DrawText(v, x1 - MeasureText(v, 26), y, 26, light);
+        y += 40;
+    }
+    if (app.paydayTime >= 5 * PAYDAY_LINE_TIME) {
+        DrawLine(x0, y, x1, y, light);
+        float k = fminf((app.paydayTime - 5 * PAYDAY_LINE_TIME) / PAYDAY_LINE_TIME, 1.0f);
+        const char* tot = TextFormat("$%d", (int)(p.total * k));
+        DrawText(p.replay ? "TOTAL (replay: 25%)" : "TOTAL", x0, y + 10, 32, gold);
+        DrawText(tot, x1 - MeasureText(tot, 32), y + 10, 32, gold);
+        // stars light up one at a time; new ones say NEW!
+        for (int s = 0; s < 3; s++) {
+            bool lit = s < p.stars && app.paydayTime >= PaydayDuration() * (0.85f + 0.05f * s);
+            float sx = cfg::SCREEN_W / 2.0f - 90 + s * 64;
+            if (Sprites().loaded) DrawIcon(Sprites().star[lit ? 1 : 0], sx, (float)y + 60, 4.0f);
+            if (lit && s >= app.paydayPrevStars) DrawText("NEW!", (int)sx + 4, y + 112, 18, gold);
+        }
+    }
+    if (PaydayDone(app)) DrawMenuItems(app.paydayMenu, cfg::SCREEN_W);
+    DrawHelp(PaydayDone(app) ? "Click or Enter: choose     Esc: base camp" : "Enter or click: skip");
 }
 
 // Key reference: one row per action, both players side by side.
@@ -401,6 +853,11 @@ void DrawApp(const App& app) {
             DrawMenuItems(app.won, W);
             DrawHelp("Click or Enter: choose     Esc: level select");
             break;
+        case Screen::BaseCamp: DrawBaseCamp(app); break;
+        case Screen::Jobs:     DrawJobs(app); break;
+        case Screen::Shop:     DrawShop(app); break;
+        case Screen::Crew:     DrawCrew(app); break;
+        case Screen::Payday:   DrawPayday(app); break;
     }
     if (CursorVisible(app)) DrawPixelCursor();
 }

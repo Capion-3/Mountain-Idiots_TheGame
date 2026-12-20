@@ -46,11 +46,13 @@ struct JobResult {
     int gems = 0, gemsTotal = 0, respawns = 0;
     int pay = 100;
     float parTime = 120.0f;
+    int previousStars = 0;  // best stars before this run (0 = first time)
 };
 struct Payout {
     int summit = 0, gems = 0, time = 0, safety = 0, helmet = 0, total = 0;
     int stars = 0;   // summit, all gems, gold time
     int medal = 0;   // 2 gold, 1 silver, 0 none
+    bool replay = false;  // no new star on a job you'd done: pays 25 % (no farming the same job)
 };
 constexpr int PAY_PER_GEM = 25, PAY_GOLD = 100, PAY_SILVER = 50, PAY_SAFETY = 60, PAY_SAFETY_PER_FALL = 15;
 Payout ComputePayout(const JobResult& r, int helmetLevel);

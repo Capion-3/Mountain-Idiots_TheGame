@@ -1,4 +1,9 @@
 @theme day
+@job Carry a selfie stick to the top (don't ask)
+@client An influencer
+@pay 200
+@par 100
+@stars 1
 ; Level 2 - The Crumbling Ridge. % smuldrer, når man står på den (kommer igen efter 4 s).
 ; Første klatrevægge, Kaboomere og ædelsten (*) på sidesporene.
 ....................................................................................................................
