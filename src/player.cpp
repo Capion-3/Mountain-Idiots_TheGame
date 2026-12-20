@@ -7,25 +7,26 @@
 #include "config.h"
 #include "raymath.h"
 
-static const Vector2 HALF = { cfg::PLAYER_SIZE * 0.5f, cfg::PLAYER_SIZE * 0.5f };
+// Half the player's box, for the rock checks below.
+static Vector2 HalfOf(const Player& p) { return { PlayerSize(p) * 0.5f, PlayerSize(p) * 0.5f }; }
 
 // Is there grippable rock (not ice) within `margin` pixels of the player's box?
-static bool TouchingRock(const Level& level, Vector2 c, float margin) {
-    return RectHitsGrippable(level, { c.x - HALF.x - margin, c.y - HALF.y - margin,
-                                 2.0f * (HALF.x + margin), 2.0f * (HALF.y + margin) });
+static bool TouchingRock(const Level& level, Vector2 c, Vector2 half, float margin) {
+    return RectHitsGrippable(level, { c.x - half.x - margin, c.y - half.y - margin,
+                                 2.0f * (half.x + margin), 2.0f * (half.y + margin) });
 }
 
 // Is there rock right under the player's feet?
-static bool RockBelow(const Level& level, Vector2 c) {
-    return RectHitsRock(level, { c.x - HALF.x + 2.0f, c.y + HALF.y, 2.0f * HALF.x - 4.0f, cfg::GRIP_REACH });
+static bool RockBelow(const Level& level, Vector2 c, Vector2 half) {
+    return RectHitsRock(level, { c.x - half.x + 2.0f, c.y + half.y, 2.0f * half.x - 4.0f, cfg::GRIP_REACH });
 }
 
 // -1 if there's a wall just left of the player, +1 if just right, 0 if neither.
 // The probes are a bit shorter than the box so floors and ceilings don't count.
-static int WallSide(const Level& level, Vector2 c, float margin) {
-    float y = c.y - HALF.y + 4.0f, h = 2.0f * HALF.y - 8.0f;
-    if (RectHitsGrippable(level, { c.x - HALF.x - margin, y, margin, h })) return -1;  // ice walls can't be climbed
-    if (RectHitsGrippable(level, { c.x + HALF.x, y, margin, h })) return 1;
+static int WallSide(const Level& level, Vector2 c, Vector2 half, float margin) {
+    float y = c.y - half.y + 4.0f, h = 2.0f * half.y - 8.0f;
+    if (RectHitsGrippable(level, { c.x - half.x - margin, y, margin, h })) return -1;  // ice walls can't be climbed
+    if (RectHitsGrippable(level, { c.x + half.x, y, margin, h })) return 1;
     return 0;
 }
 
@@ -104,14 +105,23 @@ static float Approach(float value, float target, float maxDelta) {
 
 void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
     const PlayerInput& in = p.input;
+
+    // Squished by a yeti stomp: shrink, and grow back when it runs out (feet stay put).
+    p.squishTime = fmaxf(p.squishTime - dt, 0.0f);
+    float targetScale = p.squishTime > 0.0f ? cfg::SQUISH_SCALE : 1.0f;
+    float oldHalf = PlayerSize(p) * 0.5f;
+    p.scale = targetScale > p.scale ? fminf(p.scale + 1.5f * dt, targetScale) : fmaxf(p.scale - 6.0f * dt, targetScale);
+    p.body.pos.y -= PlayerSize(p) * 0.5f - oldHalf;
+    const Vector2 HALF = HalfOf(p);
+
     p.justFarted     = false;
     p.jumpBuffer     = fmaxf(p.jumpBuffer - dt, 0.0f);
     p.regripCooldown = fmaxf(p.regripCooldown - dt, 0.0f);
 
     // --- Grip: hold the button while touching any surface to lock in place.
     // In the air it needs a bit of stamina; on the ground (as an anchor) it's free.
-    bool touching = TouchingRock(level, p.body.pos, cfg::GRIP_REACH);
-    bool onGround = RockBelow(level, p.body.pos);
+    bool touching = TouchingRock(level, p.body.pos, HALF, cfg::GRIP_REACH);
+    bool onGround = RockBelow(level, p.body.pos, HALF);
     if (!in.gripHeld) p.needGripRelease = false;
     bool canGrip = (onGround || p.stamina >= cfg::STAMINA_TO_REGRIP) && !p.needGripRelease;
     if (in.gripHeld && !p.gripping && touching && canGrip && p.regripCooldown <= 0.0f) {
@@ -127,11 +137,11 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
     // --- Climb: gripping a wall and pushing into it moves you up the wall.
     p.climbing = false;
     if (p.gripping) {
-        int wall = WallSide(level, p.gripPos, cfg::GRIP_REACH);
+        int wall = WallSide(level, p.gripPos, HALF, cfg::GRIP_REACH);
         if (wall != 0 && in.move * wall > 0.5f) {
             Vector2 next = { p.gripPos.x, p.gripPos.y - cfg::CLIMB_SPEED * dt };
             Rectangle box = { next.x - HALF.x, next.y - HALF.y, 2.0f * HALF.x, 2.0f * HALF.y };
-            if (WallSide(level, next, cfg::GRIP_REACH) == 0) {
+            if (WallSide(level, next, HALF, cfg::GRIP_REACH) == 0) {
                 // Reached the top of the wall: swing up over the edge.
                 p.gripping = false;
                 p.needGripRelease = true;  // don't grab the top you just climbed onto
@@ -162,7 +172,7 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
     // --- Jump: from the ground, or off a grip (kicks away from walls).
     if (p.jumpBuffer > 0.0f && (p.contacts.ground || p.gripping)) {
         if (p.gripping) {
-            int wall = WallSide(level, p.body.pos, cfg::GRIP_REACH);
+            int wall = WallSide(level, p.body.pos, HALF, cfg::GRIP_REACH);
             p.gripping = false;
             p.regripCooldown = cfg::REGRIP_COOLDOWN;
             p.body.vel.x = -wall * cfg::WALL_JUMP_PUSH;
@@ -229,7 +239,7 @@ void CollidePlayer(Player& p, const Level& level) {
     // Josefine's tile collision. It also zeroes velocity into rock, but our
     // velocity is rebuilt from positions after each substep, so a copy will do.
     Vector2 velCopy = p.body.vel;
-    Contact c = CollideBox(level, p.body.pos, velCopy, { cfg::PLAYER_SIZE, cfg::PLAYER_SIZE });
+    Contact c = CollideBox(level, p.body.pos, velCopy, { PlayerSize(p), PlayerSize(p) });
     p.contacts.ground    |= c.grounded;
     p.contacts.ceiling   |= c.ceiling;
     p.contacts.wallLeft  |= c.wallLeft;
@@ -237,7 +247,8 @@ void CollidePlayer(Player& p, const Level& level) {
 }
 
 void DrawPlayer(const Player& p) {
-    Rectangle r = { p.body.pos.x - HALF.x, p.body.pos.y - HALF.y, cfg::PLAYER_SIZE, cfg::PLAYER_SIZE };
+    const Vector2 HALF = HalfOf(p);
+    Rectangle r = { p.body.pos.x - HALF.x, p.body.pos.y - HALF.y, PlayerSize(p), PlayerSize(p) };
     const SpriteSet& art = Sprites();
     if (art.loaded && p.skin >= 0 && p.skin < SKIN_COUNT) {
         // Pixel art (Josefine): 20x24 drawn 2x, feet on the bottom of the box, head sticking up.
@@ -246,8 +257,15 @@ void DrawPlayer(const Player& p) {
         PlayerFrame f = p.gripping ? PlayerFrame::Jump
                                    : PlayerFrameFor(p.contacts.ground, p.body.vel.x, p.body.vel.y, GetTime(), p.skin * 1.37);
         Texture2D tex = sk.frames[(int)f];
-        DrawArt(tex, { r.x, r.y + r.height - tex.height * ART_SCALE }, p.facing < 0);
-        r.y -= 8.0f;  // fart dots and grip marker go above the taller sprite
+        if (p.scale > 0.999f) {
+            DrawArt(tex, { r.x, r.y + r.height - tex.height * ART_SCALE }, p.facing < 0);
+        } else {  // squished: the same picture, smaller
+            float s = ART_SCALE * p.scale;
+            Rectangle src = { 0, 0, (float)tex.width * (p.facing < 0 ? -1.0f : 1.0f), (float)tex.height };
+            Rectangle dst = { r.x, r.y + r.height - tex.height * s, tex.width * s, tex.height * s };
+            DrawTexturePro(tex, src, dst, { 0, 0 }, 0.0f, WHITE);
+        }
+        r.y -= 8.0f * p.scale;  // fart dots and grip marker go above the taller sprite
     } else {
         DrawRectangleRec(r, p.color);
         DrawRectangleLinesEx(r, 3.0f, ColorBrightness(p.color, -0.4f));
@@ -258,6 +276,7 @@ void DrawPlayer(const Player& p) {
     // Stamina bar above the head while it's not full.
     if (p.stamina < 0.999f) {
         float w = cfg::PLAYER_SIZE;
+        r.x = p.body.pos.x - w * 0.5f;  // full width, even when squished
         Rectangle back = { r.x, r.y - 20.0f, w, 5.0f };
         DrawRectangleRec(back, Fade(BLACK, 0.4f));
         Color c = ColorLerp({ 220, 60, 50, 255 }, { 90, 200, 80, 255 }, p.stamina);

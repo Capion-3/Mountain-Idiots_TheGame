@@ -1,9 +1,10 @@
 #pragma once
 // The Yeti. Every now and then one shows up just off screen, on the ground
 // near the players, and plods slowly toward the nearest one. If it catches
-// you it lifts you over its head and YEETS you in a random direction (up and
-// to some side), then roars for a bit before coming after you again. An arrow
-// stuns it, the whip shoves it back. After a while it wanders off.
+// you it lifts you over its head, and then (at random) either YEETS you sky
+// high, or slams you down and STOMPS on you, squishing you to a third of your
+// size for 15 seconds. Then it roars for a bit before coming after you again.
+// An arrow stuns it, the whip shoves it back. After a while it wanders off.
 
 #include <vector>
 
@@ -14,7 +15,8 @@
 #include "player.h"
 #include "raylib.h"
 
-enum class YetiState { Walk, Hold, Roar, Stunned };
+enum class YetiState { Walk, Hold, Stomp, Roar, Stunned };
+enum class YetiAttack { Random, Throw, Stomp };
 
 struct Yeti {
     Vector2   pos;
@@ -26,12 +28,15 @@ struct Yeti {
     int       held = -1;          // which player it holds (0 / 1), -1 none
     float     walkPhase = 0.0f;
     bool      grounded = false;
+    YetiAttack attack = YetiAttack::Random;  // what it does after a catch (tests can pick one)
+    int       stompTarget = -1;   // the player it's about to stomp
+    bool      jumped = false;     // Stomp: has it jumped yet
 };
 
 struct Yetis {
     std::vector<Yeti> yetis;
     float timer = cfg::YETI_FIRST_SPAWN;  // until the next one shows up
-    int   yeets = 0;                      // counter (tests, debug)
+    int   yeets = 0, stomps = 0;          // counters (tests, debug)
 };
 
 Yeti MakeYeti(Vector2 pos);

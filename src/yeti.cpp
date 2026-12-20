@@ -47,7 +47,7 @@ static bool FindSpawn(const Level& level, Rectangle view, float nearY, Vector2* 
 }
 
 static bool Overlaps(const Yeti& y, const Player& p) {
-    float half = cfg::PLAYER_SIZE * 0.5f;
+    float half = PlayerSize(p) * 0.5f;
     return fabsf(p.body.pos.x - y.pos.x) < cfg::YETI_W * 0.5f + half - 4.0f &&
            fabsf(p.body.pos.y - y.pos.y) < cfg::YETI_H * 0.5f + half;
 }
@@ -64,16 +64,31 @@ static void LetGoOfEverything(Player& p) {
     p.regripCooldown = cfg::YETI_HOLD_TIME + 0.3f;
 }
 
-static void Yeet(Yeti& y, Player& p, Yetis& yetis) {
-    // Any direction in the upper half: straight up, sideways, or in between.
-    float angle = RandomRange(20.0f, 160.0f) * DEG;
-    p.body.vel = { cosf(angle) * cfg::YETI_YEET_SPEED, -sinf(angle) * cfg::YETI_YEET_SPEED };
+static void Release(Yeti& y, Player& p) {
     p.body.invMass = 1.0f / cfg::PLAYER_MASS;
     p.regripCooldown = 0.3f;
     y.held = -1;
+}
+
+static void Yeet(Yeti& y, Player& p, Yetis& yetis) {
+    // Sky high: about straight up, tilted a bit to a random side.
+    float angle = (90.0f + RandomRange(-cfg::YETI_YEET_SPREAD, cfg::YETI_YEET_SPREAD)) * DEG;
+    p.body.vel = { cosf(angle) * cfg::YETI_YEET_SPEED, -sinf(angle) * cfg::YETI_YEET_SPEED };
+    Release(y, p);
     y.state = YetiState::Roar;
     y.timer = 0.0f;
     yetis.yeets++;
+}
+
+static void StartStomp(Yeti& y, Player& p) {
+    // Slam the player down on the ground in front of it, then hop onto them.
+    y.stompTarget = y.held;
+    p.body.vel = { y.facing * 160.0f, 500.0f };
+    Release(y, p);
+    p.regripCooldown = 0.8f;
+    y.state = YetiState::Stomp;
+    y.timer = 0.0f;
+    y.jumped = false;
 }
 
 static float DistToSegment(Vector2 p, Vector2 a, Vector2 b) {
@@ -95,7 +110,6 @@ static void Stun(Yeti& y, Player* players[2]) {
 
 void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx,
                  const Camera2D& cam, const Level& level, float dt) {
-    (void)fx;
     Player* players[2] = { &p1, &p2 };
     Rectangle view = View(cam);
 
@@ -144,8 +158,34 @@ void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx
                 break;
             }
             case YetiState::Hold:
-                if (y.timer >= cfg::YETI_HOLD_TIME) Yeet(y, *players[y.held], yetis);
+                if (y.timer >= cfg::YETI_HOLD_TIME) {
+                    YetiAttack a = y.attack;
+                    if (a == YetiAttack::Random) a = GetRandomValue(0, 1) ? YetiAttack::Throw : YetiAttack::Stomp;
+                    if (a == YetiAttack::Throw) Yeet(y, *players[y.held], yetis);
+                    else StartStomp(y, *players[y.held]);
+                }
                 break;
+            case YetiState::Stomp: {
+                Player& v = *players[y.stompTarget];
+                if (!y.jumped && y.timer >= 0.3f && y.grounded) {  // up it goes, aiming for the victim
+                    y.jumped = true;
+                    y.vel.y = -520.0f;
+                    y.vel.x = Clamp((v.body.pos.x - y.pos.x) / 0.55f, -320.0f, 320.0f);
+                } else if (y.jumped && y.timer >= 0.4f && y.grounded) {  // landed: STOMP
+                    bool under = fabsf(v.body.pos.x - y.pos.x) < cfg::YETI_W * 0.5f + 12.0f &&
+                                 fabsf(v.body.pos.y - (y.pos.y + cfg::YETI_H * 0.5f)) < cfg::PLAYER_SIZE + 10.0f;
+                    if (under) {
+                        v.squishTime = cfg::SQUISH_TIME;
+                        v.gripping = false;
+                        v.swinging = false;
+                        yetis.stomps++;
+                    }
+                    SpawnFeathers(fx, { y.pos.x, y.pos.y + cfg::YETI_H * 0.5f });  // snow dust
+                    y.state = YetiState::Roar;
+                    y.timer = 0.0f;
+                }
+                break;
+            }
             case YetiState::Roar:
                 if (y.timer >= cfg::YETI_ROAR_TIME) { y.state = YetiState::Walk; y.timer = 0.0f; }
                 break;
@@ -154,7 +194,8 @@ void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx
                 break;
         }
 
-        // Walking physics: slow to speed up and to stop.
+        // Walking physics: slow to speed up and to stop (mid-stomp it flies freely).
+        if (y.state == YetiState::Stomp && y.jumped) targetVx = y.vel.x;
         if (targetVx > y.vel.x) y.vel.x = fminf(y.vel.x + cfg::YETI_ACCEL * dt, targetVx);
         else y.vel.x = fmaxf(y.vel.x - cfg::YETI_ACCEL * dt, targetVx);
         y.vel.y += cfg::GRAVITY * dt;
@@ -225,7 +266,7 @@ void DrawYetis(const Yetis& yetis) {
         DrawRectangleRounded({ x0, y0, w, h - 10.0f }, 0.45f, 8, fur);
         DrawRectangleRoundedLinesEx({ x0, y0, w, h - 10.0f }, 0.45f, 8, 2.0f, shade);
         // Arms: up while holding or roaring, swinging while walking.
-        bool armsUp = y.state == YetiState::Hold || y.state == YetiState::Roar;
+        bool armsUp = y.state == YetiState::Hold || y.state == YetiState::Roar || y.state == YetiState::Stomp;
         for (int s = -1; s <= 1; s += 2) {
             Vector2 shoulder = { y.pos.x + s * (w * 0.5f - 4.0f), y0 + 22.0f };
             Vector2 hand = armsUp ? Vector2{ shoulder.x + s * 4.0f, shoulder.y - 34.0f }

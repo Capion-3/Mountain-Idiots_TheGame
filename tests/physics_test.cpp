@@ -1044,11 +1044,12 @@ TEST(yeti_plods_slowly_toward_the_nearest_player) {
     CHECK(g.yetis.yetis[0].grounded);
 }
 
-TEST(yeti_catches_you_and_yeets_you) {
+TEST(yeti_catches_you_and_yeets_you_sky_high) {
     Game g = FlatGame();
     Place(g, { 600, 460 }, { 640, 460 });
     g.yetis.timer = 1000.0f;
     g.yetis.yetis.push_back(MakeYeti({ 540, YETI_GROUND_Y }));
+    g.yetis.yetis[0].attack = YetiAttack::Throw;
     bool held = false;
     float fastest = 0.0f;
     for (int i = 0; i < 120 * 3 && g.yetis.yeets == 0; i++) {
@@ -1066,8 +1067,34 @@ TEST(yeti_catches_you_and_yeets_you) {
         StepGame(g);
         fastest = fmaxf(fastest, fmaxf(Vector2Length(g.p1.body.vel), Vector2Length(g.p2.body.vel)));
     }
-    CHECK(fastest > 700.0f);  // YEET
+    CHECK(fastest > 1500.0f);  // YEET
     CHECK(g.yetis.yetis[0].state == YetiState::Roar);
+    float highest = 1e9f;
+    for (int i = 0; i < 240; i++) { StepGame(g); highest = fminf(highest, fminf(g.p1.body.pos.y, g.p2.body.pos.y)); }
+    // Way up: ~400 px, the partner gets dragged up the chain too (a normal jump is ~128 px).
+    CHECK(460.0f - highest > 350.0f);
+    CHECK(Finite(g));
+}
+
+TEST(yeti_stomp_squishes_you_to_a_third_for_15_seconds) {
+    Game g = FlatGame();
+    Place(g, { 600, 460 }, { 680, 460 });
+    g.yetis.timer = 1000.0f;
+    g.yetis.yetis.push_back(MakeYeti({ 540, YETI_GROUND_Y }));
+    g.yetis.yetis[0].attack = YetiAttack::Stomp;
+    for (int i = 0; i < 120 * 5 && g.yetis.stomps == 0; i++) StepGame(g);
+    CHECK(g.yetis.stomps == 1);
+    CHECK(g.yetis.yeets == 0);
+    Player& v = g.p1.squishTime > 0.0f ? g.p1 : g.p2;
+    CHECK(v.squishTime > 14.0f);
+    g.yetis.yetis.clear();  // the yeti leaves; watch the squished player
+    Run(g, 1.0f);
+    CHECK_NEAR(v.scale, cfg::SQUISH_SCALE);
+    CHECK(v.contacts.ground);
+    CHECK(fabsf(v.body.pos.y + PlayerSize(v) * 0.5f - 480.0f) < 1.5f);  // small, feet on the floor
+    Run(g, 15.0f);
+    CHECK_NEAR(v.scale, 1.0f);  // back to normal
+    CHECK(fabsf(v.body.pos.y - 460.0f) < 1.5f);
     CHECK(Finite(g));
 }
 

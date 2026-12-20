@@ -130,7 +130,7 @@ void UpdateGulls(Gulls& gulls, Player& p1, Player& p2, Items& items, Effects& fx
         b.pos = Vector2Add(b.pos, Vector2Scale(b.vel, dt));
         bool burst = false;
         for (Player* p : players) {
-            float reach = cfg::PLAYER_SIZE * 0.5f + 7.0f;  // the player's box plus the bomb
+            float reach = PlayerSize(*p) * 0.5f + 7.0f;  // the player's box plus the bomb
             if (fabsf(b.pos.x - p->body.pos.x) < reach && fabsf(b.pos.y - p->body.pos.y) < reach) {
                 HitPlayer(*p, b.pos, fx);
                 gulls.hits++;

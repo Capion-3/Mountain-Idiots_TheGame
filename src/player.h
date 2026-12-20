@@ -1,5 +1,6 @@
 #pragma once
 
+#include "config.h"
 #include "level.h"
 #include "physics.h"
 #include "raylib.h"
@@ -53,6 +54,8 @@ struct Player {
     bool     swingFromWhip = false;
     Vector2  swingAnchor = {};
     float    swingLength = 0.0f;
+    float    scale = 1.0f;         // 1 normal; 1/3 while squished by a yeti stomp
+    float    squishTime = 0.0f;    // > 0: squished, counting down
     PlayerInput    input;        // latest input
     PlayerControls controls;
     Color    color;
@@ -68,6 +71,9 @@ void ResetPlayer(Player& p, Vector2 pos);
 void SetPlayerInput(Player& p, const PlayerInput& in);
 
 // Once per gameplay step, before the physics substeps: grip, jump, walk/steer.
+// The player's box size right now (smaller while squished).
+inline float PlayerSize(const Player& p) { return cfg::PLAYER_SIZE * p.scale; }
+
 // chainTaut: the chain is pulled tight, so in the air we're swinging on it.
 void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt);
 

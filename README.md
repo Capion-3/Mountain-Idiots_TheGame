@@ -53,9 +53,11 @@ Shoot them down with an arrow or the whip.
 
 **The Yeti** shows up now and then (first after ~25 s, then every 25-45 s, one
 at a time), just off screen on the ground near you, and plods slowly toward
-the nearest player. If it catches you, it lifts you over its head and yeets
-you in a random direction. An arrow stuns it, the whip shoves it back. After a
-while it wanders off.
+the nearest player. If it catches you, it lifts you over its head and then
+either yeets you sky high (your partner gets dragged up the chain too), or
+slams you down and stomps on you, squishing you to a third of your size for
+15 seconds. An arrow stuns it, the whip shoves it back. After a while it
+wanders off.
 
 Push / grab: hold it to hold your partner's hand (drag, carry, catch them as
 they fall). Tap it to shove them up and away; tap it while they stand on your

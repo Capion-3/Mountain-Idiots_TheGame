@@ -15,7 +15,7 @@ Bue, pisk og måger er i `main`. Pile i vægge som platforme og yetien er på `d
 - **Jump pads:** fjederplader, der skyder en højt op, når man lander på dem
 - **Bue og pisk:** ting man samler op og kan svinge sig i
 - **Måger:** flyver forbi og kaster prutbomber
-- **Yeti:** dukker op tilfældigt, går langsomt efter en og yeeter en
+- **Yeti:** dukker op tilfældigt, går langsomt efter en og yeeter en sky-højt eller stamper en flad
 - **Samarbejde mellem spillerne:** kollision, stå på (og blive båret på) hinandens hoveder, skub, grib og hal makkeren op
 
 ## Filer jeg arbejder i
@@ -54,6 +54,9 @@ Bue, pisk og måger er i `main`. Pile i vægge som platforme og yetien er på `d
 
 ## Log
 ### 2026-12-20
+- **Yetien har to angreb** (tilfældigt hvilket): enten *kaster* den en sky-højt (2600 px/s næsten lige op, ca. 10 felter, og makkeren bliver revet med op ad kæden), eller den smider en ned og *stamper* på en, så man bliver mast til en tredjedel af sin størrelse i 15 sekunder. Man vokser langsomt tilbage bagefter, med fødderne på jorden.
+- Spillerne har nu en størrelse (`Player::scale`, `PlayerSize(p)`) i stedet for en fast konstant: kollision med klippe, hinanden, Kaboomere, planter, bomber, platforme og yetien bruger den. Tegningen skaleres også.
+- 1 ny test (161).
 - **Yeti** (`src/yeti.*`): dukker op på tilfældige tidspunkter (første gang efter ca. 25 sekunder, derefter hvert 25.-45. sekund, én ad gangen) på jorden lige uden for skærmen i nærheden af spillerne. Den går langsomt mod den nærmeste spiller og hopper op over trin. Fanger den en, løfter den spilleren over hovedet i 0,6 sekunder og yeeter så spilleren 1100 px/s i en tilfældig retning opad, og brøler bagefter i 2 sekunder. En pil gør den svimmel (stjerner om hovedet) i 2,5 sekunder, pisken skubber den tilbage. Efter 45 sekunder går den sin vej, når den er ude af syne. 4 nye tests (160). Fuzzet med 469 yeets uden vilde fartspring.
 - **Pile i en væg er nu platforme:** de stikker lige ud, og man kan lande og hoppe på dem (kun oppefra, man hopper op gennem dem nedefra). Så kan man skyde sig en trappe op ad en væg. Pile i et loft har stadig et reb at svinge i, og pile i gulvet ligger bare. 2 nye tests (156).
 - Mergede `dev` ind i `main` (bue, pisk, måger). Josefine havde lige pushet level 2-4 med pigge, istapper, smuldrende klippe, is og ædelsten, så jeg hentede `main` ind først. Konflikter kun i styringsteksten og README's liste over banetegn (begge dele samlet). Tilføjede `B`, `W`, `M` til de kendte tegn i `tests/levels_test.cpp`. 154 tests.

@@ -124,7 +124,7 @@ static void PlatformSpan(const Arrow& a, float* x0, float* x1) {
 
 void CollideArrowPlatforms(Player& p, const Items& items) {
     if (p.body.invMass <= 0.0f) return;
-    const float half = cfg::PLAYER_SIZE * 0.5f;
+    const float half = PlayerSize(p) * 0.5f;
     float feet = p.body.pos.y + half;
     float prevFeet = p.body.prev.y + half;
     for (const Arrow& a : items.arrows) {
@@ -326,7 +326,7 @@ static void DrawWavy(Vector2 a, Vector2 b, float amplitude, float thick, Color c
 }
 
 static void DrawHeld(const Player& p, const Items& items, int who) {
-    Vector2 hand = { p.body.pos.x + p.facing * (cfg::PLAYER_SIZE * 0.5f + 2.0f), p.body.pos.y + 2.0f };
+    Vector2 hand = { p.body.pos.x + p.facing * (PlayerSize(p) * 0.5f + 2.0f), p.body.pos.y + 2.0f };
     if (p.item == ItemKind::Bow) {
         DrawBowShape(hand, 14.0f, p.facing, 1.0f);
         if (p.aiming) {  // dotted aim line
