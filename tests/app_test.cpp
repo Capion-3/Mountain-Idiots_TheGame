@@ -522,3 +522,40 @@ TEST(every_menu_label_fits_on_a_button) {
     InitApp(real, "levels", FreshSave().c_str());
     CHECK(Choose(real, "Free play"));  CHECK(AllLabelsFit(real, "real levels"));
 }
+
+// Story (Josefine): finishing the last job of an act shows that act's postcard once,
+// then carries on to where you were going; it's saved, so it never shows again.
+static std::string MakeActJobs() {
+    fs::path dir = fs::temp_directory_path() / "mountainidiots_act_test";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    for (int i = 1; i <= 4; i++) {
+        FILE* fp = std::fopen((dir / ("level" + std::to_string(i) + ".txt")).string().c_str(), "w");
+        std::fputs("@job J\n@client C\n@review1 bad\n@review2 ok\n@review3 great\n@pay 100\n@par 60\n"
+                   "........\n...S..G.\n########\n", fp);
+        std::fclose(fp);
+    }
+    return dir.string();
+}
+
+TEST(finishing_act_one_shows_the_postcard_once) {
+    std::string save = FreshSave();
+    App app;
+    InitApp(app, MakeActJobs().c_str(), save.c_str());
+    for (const char* f : { "level1.txt", "level2.txt", "level3.txt" }) RecordStars(app.career, f, 1);
+    Choose(app, "Expeditions");
+    CHECK(Choose(app, "Job board"));
+    CHECK(ChooseStarting(app, "Level 4"));
+    StepApp(app, Enter(), 0.0f);           // characters: go
+    WinJob(app);
+    CHECK(app.screen == Screen::Payday);
+    StepApp(app, None(), 10.0f);           // let the count-up finish
+    CHECK(Choose(app, "Base camp"));
+    CHECK(app.screen == Screen::Postcard); // the act is done: postcard first
+    CHECK(Choose(app, "Continue"));
+    CHECK(app.screen == Screen::BaseCamp); // then where we were going
+    CHECK(app.career.postcardsSeen == 1);
+    Career saved;
+    CHECK(LoadCareer(saved, save.c_str()));
+    CHECK(saved.postcardsSeen == 1);
+}

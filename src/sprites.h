@@ -56,7 +56,19 @@ struct SpriteSet {
     Texture2D gearIcon[5] = {};                             // in GearItem order
     Texture2D button = {}, buttonHi = {}, panel = {};       // UI skin: wooden plank, parchment (9-slice)
     SkinTextures skins[SKIN_COUNT] = {};
+    // Bastian's creatures and items, drawn by Josefine (art/creatures.py). All face right.
+    Texture2D yeti[4] = {};      // YetiArt order
+    Texture2D wolf[5] = {};      // WolfArt order
+    Texture2D gull[3] = {};      // wings up, wings down, knocked out
+    Texture2D fartBomb = {}, bow = {}, whip = {}, arrow = {};
+    Texture2D helicopter = {};   // Summit Solutions (the rival), for the story postcard
 };
+
+enum class YetiArt { WalkA, WalkB, ArmsUp, Stunned };
+enum class WolfArt { RunA, RunB, Stand, Howl, Scared };
+
+// Draws art (facing right) at ART_SCALE with its bottom centre at `feet`, mirrored when facing left.
+void DrawArtFeet(Texture2D tex, Vector2 feet, int facing, Color tint = WHITE);
 
 // Needs a window. Safe to call when assets are missing: loaded stays false.
 void LoadSprites();

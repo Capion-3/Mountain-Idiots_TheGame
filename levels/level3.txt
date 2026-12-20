@@ -1,6 +1,10 @@
-@theme dusk
 @job Plant the company flag before sunset
 @client Your boss (also you)
+@quote We need a win. Any win.
+@review1 You're fired. (You're the boss.)
+@review2 Acceptable. Barely.
+@review3 Employee of the month! Both of you!
+@theme dusk
 @pay 300
 @par 110
 @stars 3

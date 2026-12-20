@@ -1,6 +1,10 @@
+@job Bring hot cocoa to the night watch
+@client Yeti Watch Club
+@quote We saw it! Probably!
+@review1 Cocoa was ice. Like the yeti.
+@review2 Warm-ish. Thanks.
+@review3 Hottest cocoa on the mountain!
 @theme night
-@job Bring hot cocoa to the night-shift yeti watchers
-@client The Yeti Watch Club
 @pay 400
 @par 130
 @stars 5

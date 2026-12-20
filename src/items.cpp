@@ -1,4 +1,5 @@
 #include "items.h"
+#include "sprites.h"  // pixel art (Josefine)
 #include "font.h"  // the game's pixel font (Josefine)
 
 #include <cmath>
@@ -275,11 +276,21 @@ void SolveSwing(Player& p) {
 
 // --- Drawing ---------------------------------------------------------------
 
-static const Color WOOD = { 139, 90, 43, 255 };
-static const Color ROPE = { 205, 175, 115, 255 };
-static const Color LEATHER = { 90, 55, 30, 255 };
+// Colours from the pixel-art palette (Josefine), so lines match the sprites.
+static const Color WOOD = { 168, 112, 63, 255 };
+static const Color WOOD_LIGHT = { 217, 166, 107, 255 };
+static const Color ROPE = { 239, 228, 207, 255 };
+static const Color LEATHER = { 138, 90, 58, 255 };
+
+// A sprite at ART_SCALE centred on c (flipped when facing left).
+static bool DrawArtCentered(Texture2D tex, Vector2 c, bool flipX) {
+    if (!Sprites().loaded || tex.id == 0) return false;
+    DrawArt(tex, { roundf(c.x - tex.width * ART_SCALE * 0.5f), roundf(c.y - tex.height * ART_SCALE * 0.5f) }, flipX);
+    return true;
+}
 
 static void DrawBowShape(Vector2 c, float size, int facing, float scale = 1.0f) {
+    if (DrawArtCentered(Sprites().bow, c, facing > 0)) return;  // the art's limb points left
     // A "D": the curved limb toward `facing`, the string straight.
     const int n = 8;
     Vector2 prev = {};
@@ -295,11 +306,19 @@ static void DrawBowShape(Vector2 c, float size, int facing, float scale = 1.0f) 
 }
 
 static void DrawWhipCoil(Vector2 c, float scale = 1.0f) {
+    if (DrawArtCentered(Sprites().whip, c, false)) return;
     DrawRing(c, 6.0f * scale, 9.0f * scale, 0.0f, 360.0f, 16, LEATHER);
     DrawRectangleV({ c.x + 6.0f * scale, c.y - 2.0f * scale }, { 9.0f * scale, 4.0f * scale }, WOOD);  // handle
 }
 
 static void DrawArrowShape(Vector2 tip, float angle) {
+    if (Sprites().loaded && Sprites().arrow.id) {  // the art points right, tip at its right end
+        Texture2D t = Sprites().arrow;
+        float w = t.width * ART_SCALE, h = t.height * ART_SCALE;
+        DrawTexturePro(t, { 0, 0, (float)t.width, (float)t.height }, { roundf(tip.x), roundf(tip.y), w, h },
+                       { w, h * 0.5f }, angle * RAD2DEG, WHITE);
+        return;
+    }
     Vector2 dir = { cosf(angle), sinf(angle) };
     Vector2 tail = Vector2Subtract(tip, Vector2Scale(dir, 22.0f));
     DrawLineEx(tail, tip, 2.0f, WOOD);
@@ -354,7 +373,11 @@ void DrawItems(const Items& items, const Player& p1, const Player& p2) {
     for (const ItemSpawn& s : items.spawns) {
         if (s.regrow > 0.0f) continue;
         Vector2 c = { s.pos.x, s.pos.y + sinf(t * 3.0f + s.pos.x) * 3.0f };
-        DrawCircleV(c, 16.0f, Fade(YELLOW, 0.15f + 0.05f * sinf(t * 5.0f)));  // glow
+        for (int k = 0; k < 4; k++) {  // four little sparkles going round it
+            float a = t * 2.0f + k * PI * 0.5f;
+            DrawRectangle((int)roundf(c.x + cosf(a) * 18.0f) - 2, (int)roundf(c.y + sinf(a) * 18.0f) - 2, 4, 4,
+                          Fade({ 255, 240, 160, 255 }, 0.8f));
+        }
         if (s.kind == ItemKind::Bow) DrawBowShape(c, 15.0f, 1, 1.0f);
         else DrawWhipCoil(c, 1.1f);
     }
@@ -367,7 +390,8 @@ void DrawItems(const Items& items, const Player& p1, const Player& p2) {
         if (a.where == ArrowStuck::Wall) {  // a longer shaft sticking straight out: stand on it
             float x0, x1;
             PlatformSpan(a, &x0, &x1);
-            DrawLineEx({ x0, a.pos.y + 1.5f }, { x1, a.pos.y + 1.5f }, 4.0f, WOOD);
+            DrawRectangle((int)roundf(x0), (int)roundf(a.pos.y) - 1, (int)roundf(x1 - x0), 2, WOOD_LIGHT);  // pixel shaft
+            DrawRectangle((int)roundf(x0), (int)roundf(a.pos.y) + 1, (int)roundf(x1 - x0), 2, WOOD);
             float tail = a.wallSide > 0 ? x0 : x1;
             DrawLineEx({ tail, a.pos.y + 1.5f }, { tail - a.wallSide * 5.0f, a.pos.y - 3.0f }, 2.0f, RED);
             DrawLineEx({ tail, a.pos.y + 1.5f }, { tail - a.wallSide * 5.0f, a.pos.y + 6.0f }, 2.0f, RED);

@@ -14,6 +14,7 @@
 
 enum class Screen { MainMenu, LevelSelect, CharacterSelect, Settings, Controls, Playing, Paused, Won,
                     BaseCamp, Jobs, Shop, Crew, Payday,   // Idiot Expeditions (Josefine)
+                    Postcard,    // story postcard after a finished act (Josefine)
                     JoinSetup,   // typing the host's address (Bastian: network co-op)
                     Joined };    // playing P2 on someone else's game
 
@@ -22,7 +23,8 @@ enum class Screen { MainMenu, LevelSelect, CharacterSelect, Settings, Controls, 
 struct JobInfo {
     std::string path, file;  // "levels/level2.txt", "level2.txt"
     int number = 0;
-    std::string job, client;
+    std::string job, client, quote;
+    std::string review[3];   // the client's review for 0-1, 2 and 3 stars
     int pay = 0, starsNeeded = 0, gemsTotal = 0;
     float parTime = 0.0f;
 };
@@ -72,7 +74,9 @@ struct App {
     std::string savePath;       // empty = don't save (tests that don't care)
     std::vector<JobInfo> jobs;
     int currentJob = -1;
-    Menu baseCamp, jobsMenu, shopMenu, crewMenu, paydayMenu;
+    Menu baseCamp, jobsMenu, shopMenu, crewMenu, paydayMenu, postcardMenu;
+    int postcardAct = 0;          // the postcard on screen
+    std::string postcardThen;     // the Payday choice to carry out after it
     Payout payday;
     int paydayPrevStars = 0;
     float paydayTime = 0.0f;    // count-up animation clock

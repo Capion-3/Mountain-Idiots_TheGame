@@ -89,6 +89,7 @@ bool SaveCareer(const Career& c, const char* path) {
     for (int i = 0; i < GEAR_COUNT; i++) out << "gear." << GEAR[i].key << "=" << c.gear[i] << "\n";
     for (int i = 0; i < SKIN_COUNT; i++) out << "hired." << i << "=" << (c.hired[i] ? 1 : 0) << "\n";
     for (const auto& kv : c.stars) out << "stars." << kv.first << "=" << kv.second << "\n";
+    out << "postcards=" << c.postcardsSeen << "\n";
     return (bool)out;
 }
 
@@ -103,6 +104,7 @@ bool LoadCareer(Career& c, const char* path) {
         std::string key = line.substr(0, eq);
         int value = std::atoi(line.c_str() + eq + 1);
         if (key == "money") c.money = value;
+        else if (key == "postcards") c.postcardsSeen = std::max(0, value);
         else if (key.rfind("gear.", 0) == 0) {
             for (int i = 0; i < GEAR_COUNT; i++)
                 if (key == std::string("gear.") + GEAR[i].key) c.gear[i] = std::clamp(value, 0, GEAR_MAX_LEVEL);

@@ -42,6 +42,10 @@ struct Level {
     int starsNeeded = 0;                  // @stars 3       - stars needed to unlock the job
     std::string job = "Climb the mountain";  // @job ...    - what the client wants
     std::string client = "A tourist";        // @client ...
+    // The story (Josefine, docs/historie-og-jobs.md):
+    std::string quote;                    // @quote ...     - the client's words on the job card
+    std::string review[3];                // @review1/2/3   - the client's review on Payday (0-1, 2, 3 stars)
+    bool yetiOff = false;                 // @yeti off      - no random yetis here (e.g. the first jobs)
 };
 
 // Parses level text. Returns false (level unchanged) unless there is exactly one 'S'.

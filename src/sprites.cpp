@@ -138,7 +138,22 @@ void LoadSprites() {
     for (int i = 0; i < SKIN_COUNT; i++)
         for (int f = 0; f < (int)PlayerFrame::Count; f++)
             s.skins[i].frames[f] = LoadArt((std::string("characters/") + names[i] + "/" + frames[f]).c_str(), ok);
+    const char* yeti[4] = { "walk_a", "walk_b", "arms_up", "stunned" };
+    for (int i = 0; i < 4; i++) s.yeti[i] = LoadArt((std::string("enemies/yeti/") + yeti[i]).c_str(), ok);
+    const char* wolf[5] = { "run_a", "run_b", "stand", "howl", "scared" };
+    for (int i = 0; i < 5; i++) s.wolf[i] = LoadArt((std::string("enemies/wolf/") + wolf[i]).c_str(), ok);
+    const char* gull[3] = { "wings_up", "wings_down", "knocked_out" };
+    for (int i = 0; i < 3; i++) s.gull[i] = LoadArt((std::string("enemies/gull/") + gull[i]).c_str(), ok);
+    s.fartBomb = LoadArt("effects/fart_bomb", ok);
+    s.bow = LoadArt("items/bow", ok); s.whip = LoadArt("items/whip", ok); s.arrow = LoadArt("items/arrow", ok);
+    s.helicopter = LoadArt("decor/helicopter", ok);
     s.loaded = ok;
+}
+
+void DrawArtFeet(Texture2D tex, Vector2 feet, int facing, Color tint) {
+    if (tex.id == 0) return;
+    Vector2 topLeft = { roundf(feet.x - tex.width * ART_SCALE * 0.5f), roundf(feet.y - tex.height * ART_SCALE) };
+    DrawArt(tex, topLeft, facing < 0, tint);
 }
 
 void UnloadSprites() {
@@ -156,6 +171,10 @@ void UnloadSprites() {
                           &s.star[0], &s.star[1], &s.coin, &s.cabin, &s.gearIcon[0], &s.gearIcon[1],
                           &s.gearIcon[2], &s.gearIcon[3], &s.gearIcon[4], &s.button, &s.buttonHi, &s.panel })
         unload(*t);
+    for (Texture2D& t : s.yeti) unload(t);
+    for (Texture2D& t : s.wolf) unload(t);
+    for (Texture2D& t : s.gull) unload(t);
+    unload(s.fartBomb); unload(s.bow); unload(s.whip); unload(s.arrow); unload(s.helicopter);
     s.crumble[0] = {};  // was unloaded as tiles[Crumble]
     for (auto& kv : g_backgrounds)
         for (Texture2D& t : kv.second) UnloadTexture(t);

@@ -1,4 +1,5 @@
 #include "app.h"
+#include "story.h"
 #include "font.h"
 
 #include <cstdlib>
@@ -31,6 +32,7 @@ static const char* JOBS       = "jobs";
 static const char* SHOP       = "shop";
 static const char* CREW       = "crew";
 static const char* CAMP       = "camp";
+static const char* CONTINUE   = "continue";
 
 static std::string fs_filename(const std::string& path) { return std::filesystem::path(path).filename().string(); }
 
@@ -75,7 +77,8 @@ static void LoadJobs(App& app) {
         j.path = it.value;
         j.file = fs_filename(it.value);
         j.number = std::atoi(it.label.c_str() + 6);
-        j.job = l.job; j.client = l.client; j.pay = l.pay; j.starsNeeded = l.starsNeeded;
+        j.job = l.job; j.client = l.client; j.quote = l.quote; j.pay = l.pay; j.starsNeeded = l.starsNeeded;
+        for (int r = 0; r < 3; r++) j.review[r] = l.review[r];
         j.parTime = l.parTime; j.gemsTotal = (int)l.gems.size();
         app.jobs.push_back(j);
     }
@@ -115,6 +118,7 @@ static void ShowBaseCamp(App& app) {
     if (next >= 0) items.push_back({ NEXTJOB, "Next job: Level " + std::to_string(app.jobs[next].number) });
     items.insert(items.end(), { { JOBS, "Job board" }, { SHOP, "Shop" }, { CREW, "Crew" }, { MAIN, "Main menu" } });
     ShowMenu(app, app.baseCamp, Screen::BaseCamp, items);
+    app.baseCamp.layoutW = cfg::SCREEN_W - 380;  // notice board on the right
 }
 
 static void ShowJobs(App& app, int select = -1) {
@@ -276,6 +280,27 @@ static int PaydayNextJob(const App& app) {
     return next != app.currentJob ? next : -1;
 }
 
+// The job level files in job order, for the story's act progress.
+static std::vector<std::string> JobFiles(const App& app) {
+    std::vector<std::string> files;
+    for (const JobInfo& j : app.jobs) files.push_back(j.file);
+    return files;
+}
+
+static int Summits(const App& app) {
+    int n = 0;
+    for (int i = 0; i < (int)app.jobs.size(); i++) n += BestStars(app, i) > 0;
+    return n;
+}
+
+static void ShowPayday(App& app);
+
+static void DoPaydayChoice(App& app, const std::string& v) {
+    if (v == NEXTJOB) { int next = PaydayNextJob(app); app.currentJob = next; StartLevel(app, app.jobs[next].path); }
+    else if (v == AGAIN) StartLevel(app, app.levelPath);
+    else if (v == CAMP) ShowBaseCamp(app);
+}
+
 static void ShowPayday(App& app) {
     const Mountain& m = app.game.mountain;
     JobResult r;
@@ -370,6 +395,7 @@ Menu* CurrentMenu(App& app) {
         case Screen::Shop:        return &app.shopMenu;
         case Screen::Crew:        return &app.crewMenu;
         case Screen::Payday:      return &app.paydayMenu;
+        case Screen::Postcard:    return &app.postcardMenu;
         case Screen::Playing:     return nullptr;
         case Screen::JoinSetup:   return &app.joinMenu;
         case Screen::Joined:      return nullptr;
@@ -544,11 +570,25 @@ static void StepScreens(App& app, const AppInput& in, float frameTime) {
                 app.paydayTime = PaydayDuration();
                 break;
             }
-            if (in.back) { ShowBaseCamp(app); break; }
-            std::string v = PickFromMenu(app.paydayMenu, in);
-            if (v == NEXTJOB) { int next = PaydayNextJob(app); app.currentJob = next; StartLevel(app, app.jobs[next].path); }
-            else if (v == AGAIN) StartLevel(app, app.levelPath);
-            else if (v == CAMP) ShowBaseCamp(app);
+            std::string v = in.back ? std::string(CAMP) : PickFromMenu(app.paydayMenu, in);
+            if (v.empty()) break;
+            int act = PostcardDue(app.career, ActsFinished(app.career, JobFiles(app)));
+            if (act > 0) {  // a finished act: its postcard first, then carry on
+                app.postcardAct = act;
+                app.postcardThen = v;
+                ShowMenu(app, app.postcardMenu, Screen::Postcard, { { CONTINUE, "Continue" } });
+                app.postcardMenu.top = 610;
+                break;
+            }
+            DoPaydayChoice(app, v);
+            break;
+        }
+        case Screen::Postcard: {
+            std::string v = in.back ? std::string(CONTINUE) : PickFromMenu(app.postcardMenu, in);
+            if (v != CONTINUE) break;
+            app.career.postcardsSeen = std::max(app.career.postcardsSeen, app.postcardAct);
+            SaveNow(app);
+            DoPaydayChoice(app, app.postcardThen);
             break;
         }
         case Screen::Won: {
@@ -656,6 +696,7 @@ static void DrawCharacterSelect(const App& app) {
 
 // ------------------------------------------------------------ Idiot Expeditions screens
 static const Color INK = { 50, 50, 60, 255 };
+static const Color QUOTE = { 140, 90, 60, 255 };  // the client's own words
 
 // Menu backdrop: the same sky, mountains, clouds and birds as the levels (day theme),
 // slowly scrolling, so menus and levels look like one game.
@@ -727,13 +768,20 @@ static const Rectangle SIDE_PANEL = { 880, 170, 370, 430 };
 static void DrawBaseCamp(const App& app) {
     DrawMenuBackdrop();
     DrawWallet(app);
-    DrawCentered("IDIOT EXPEDITIONS", 80, 60, INK);
-    DrawCentered("Base Camp - the world's worst mountain guides", 150, 24, DARKGRAY);
+    DrawCentered("IDIOT EXPEDITIONS", 56, 60, INK);
+    DrawCentered("Base Camp - the world's worst mountain guides", 128, 24, DARKGRAY);
+    const float menuCx = app.baseCamp.layoutW * 0.5f;
     if (Sprites().loaded) {
         Texture2D cabin = Sprites().cabin;
-        DrawIcon(cabin, (cfg::SCREEN_W - cabin.width * 5.0f) / 2, 480.0f, 5.0f);
+        DrawIcon(cabin, roundf(menuCx - cabin.width * 3.0f), 520.0f, 6.0f);
     }
     DrawMenuItems(app.baseCamp, cfg::SCREEN_W);
+    // The notice board: one note that changes as the story moves on.
+    Rectangle p = SIDE_PANEL;
+    if (Sprites().loaded) DrawPaperPanel(p); else DrawRectangleRounded(p, 0.06f, 8, PANEL);
+    int x = (int)p.x + 36, y = (int)p.y + 34, w = (int)p.width - 72;
+    DrawUI("Notice board", x, y, 36, INK); y += UILineHeight(36) + 10;
+    DrawWrapped(StoryNote(ActsFinished(app.career, JobFiles(app)), Summits(app)), x, y, w, 20, INK);
     DrawHelp("Click or Enter: choose     Esc: main menu");
 }
 
@@ -749,10 +797,10 @@ static void DrawJobs(const App& app) {
         if (Sprites().loaded) DrawPaperPanel(p); else DrawRectangleRounded(p, 0.06f, 8, PANEL);
         int x = (int)p.x + 36, y = (int)p.y + 34, w = (int)p.width - 72;
         DrawUI(TextFormat("Level %d", j.number), x, y, 36, INK); y += UILineHeight(36) + 6;
-        DrawUI("Client:", x, y, 20, DARKGRAY); y += UILineHeight(20);
-        y += DrawWrapped(j.client, x, y, w, 20, INK) + 8;
-        DrawUI("Job:", x, y, 20, DARKGRAY); y += UILineHeight(20);
-        y += DrawWrapped(j.job, x, y, w, 20, INK) + 8;
+        y += DrawWrapped(j.client, x, y, w, 20, INK);                                   // who
+        if (!j.quote.empty()) y += DrawWrapped("\"" + j.quote + "\"", x, y, w, 20, QUOTE);  // their words
+        y += 8;
+        y += DrawWrapped(j.job, x, y, w, 20, DARKGRAY) + 8;                              // the job
         DrawUI(TextFormat("Pay: $%d", j.pay), x, y, 20, INK); y += UILineHeight(20);
         DrawUI(TextFormat("Gold time: %s", FormatTime(j.parTime)), x, y, 20, INK); y += UILineHeight(20);
         DrawUI(TextFormat("Gems: %d", j.gemsTotal), x, y, 20, INK); y += UILineHeight(20) + 8;
@@ -857,7 +905,10 @@ static void DrawPayday(const App& app) {
     DrawUI(title, (cfg::SCREEN_W - MeasureUI(title, 60)) / 2, 40, 60, gold);
     if (app.currentJob >= 0) {
         const JobInfo& j = app.jobs[app.currentJob];
-        const char* who = TextFormat("%s: \"%s\"", j.client.c_str(), j.job.c_str());
+        // While the pay counts up: what they asked for. When it's done: their review (by stars).
+        const std::string& review = j.review[ReviewIndex(p.stars)];
+        bool showReview = PaydayDone(app) && !review.empty();
+        const char* who = TextFormat("%s: \"%s\"", j.client.c_str(), showReview ? review.c_str() : j.job.c_str());
         DrawWrapped(who, 390, 108, 500, 20, paper ? Color{ 110, 80, 60, 255 } : LIGHTGRAY);
     }
     // std::string labels: raylib's TextFormat reuses a few buffers, so too many at once overwrite each other.
@@ -937,6 +988,29 @@ static void DrawControlsTable() {
     }
 }
 
+// The story postcard after a finished act: a picture and two lines, Continue carries on.
+static void DrawPostcard(const App& app) {
+    DrawMenuBackdrop();
+    Postcard pc = PostcardFor(app.postcardAct);
+    Rectangle p = { 300, 60, 680, 520 };
+    if (Sprites().loaded) DrawPaperPanel(p); else DrawRectangleRounded(p, 0.06f, 8, PANEL);
+    DrawCentered(pc.title, 96, 36, INK);
+    // The picture: our flag on the summit, their helicopter landing right next to it.
+    const SpriteSet& art = Sprites();
+    Rectangle pic = { 372, 160, 536, 216 };
+    DrawRectangleRec(pic, { 166, 206, 236, 255 });
+    DrawRectangleRec({ pic.x, pic.y + pic.height - 54, pic.width, 54 }, { 238, 243, 248, 255 });  // snowy top
+    DrawRectangleLinesEx(pic, 6, { 107, 64, 39, 255 });
+    if (art.loaded) {
+        float bob = roundf(sinf((float)GetTime() * 3.0f) * 3.0f) * 3.0f;
+        DrawIcon(art.summitFlag, pic.x + 110, pic.y + pic.height - 54 - art.summitFlag.height * 6.0f + 12, 6.0f);
+        DrawIcon(art.helicopter, pic.x + 230, pic.y + 30 + bob, 6.0f);
+    }
+    DrawWrapped(pc.text, 372, 400, 536, 20, INK);
+    DrawMenuItems(app.postcardMenu, cfg::SCREEN_W);
+    DrawHelp("Enter: continue");
+}
+
 void DrawApp(const App& app) {
     const int W = cfg::SCREEN_W, H = cfg::SCREEN_H;
     const Color ink = { 50, 50, 60, 255 };
@@ -998,6 +1072,7 @@ void DrawApp(const App& app) {
         case Screen::Shop:     DrawShop(app); break;
         case Screen::Crew:     DrawCrew(app); break;
         case Screen::Payday:   DrawPayday(app); break;
+        case Screen::Postcard: DrawPostcard(app); break;
         case Screen::JoinSetup: {
             DrawMenuBackdrop();  // same scenery and style as every other menu (Josefine)
             DrawCentered("JOIN A GAME", 70, 64, ink);

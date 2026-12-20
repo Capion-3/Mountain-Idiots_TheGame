@@ -26,6 +26,7 @@ struct Career {
     int gear[GEAR_COUNT] = {};
     bool hired[SKIN_COUNT] = { true, true, false, false, false, false };  // Rudy and Bo from the start
     std::map<std::string, int> stars;  // best stars per level file name (e.g. "level2.txt")
+    int postcardsSeen = 0;             // story postcards already shown (one per finished act)
 };
 
 Gear GearFor(const Career& c);

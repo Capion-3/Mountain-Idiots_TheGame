@@ -68,6 +68,14 @@ int main() {
     Frames(app, 400);
     Shot(app, "12_payday");
 
+    // the story postcard after act 1
+    app.postcardAct = 1;
+    app.postcardMenu.items = { { "continue", "Continue" } };
+    app.postcardMenu.selected = 0;
+    app.postcardMenu.top = 610;
+    app.screen = Screen::Postcard;
+    Shot(app, "16_postcard");
+
     App free;
     InitApp(free, "levels", save);
     Pick(free, "Free play"); Shot(free, "13_levels");
