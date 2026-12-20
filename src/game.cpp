@@ -1,4 +1,5 @@
 #include "game.h"
+#include "font.h"
 
 #include <cmath>
 
@@ -138,12 +139,12 @@ void DrawGame(const Game& g) {
 
     DrawMountainHud(g.mountain, cfg::SCREEN_W, cfg::SCREEN_H);
     if (g.showControls)
-        DrawText("P1: A/D W, LShift grip/climb, S push/grab   P2: arrows, RShift grip/climb, Down push/grab   R checkpoint  L reload  Esc pause  M levels  F1 debug",
+        DrawUI("P1: A/D W, LShift grip/climb, S push/grab   P2: arrows, RShift grip/climb, Down push/grab   R checkpoint  L reload  Esc pause  M levels  F1 debug",
                  20, 20, 18, g.mountain.level.theme == "night" ? LIGHTGRAY : DARKGRAY);
     if (g.debug) {
-        DrawText(TextFormat("chain stretch: %3.0f%%", (ChainStretch(g.chain, g.p1.body, g.p2.body) - 1.0f) * 100.0f),
+        DrawUI(TextFormat("chain stretch: %3.0f%%", (ChainStretch(g.chain, g.p1.body, g.p2.body) - 1.0f) * 100.0f),
                  20, 46, 18, DARKGRAY);
-        DrawText(TextFormat("P1 %s   P2 %s", g.p1.gripping ? "GRIP" : (g.p1.contacts.ground ? "ground" : "air"),
+        DrawUI(TextFormat("P1 %s   P2 %s", g.p1.gripping ? "GRIP" : (g.p1.contacts.ground ? "ground" : "air"),
                             g.p2.gripping ? "GRIP" : (g.p2.contacts.ground ? "ground" : "air")),
                  20, 70, 18, DARKGRAY);
         DrawFPS(cfg::SCREEN_W - 100, 56);

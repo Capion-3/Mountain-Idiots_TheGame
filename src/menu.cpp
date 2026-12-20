@@ -1,4 +1,5 @@
 #include "menu.h"
+#include "font.h"
 
 #include <algorithm>
 #include <cctype>
@@ -110,22 +111,24 @@ void DrawMenuItems(const Menu& m, int screenW) {
         if (!MenuRowRect(m, i, screenW, row)) continue;
         bool sel = i == m.selected;
         const char* label = m.items[i].label.c_str();
-        int w = MeasureText(label, 32);
-        int tx = (int)(row.x + row.width / 2) - w / 2, ty = (int)row.y + 6;
+        int size = 32;  // long labels step down a size so they always fit on the plank
+        while (size > 18 && MeasureUI(label, size) > row.width - 40) size -= 9;
+        int w = MeasureUI(label, size);
+        int tx = (int)(row.x + row.width / 2) - w / 2, ty = (int)row.y + 6 + (32 - size) / 2;
         if (Sprites().loaded) {
             // Wooden plank buttons; the chosen one is lighter with a golden edge and lifts a little.
             Rectangle plank = { row.x, row.y - (sel ? 3.0f : 0.0f), row.width, row.height - 2 };
             DrawWoodButton(plank, sel);
-            ty = (int)plank.y + 7;
-            DrawText(label, tx + 2, ty + 3, 32, Fade(BLACK, 0.45f));            // text shadow
-            DrawText(label, tx, ty, 32, sel ? Color{ 255, 248, 214, 255 } : UI_CREAM);
+            ty = (int)plank.y + 7 + (32 - size) / 2;
+            DrawUI(label, tx + 2, ty + 3, size, Fade(BLACK, 0.45f));          // text shadow
+            DrawUI(label, tx, ty, size, sel ? Color{ 255, 248, 214, 255 } : UI_CREAM);
             continue;
         }
         if (sel) DrawRectangleRounded(row, 0.3f, 6, Fade(WHITE, 0.75f));
-        DrawText(label, tx, ty, 32, sel ? (Color){ 220, 70, 60, 255 } : ink);
+        DrawUI(label, tx, ty, size, sel ? (Color){ 220, 70, 60, 255 } : ink);
     }
     int first = FirstVisible(m);
     const int cx = (m.layoutW > 0 ? m.layoutW : screenW) / 2;
-    if (first > 0) DrawText("^", cx - 6, m.top - 34, 24, DARKGRAY);
-    if (first + ROWS < (int)m.items.size()) DrawText("v", cx - 6, m.top + ROWS * ROW_H, 24, DARKGRAY);
+    if (first > 0) DrawUI("^", cx - 6, m.top - 34, 24, DARKGRAY);
+    if (first + ROWS < (int)m.items.size()) DrawUI("v", cx - 6, m.top + ROWS * ROW_H, 24, DARKGRAY);
 }

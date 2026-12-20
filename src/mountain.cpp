@@ -1,4 +1,5 @@
 #include "mountain.h"
+#include "font.h"
 
 #include "sprites.h"
 
@@ -408,11 +409,11 @@ Camera2D PixelCamera(const Mountain& m) {
 void DrawMountainHud(const Mountain& m, int screenW, int screenH) {
     const char* time = FormatTime(m.time);
     const Color hud = m.level.theme == "night" ? Color{ 230, 230, 245, 255 } : DARKGRAY;
-    if (m.showTimer) DrawText(time, screenW - MeasureText(time, 30) - 20, 48, 30, hud);  // under the controls line
+    if (m.showTimer) DrawUI(time, screenW - MeasureUI(time, 30) - 20, 48, 30, hud);  // under the controls line
     if (m.gemsTotal > 0) {
         const char* gems = TextFormat("%d/%d", m.gemsCollected, m.gemsTotal);
-        int w = MeasureText(gems, 26);
-        DrawText(gems, screenW - w - 20, 86, 26, hud);
+        int w = MeasureUI(gems, 26);
+        DrawUI(gems, screenW - w - 20, 86, 26, hud);
         if (Sprites().loaded) DrawArt(Sprites().gem, { (float)(screenW - w - 52), 84.0f });
     }
     if (!m.won) return;
@@ -421,6 +422,6 @@ void DrawMountainHud(const Mountain& m, int screenW, int screenH) {
     const char* title = "You made it!";
     const char* sub = m.gemsTotal > 0 ? TextFormat("Time: %s     Gems: %d/%d", time, m.gemsCollected, m.gemsTotal)
                                        : TextFormat("Time: %s", time);
-    DrawText(title, (screenW - MeasureText(title, 60)) / 2, 100, 60, RAYWHITE);
-    DrawText(sub, (screenW - MeasureText(sub, 32)) / 2, 175, 32, RAYWHITE);
+    DrawUI(title, (screenW - MeasureUI(title, 60)) / 2, 100, 60, RAYWHITE);
+    DrawUI(sub, (screenW - MeasureUI(sub, 32)) / 2, 175, 32, RAYWHITE);
 }

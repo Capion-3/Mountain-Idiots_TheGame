@@ -1,4 +1,5 @@
 #include "app.h"
+#include "font.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -487,7 +488,7 @@ AppInput ReadAppInput() {
 }
 
 static void DrawCentered(const char* text, int y, int size, Color color) {
-    DrawText(text, (cfg::SCREEN_W - MeasureText(text, size)) / 2, y, size, color);
+    DrawUI(text, (cfg::SCREEN_W - MeasureUI(text, size)) / 2, y, size, color);
 }
 
 static void DrawHelp(const char* text) {
@@ -508,8 +509,8 @@ static void DrawCharacterSelect(const App& app) {
         if (Sprites().loaded) DrawPaperPanel(panel);
         else DrawRectangleRounded(panel, 0.08f, 8, Fade(WHITE, app.ready[p] ? 0.75f : 0.45f));
         if (app.ready[p]) DrawRectangleRoundedLinesEx(panel, 0.08f, 8, 4.0f, pc[p]);
-        int tw = MeasureText(who[p], 30);
-        DrawText(who[p], (int)(cx - tw / 2), 155, 30, pc[p]);
+        int tw = MeasureUI(who[p], 30);
+        DrawUI(who[p], (int)(cx - tw / 2), 155, 30, pc[p]);
 
         // The character, big: 20x24 art at 7x.
         const SpriteSet& art = Sprites();
@@ -521,7 +522,7 @@ static void DrawCharacterSelect(const App& app) {
             DrawRectangleRec(dst, pc[p]);
         }
         const char* name = SkinName(app.skins[p]);
-        DrawText(name, (int)(cx - MeasureText(name, 36) / 2), 390, 36, ink);
+        DrawUI(name, (int)(cx - MeasureUI(name, 36) / 2), 390, 36, ink);
 
         if (!app.ready[p]) {
             for (int dir = -1; dir <= 1; dir += 2) {
@@ -529,17 +530,17 @@ static void DrawCharacterSelect(const App& app) {
                 bool hover = CheckCollisionPointRec(mouse, a);
                 DrawRectangleRounded(a, 0.3f, 6, Fade(WHITE, hover ? 0.9f : 0.5f));
                 const char* arrow = dir < 0 ? "<" : ">";
-                DrawText(arrow, (int)(a.x + a.width / 2 - MeasureText(arrow, 44) / 2), (int)a.y + 14, 44, ink);
+                DrawUI(arrow, (int)(a.x + a.width / 2 - MeasureUI(arrow, 44) / 2), (int)a.y + 14, 44, ink);
             }
         }
         Rectangle r = CharSelectReadyRect(p);
         bool hover = CheckCollisionPointRec(mouse, r);
         DrawRectangleRounded(r, 0.3f, 6, app.ready[p] ? pc[p] : Fade(WHITE, hover ? 0.9f : 0.6f));
         const char* label = app.ready[p] ? "READY!" : "Ready?";
-        DrawText(label, (int)(r.x + r.width / 2 - MeasureText(label, 30) / 2), (int)r.y + 11, 30,
+        DrawUI(label, (int)(r.x + r.width / 2 - MeasureUI(label, 30) / 2), (int)r.y + 11, 30,
                  app.ready[p] ? WHITE : ink);
-        int kw = MeasureText(keys[p], 18);
-        DrawText(keys[p], (int)(cx - kw / 2), 545, 18, DARKGRAY);
+        int kw = MeasureUI(keys[p], 18);
+        DrawUI(keys[p], (int)(cx - kw / 2), 545, 18, DARKGRAY);
     }
     DrawHelp("Both ready (or Enter): start     Esc: back to levels");
 }
@@ -575,7 +576,7 @@ static void DrawStars(int earned, float x, float y, float scale) {
     const SpriteSet& art = Sprites();
     for (int i = 0; i < 3; i++) {
         if (art.loaded) DrawIcon(art.star[i < earned ? 1 : 0], x + i * 13 * scale, y, scale);
-        else DrawText(i < earned ? "*" : "-", (int)(x + i * 13 * scale), (int)y, (int)(12 * scale), INK);
+        else DrawUI(i < earned ? "*" : "-", (int)(x + i * 13 * scale), (int)y, (int)(12 * scale), INK);
     }
 }
 
@@ -584,12 +585,12 @@ static void DrawWallet(const App& app) {
     const SpriteSet& art = Sprites();
     const char* money = TextFormat("$%d", app.career.money);
     const char* stars = TextFormat("%d", TotalStars(app.career));
-    int mw = MeasureText(money, 32), sw = MeasureText(stars, 32);
+    int mw = MeasureUI(money, 32), sw = MeasureUI(stars, 32);
     int x = cfg::SCREEN_W - 30 - mw;
-    DrawText(money, x, 24, 32, INK);
+    DrawUI(money, x, 24, 32, INK);
     if (art.loaded) DrawIcon(art.coin, x - 34.0f, 26.0f, 2.5f);
     int sx = x - 60 - sw;
-    DrawText(stars, sx, 24, 32, INK);
+    DrawUI(stars, sx, 24, 32, INK);
     if (art.loaded) DrawIcon(art.star[1], sx - 34.0f, 26.0f, 2.5f);
 }
 
@@ -599,15 +600,15 @@ static void DrawWrapped(const std::string& text, int x, int y, int width, int si
     std::istringstream in(text);
     while (in >> word) {
         std::string tryLine = line.empty() ? word : line + " " + word;
-        if (MeasureText(tryLine.c_str(), size) > width && !line.empty()) {
-            DrawText(line.c_str(), x, y, size, color);
+        if (MeasureUI(tryLine.c_str(), size) > width && !line.empty()) {
+            DrawUI(line.c_str(), x, y, size, color);
             y += size + 6;
             line = word;
         } else {
             line = tryLine;
         }
     }
-    if (!line.empty()) DrawText(line.c_str(), x, y, size, color);
+    if (!line.empty()) DrawUI(line.c_str(), x, y, size, color);
 }
 
 static const Rectangle SIDE_PANEL = { 880, 170, 370, 430 };
@@ -628,7 +629,7 @@ static void DrawBaseCamp(const App& app) {
 static void DrawJobs(const App& app) {
     DrawMenuBackdrop();
     DrawWallet(app);
-    DrawText("JOB BOARD", 40, 60, 56, INK);
+    DrawUI("JOB BOARD", 40, 60, 56, INK);
     DrawMenuItems(app.jobsMenu, cfg::SCREEN_W);
     int i = app.jobsMenu.selected;
     if (i >= 0 && i < (int)app.jobs.size()) {
@@ -636,20 +637,20 @@ static void DrawJobs(const App& app) {
         Rectangle p = SIDE_PANEL;
         if (Sprites().loaded) DrawPaperPanel(p); else DrawRectangleRounded(p, 0.06f, 8, PANEL);
         int x = (int)p.x + 36, y = (int)p.y + 34;
-        DrawText(TextFormat("Level %d", j.number), x, y, 32, INK); y += 46;
-        DrawText("Client:", x, y, 20, DARKGRAY); y += 26;
+        DrawUI(TextFormat("Level %d", j.number), x, y, 32, INK); y += 46;
+        DrawUI("Client:", x, y, 20, DARKGRAY); y += 26;
         DrawWrapped(j.client, x, y, (int)p.width - 72, 24, INK); y += 40;
-        DrawText("Job:", x, y, 20, DARKGRAY); y += 26;
+        DrawUI("Job:", x, y, 20, DARKGRAY); y += 26;
         DrawWrapped(j.job, x, y, (int)p.width - 72, 24, INK); y += 84;
-        DrawText(TextFormat("Pay: $%d     Gold time: %d s", j.pay, (int)j.parTime), x, y, 22, INK); y += 34;
-        DrawText(TextFormat("Gems: %d", j.gemsTotal), x, y, 22, INK); y += 40;
+        DrawUI(TextFormat("Pay: $%d     Gold time: %d s", j.pay, (int)j.parTime), x, y, 22, INK); y += 34;
+        DrawUI(TextFormat("Gems: %d", j.gemsTotal), x, y, 22, INK); y += 40;
         if (JobUnlocked(app.career, j.starsNeeded)) {
             auto it = app.career.stars.find(j.file);
             DrawStars(it == app.career.stars.end() ? 0 : it->second, (float)x, (float)y, 3.0f);
-            DrawText("summit / all gems / gold time", x, y + 44, 18, DARKGRAY);
+            DrawUI("summit / all gems / gold time", x, y + 44, 18, DARKGRAY);
         } else {
             if (Sprites().loaded) DrawIcon(Sprites().star[1], (float)x, (float)y, 3.0f);
-            DrawText(TextFormat("%d/%d stars to unlock", TotalStars(app.career), j.starsNeeded), x + 46, y + 6, 24, MAROON);
+            DrawUI(TextFormat("%d/%d stars to unlock", TotalStars(app.career), j.starsNeeded), x + 46, y + 6, 24, MAROON);
         }
     }
     DrawHelp("Click or Enter: take the job     Esc: back");
@@ -678,8 +679,8 @@ static std::string GearEffect(const Career& c, int item) {
 static void DrawShop(const App& app) {
     DrawMenuBackdrop();
     DrawWallet(app);
-    DrawText("SHOP", 40, 60, 56, INK);
-    DrawText("Company gear: both idiots get it", 40, 124, 22, DARKGRAY);
+    DrawUI("SHOP", 40, 60, 56, INK);
+    DrawUI("Company gear: both idiots get it", 40, 124, 22, DARKGRAY);
     DrawMenuItems(app.shopMenu, cfg::SCREEN_W);
     int i = app.shopMenu.selected;
     if (i >= 0 && i < GEAR_COUNT) {
@@ -698,9 +699,9 @@ static void DrawShop(const App& app) {
         DrawWrapped(g.perLevel, x, y, (int)p.width - 72, 20, DARKGRAY); y += 60;
         DrawWrapped(GearEffect(app.career, i), x, y, (int)p.width - 72, 24, { 40, 140, 60, 255 }); y += 70;
         int price = GearPrice(app.career, i);
-        if (price == 0) DrawText("MAX", x, y, 36, { 40, 140, 60, 255 });
-        else if (app.career.money >= price) DrawText(TextFormat("Buy for $%d", price), x, y, 32, INK);
-        else DrawText(TextFormat("Need $%d more", price - app.career.money), x, y, 30, MAROON);
+        if (price == 0) DrawUI("MAX", x, y, 36, { 40, 140, 60, 255 });
+        else if (app.career.money >= price) DrawUI(TextFormat("Buy for $%d", price), x, y, 32, INK);
+        else DrawUI(TextFormat("Need $%d more", price - app.career.money), x, y, 30, MAROON);
     }
     DrawHelp("Click or Enter: buy     Esc: back");
 }
@@ -708,8 +709,8 @@ static void DrawShop(const App& app) {
 static void DrawCrew(const App& app) {
     DrawMenuBackdrop();
     DrawWallet(app);
-    DrawText("CREW", 40, 60, 56, INK);
-    DrawText("Hire more idiots (looks only)", 40, 124, 22, DARKGRAY);
+    DrawUI("CREW", 40, 60, 56, INK);
+    DrawUI("Hire more idiots (looks only)", 40, 124, 22, DARKGRAY);
     DrawMenuItems(app.crewMenu, cfg::SCREEN_W);
     int i = app.crewMenu.selected;
     if (i >= 0 && i < SKIN_COUNT) {
@@ -722,11 +723,11 @@ static void DrawCrew(const App& app) {
         }
         int y = (int)p.y + 220;
         const char* name = SkinName(i);
-        DrawText(name, (int)(p.x + p.width / 2 - MeasureText(name, 34) / 2), y, 34, INK);
+        DrawUI(name, (int)(p.x + p.width / 2 - MeasureUI(name, 34) / 2), y, 34, INK);
         const char* status = hired ? "On the team" :
             (app.career.money >= HireCost(i) ? TextFormat("Hire for $%d", HireCost(i)) : TextFormat("Need $%d more", HireCost(i) - app.career.money));
         Color sc = hired ? Color{ 40, 140, 60, 255 } : (app.career.money >= HireCost(i) ? INK : MAROON);
-        DrawText(status, (int)(p.x + p.width / 2 - MeasureText(status, 26) / 2), y + 50, 26, sc);
+        DrawUI(status, (int)(p.x + p.width / 2 - MeasureUI(status, 26) / 2), y + 50, 26, sc);
     }
     DrawHelp("Click or Enter: hire     Esc: back");
 }
@@ -740,11 +741,11 @@ static void DrawPayday(const App& app) {
     const Color light = paper ? UI_INK : Color{ 240, 240, 250, 255 };
     const Color gold = paper ? Color{ 190, 120, 20, 255 } : Color{ 246, 196, 83, 255 };
     const char* title = "PAYDAY!";
-    DrawText(title, (cfg::SCREEN_W - MeasureText(title, 60)) / 2, 40, 60, gold);
+    DrawUI(title, (cfg::SCREEN_W - MeasureUI(title, 60)) / 2, 40, 60, gold);
     if (app.currentJob >= 0) {
         const JobInfo& j = app.jobs[app.currentJob];
         const char* who = TextFormat("%s: \"%s\"", j.client.c_str(), j.job.c_str());
-        DrawText(who, (cfg::SCREEN_W - MeasureText(who, 20)) / 2, 112, 20, paper ? Color{ 110, 80, 60, 255 } : LIGHTGRAY);
+        DrawUI(who, (cfg::SCREEN_W - MeasureUI(who, 20)) / 2, 112, 20, paper ? Color{ 110, 80, 60, 255 } : LIGHTGRAY);
     }
     struct Line { const char* label; int value; };
     const char* medal = p.medal == 2 ? "Gold time" : (p.medal == 1 ? "Silver time" : "No time medal");
@@ -761,23 +762,23 @@ static void DrawPayday(const App& app) {
         float t0 = i * PAYDAY_LINE_TIME;
         if (app.paydayTime < t0) break;
         float k = fminf((app.paydayTime - t0) / PAYDAY_LINE_TIME, 1.0f);  // count up over a fixed time
-        DrawText(lines[i].label, x0, y, 26, light);
+        DrawUI(lines[i].label, x0, y, 26, light);
         const char* v = TextFormat("$%d", (int)(lines[i].value * k));
-        DrawText(v, x1 - MeasureText(v, 26), y, 26, light);
+        DrawUI(v, x1 - MeasureUI(v, 26), y, 26, light);
         y += 40;
     }
     if (app.paydayTime >= 5 * PAYDAY_LINE_TIME) {
         DrawLine(x0, y, x1, y, light);
         float k = fminf((app.paydayTime - 5 * PAYDAY_LINE_TIME) / PAYDAY_LINE_TIME, 1.0f);
         const char* tot = TextFormat("$%d", (int)(p.total * k));
-        DrawText(p.replay ? "TOTAL (replay: 25%)" : "TOTAL", x0, y + 10, 32, gold);
-        DrawText(tot, x1 - MeasureText(tot, 32), y + 10, 32, gold);
+        DrawUI(p.replay ? "TOTAL (replay: 25%)" : "TOTAL", x0, y + 10, 32, gold);
+        DrawUI(tot, x1 - MeasureUI(tot, 32), y + 10, 32, gold);
         // stars light up one at a time; new ones say NEW!
         for (int s = 0; s < 3; s++) {
             bool lit = s < p.stars && app.paydayTime >= PaydayDuration() * (0.85f + 0.05f * s);
             float sx = cfg::SCREEN_W / 2.0f - 90 + s * 64;
             if (Sprites().loaded) DrawIcon(Sprites().star[lit ? 1 : 0], sx, (float)y + 52, 4.0f);
-            if (lit && s >= app.paydayPrevStars) DrawText("NEW!", (int)sx + 4, y + 102, 18, gold);
+            if (lit && s >= app.paydayPrevStars) DrawUI("NEW!", (int)sx + 4, y + 102, 18, gold);
         }
     }
     if (PaydayDone(app)) DrawMenuItems(app.paydayMenu, cfg::SCREEN_W);
@@ -789,10 +790,10 @@ static void DrawPayday(const App& app) {
 static void DrawControlsTable() {
     const Color ink = { 50, 50, 60, 255 };
     const Color p1 = { 220, 70, 60, 255 }, p2 = { 60, 120, 220, 255 };
-    DrawText("CONTROLS", (cfg::SCREEN_W - MeasureText("CONTROLS", 56)) / 2, 40, 56, ink);
+    DrawUI("CONTROLS", (cfg::SCREEN_W - MeasureUI("CONTROLS", 56)) / 2, 40, 56, ink);
     const int xAction = 220, xP1 = 600, xP2 = 820, top = 115, rowH = 34, size = 24;
-    DrawText("Player 1", xP1, top, size, p1);
-    DrawText("Player 2", xP2, top, size, p2);
+    DrawUI("Player 1", xP1, top, size, p1);
+    DrawUI("Player 2", xP2, top, size, p2);
     const char* rows[][3] = {
         { "Move",                     "A / D",       "Left / Right" },
         { "Jump",                     "W",           "Up" },
@@ -801,9 +802,9 @@ static void DrawControlsTable() {
     };
     int y = top + rowH + 6;
     for (auto& r : rows) {
-        DrawText(r[0], xAction, y, size, ink);
-        DrawText(r[1], xP1, y, size, ink);
-        DrawText(r[2], xP2, y, size, ink);
+        DrawUI(r[0], xAction, y, size, ink);
+        DrawUI(r[1], xP1, y, size, ink);
+        DrawUI(r[2], xP2, y, size, ink);
         y += rowH;
     }
     y += 10;
@@ -815,8 +816,8 @@ static void DrawControlsTable() {
         { "Debug info",         "F1" },
     };
     for (auto& r : both) {
-        DrawText(r[0], xAction, y, size, ink);
-        DrawText(r[1], xP1, y, size, DARKGRAY);
+        DrawUI(r[0], xAction, y, size, ink);
+        DrawUI(r[1], xP1, y, size, DARKGRAY);
         y += rowH;
     }
 }

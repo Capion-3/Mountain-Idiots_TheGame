@@ -5,6 +5,7 @@
 #include <string>
 #include "config.h"
 #include "raylib.h"
+#include "font.h"
 #include "sprites.h"
 
 int main() {
@@ -14,6 +15,7 @@ int main() {
     SetExitKey(KEY_NULL);  // Esc pauses instead of closing; quit from the menus
     HideCursor();          // the app draws a pixel cursor on menu screens
     LoadSprites();         // pixel art from assets/ (falls back to shapes if missing)
+    LoadUIFont();          // our pixel font (falls back to raylib's if missing)
 
     App app;
     // Idiot Expeditions saves the company (money, gear, crew, stars) next to the game.
@@ -27,6 +29,7 @@ int main() {
         EndDrawing();
     }
 
+    UnloadUIFont();
     UnloadSprites();
     CloseWindow();
     return 0;

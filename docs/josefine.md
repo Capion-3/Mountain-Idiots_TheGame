@@ -65,6 +65,7 @@ Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, 
 - [ ] Ruter, hvor man skal kravle, når Bastians kravling er klar
 
 ## Til Bastian
+- **Tekst:** brug `DrawUI(tekst, x, y, størrelse, farve)` og `MeasureUI` (fra `font.h`) i stedet for `DrawText`/`MeasureText`, så al tekst har samme pixel-skrift. Jeg har skiftet det i `game.cpp`.
 - **Tegneprogram: LibreSprite (gratis pixel art-program, fork af Aseprite).** Josefine har installeret det, og Claude styrer det fra terminalen. Fremover laves tegninger som `.ase`-filer med lag i `art/source/`, som man kan åbne og rette i programmet; PNG'erne til spillet eksporteres derfra til `assets/`.
   - Hent (valgfrit): https://github.com/LibreSprite/LibreSprite/releases (v1.3, `libresprite-v1.3-macos-arm64.dmg` til M-Mac). Første gang: højreklik → Åbn (ikke signeret af Apple).
   - Kommandolinje: `/Applications/libresprite.app/Contents/MacOS/libresprite -b <fil> --save-as <fil.png>` (også `--scale`, `--sheet`, `--split-layers`).
@@ -79,6 +80,7 @@ Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, 
 
 ## Log
 ### 2026-12-20
+- Egen pixel-skrift (`art/font.py` → `assets/ui/font.png` + `font.txt`, kun store bogstaver som malede træskilte). Al tekst tegnes med `DrawUI`/`MeasureUI` fra `src/font.h` (falder tilbage til raylibs skrift uden filen). Lange knaptekster bliver automatisk en størrelse mindre. Kenney Fonts (CC0) blev kigget på, men vi bruger vores egen.
 - Tid vises som minutter:sekunder (`FormatTime`), og tiden i hjørnet er slået fra som standard. Rettede tynde streger mellem tiles: kameraet tegnes på hele pixels (`PixelCamera`) og tegninger gentages ikke ved kanterne (`TEXTURE_WRAP_CLAMP`). Baggrundsbjergene har jævne lys/skygge-flader i stedet for hakkede striber. 171 tests.
 - `assets/` sorteret i emnemapper (88 tegninger flyttet med `git mv`). Tegne-scriptet og `sprites.cpp` bruger de nye stier. Slettede downloads, vi ikke bruger (Sprout Lands sprites, Free Protagonist, to parallax-pakker, wood panel).
 - Egne parallax-baggrundslag (bjerge, bjerge, granskov) i vores stil på alle baner og i alle menuer, farvet efter tema. `.ase`-kilder i `art/source/`.
