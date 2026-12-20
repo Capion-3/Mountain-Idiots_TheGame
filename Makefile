@@ -17,13 +17,13 @@ else ifeq ($(UNAME),Linux)
 else
     # Windows (MSYS2 / MinGW)
     TARGET := $(TARGET).exe
-    LDLIBS := -lopengl32 -lgdi32 -lwinmm
+    LDLIBS := -lopengl32 -lgdi32 -lwinmm -lws2_32
 endif
 
 TEST_TARGET := mountainidiots_tests
 TEST_SRC    := $(wildcard tests/*.cpp) $(filter-out src/main.cpp,$(SRC))
 
-.PHONY: all run test clean distclean
+.PHONY: all run host join test clean distclean
 
 all: $(TARGET)
 
@@ -36,6 +36,13 @@ $(RAYLIB_LIB):
 
 run: $(TARGET)
 	./$(TARGET)
+
+# Network co-op on one computer: a host window and a joined window.
+host: $(TARGET)
+	./$(TARGET) --host
+
+join: $(TARGET)
+	./$(TARGET) --join 127.0.0.1
 
 # Builds the tests (everything in src/ except main.cpp) and runs them.
 # Always rebuilds, so a test run never uses stale code.

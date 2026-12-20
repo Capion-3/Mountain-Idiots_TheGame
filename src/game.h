@@ -29,6 +29,9 @@ struct Game {
     float    accumulator = 0.0f;
     bool     debug = false;
     bool     showControls = true;  // controls hint at the top (Settings)
+    // Network play (netplay.*): P2 is a player on another computer/window.
+    bool        remoteP2 = false;
+    PlayerInput remoteP2Input;     // their latest input; presses gathered until used
 };
 
 void InitGame(Game& g, const char* levelPath);
@@ -43,4 +46,8 @@ void StepGame(Game& g);
 // Per rendered frame: reads input, runs as many fixed steps as needed, then
 // lets the mountain update the camera, checkpoints and falls.
 void UpdateGame(Game& g, float frameTime);
+
+// The remote P2's input for this frame; clears the gathered presses (jump,
+// grab, use) so each press counts once.
+PlayerInput TakeRemoteInput(Game& g);
 void DrawGame(const Game& g);

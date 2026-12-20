@@ -110,6 +110,14 @@ void StepGame(Game& g) {
     }
 }
 
+PlayerInput TakeRemoteInput(Game& g) {
+    PlayerInput in = g.remoteP2Input;
+    g.remoteP2Input.jumpPressed = false;
+    g.remoteP2Input.interactPressed = false;
+    g.remoteP2Input.usePressed = false;
+    return in;
+}
+
 void UpdateGame(Game& g, float frameTime) {
     if (IsKeyPressed(KEY_F1)) g.debug = !g.debug;
     if (g.debug) {  // test helpers: Y = a yeti now, U = a wolf now, next to the players
@@ -120,7 +128,7 @@ void UpdateGame(Game& g, float frameTime) {
     }
 
     SetPlayerInput(g.p1, ReadPlayerInput(g.p1.controls));
-    SetPlayerInput(g.p2, ReadPlayerInput(g.p2.controls));
+    SetPlayerInput(g.p2, g.remoteP2 ? TakeRemoteInput(g) : ReadPlayerInput(g.p2.controls));
 
     g.accumulator += fminf(frameTime, 0.1f);
     while (g.accumulator >= cfg::FIXED_DT) {

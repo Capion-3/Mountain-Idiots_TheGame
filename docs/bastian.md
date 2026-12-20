@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Bue, pisk, måger, pile som platforme og yetien er i `main`. Ulve er på `dev`.
+Bue, pisk, måger, pile som platforme og yetien er i `main`. Ulve er på `dev`. **Netværks-co-op** (spil i to vinduer eller på to computere) er på branchen `networking`.
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
@@ -16,11 +16,12 @@ Bue, pisk, måger, pile som platforme og yetien er i `main`. Ulve er på `dev`.
 - **Bue og pisk:** ting man samler op og kan svinge sig i
 - **Måger:** flyver forbi og kaster prutbomber
 - **Ulve:** `w` i banen, jager en når de ser en, kan ikke kravle
+- **Netværk:** co-op over localhost/det lokale netværk (`--host` / `--join`)
 - **Yeti:** dukker op tilfældigt, går langsomt efter en og yeeter en sky-højt eller stamper en flad
 - **Samarbejde mellem spillerne:** kollision, stå på (og blive båret på) hinandens hoveder, skub, grib og hal makkeren op
 
 ## Filer jeg arbejder i
-- `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/coop.*`, `src/plant.*`, `src/pad.*`, `src/items.*`, `src/gull.*`, `src/wolf.*`, `src/yeti.*`, `src/effects.*`, `src/physics.*`, `src/config.h`
+- `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/coop.*`, `src/plant.*`, `src/pad.*`, `src/items.*`, `src/gull.*`, `src/wolf.*`, `src/yeti.*`, `src/net.*`, `src/snapshot.*`, `src/netplay.*`, `src/effects.*`, `src/main.cpp` (kun `--host`/`--join`), `src/physics.*`, `src/config.h`
 - `src/game.*` (binder det hele sammen: kalder Josefines `Mountain` til bane, kamera, checkpoints og mål), `src/main.cpp`
 - `tests/physics_test.cpp`
 - `Makefile`, `vendor/raylib` (opsætning)
@@ -31,6 +32,7 @@ Bue, pisk, måger, pile som platforme og yetien er i `main`. Ulve er på `dev`.
 - [ ] Leddet lige under hver spiller dirrer ~2 px (skjult bag firkanten): finde årsagen
 
 ## Til Josefine
+- **Netværks-co-op (branch `networking`):** `make host` i ét vindue og `make join` i et andet (eller `./mountainidiots --join <IP>` fra en anden computer på samme net). Værten spiller P1 og vælger bane i dine menuer som normalt. Den der joiner spiller P2. Jeg har kun rørt `main.cpp` (læser `--host`/`--join` og kalder netværket før og efter `StepApp`), ikke `app.cpp`. Hvis du vil, kunne der komme "Host" og "Join" i hovedmenuen senere, så man ikke behøver kommandolinjen, og på karaktervalget vælger værten stadig for begge. Sig til, hvordan du vil have det.
 - **Test-taster i debug-tilstand (F1):** Y henter en yeti, U henter en ulv lige ved siden af jer. Står også i hjælpeteksten. Hvis du laver en Controls-skærm, behøver de ikke være med der.
 - **Nyt banetegn `w` = ulv.** Sæt den på jorden (et felt med klippe under). Flere `w` tæt på hinanden er en flok: hyler én, kommer de andre også. De ser 420 px (ca. 10 felter), og de kan ikke kravle, så en væg er et godt sted at flygte op ad. Jeg har sat to ind i `level1.txt` (linje 39, på det første plateau), flyt dem gerne. Ulvene tegnes med simple former i `DrawWolves` (`src/wolf.cpp`), klar til pixel art.
 - **Pile som platforme og yetien er i `main` nu** (2026-12-20). Hent `main`, før du bygger videre. Spillerne har nu en størrelse (`PlayerSize(p)`), fordi yetien kan mase en til en tredjedel. Hvis du tegner noget, der skal passe til spilleren, så brug den i stedet for `cfg::PLAYER_SIZE`.
@@ -58,6 +60,11 @@ Bue, pisk, måger, pile som platforme og yetien er i `main`. Ulve er på `dev`.
 
 ## Log
 ### 2026-12-20
+- **Netværks-co-op** (branch `networking`): `./mountainidiots --host` og `./mountainidiots --join 127.0.0.1` (eller `make host` / `make join`). Værten kører hele spillet (menuer, bane, fysik) og spiller P1; den der joiner sender kun sine taster (WASD, pile eller gamepad) og tegner det, værten sender tilbage, ca. 60 gange i sekundet. Så kan de to aldrig komme ud af takt, og spillet behøver ikke være deterministisk (det er det ikke: tilfældige tal mange steder). Lige meget hvem der starter først, og forsvinder den ene, venter den anden og forbinder igen. Tryk (hop, greb, brug) samles op, så de ikke går tabt mellem frames.
+  - `src/net.*`: lille TCP-lag (virker på Mac/Linux, og skrevet til Windows med winsock, men ikke testet der). Ingen raylib i den fil, fordi Windows' headere støder sammen med raylib.
+  - `src/snapshot.*`: pakker spillet til bytes (spillere, kæde, fjender, genstande, kamera, smuldret klippe). Samme liste af felter bruges til at gemme og hente, så de ikke kan glide fra hinanden. Begge skal køre samme build; ellers siger det joinede vindue det.
+  - `src/netplay.*`: beskederne (hello, bane, input, snapshot), værtens og klientens logik og klientens eget vindue.
+  - 5 nye tests (177), blandt andet et helt spil med vært og klient over localhost i én test.
 - **Rettet: yetien dukkede aldrig op i bane 1.** Den ledte kun efter jord i én kolonne lige uden for skærmen, og ved starten er der en kløft lige der. Nu leder den udad op til 16 felter. Første yeti kommer nu efter 15 sekunder (før 25).
 - **Monstre ved kanter:** ulve og yetien springer over kløfter (op til 6 felter, også ned til et lavere plateau op til 6 rækker nede) og venter ved kanten, hvis det er en bundløs afgrund. Før gik yetien lige ud i den første kløft og forsvandt. Fælles hjælpefunktioner i `physics.*`: `GroundAheadOf`, `FindLanding`, `LeapOrStop`.
 - **Ulve er tydeligere:** mørkere pels, sort kant og "z z z", mens de sover ved hulen.

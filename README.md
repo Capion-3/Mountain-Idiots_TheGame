@@ -24,6 +24,21 @@ make run
 
 The first build also compiles raylib, which takes a minute. Later builds are fast.
 
+## Playing over the network
+
+Two windows (or two computers on the same network) can play together:
+
+```sh
+make host        # or: ./mountainidiots --host [port]
+make join        # or: ./mountainidiots --join 127.0.0.1   (another computer: its IP, e.g. 192.168.1.20)
+```
+
+The host plays P1 and picks the level in the menus as usual; whoever joins
+plays P2, with WASD, the arrows or a gamepad. It doesn't matter who starts
+first. The host runs the whole game and sends the joined player what to draw
+about 60 times a second, so the two can't get out of sync. Both must run the
+same build (the joined window says so if they don't). Default port: 7777.
+
 ## Controls
 
 | Player | Move | Jump | Grip (hold) | Push / grab | Use item |
@@ -128,6 +143,9 @@ or the chain yanks whoever stayed behind.
 | `src/gull.*`   | Seagulls that drop fart bombs | Bastian |
 | `src/wolf.*`   | Wolves that hunt you | Bastian |
 | `src/yeti.*`   | The Yeti: catches you and yeets you | Bastian |
+| `src/net.*`    | Tiny TCP socket wrapper (no raylib) | Bastian |
+| `src/snapshot.*` | The game packed into bytes for the network | Bastian |
+| `src/netplay.*` | Network co-op: host and join | Bastian |
 | `src/effects.*`| Visual effects: fart clouds | Bastian |
 | `src/physics.*`| Shared physics helpers | Bastian |
 | `src/level.*`  | Loads the mountain from text, tile collision | Josefine |
