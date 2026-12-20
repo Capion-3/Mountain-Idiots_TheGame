@@ -40,7 +40,7 @@ static bool Sees(const Wolf& w, const Player& p, const Level& level) {
 static bool Overlaps(const Wolf& w, const Player& p) {
     float half = PlayerSize(p) * 0.5f;
     return fabsf(p.body.pos.x - w.pos.x) < cfg::WOLF_W * 0.5f + half &&
-           fabsf(p.body.pos.y - w.pos.y) < cfg::WOLF_H * 0.5f + half;
+           fabsf(p.body.pos.y - w.pos.y) < cfg::WOLF_H * 0.5f + half && NearInDepth(w.z, p.body.z);
 }
 
 static bool WallAhead(const Level& level, const Wolf& w) {
@@ -123,6 +123,7 @@ void UpdateWolves(Wolves& wolves, const PlayerList& ps, Items& items, const Leve
             case WolfState::Chase: {
                 if (w.unseen > cfg::WOLF_GIVE_UP) { SetState(w, WolfState::Home); break; }
                 bool above = dy < -60.0f;
+                w.z = ChaseDepth(w.z, t.body.z, cfg::WOLF_SPEED * 0.6f, dt);  // and in depth
                 if (fabsf(dx) > 6.0f) w.facing = dx > 0.0f ? 1 : -1;
                 // Prey up out of reach (on a wall): wait underneath, hopping.
                 targetVx = (above && fabsf(dx) < 24.0f) ? 0.0f : w.facing * cfg::WOLF_SPEED;
@@ -184,7 +185,7 @@ void UpdateWolves(Wolves& wolves, const PlayerList& ps, Items& items, const Leve
         bool used = false;
         if (!a.stuck) {
             for (Wolf& w : wolves.wolves) {
-                if (fabsf(a.pos.x - w.pos.x) < cfg::WOLF_W * 0.5f && fabsf(a.pos.y - w.pos.y) < cfg::WOLF_H * 0.5f + 4.0f) {
+                if (fabsf(a.pos.x - w.pos.x) < cfg::WOLF_W * 0.5f && fabsf(a.pos.y - w.pos.y) < cfg::WOLF_H * 0.5f + 4.0f && NearInDepth(a.z, w.z)) {
                     SetState(w, WolfState::Scared);
                     w.vel.y = -250.0f;
                     used = true;
@@ -198,7 +199,7 @@ void UpdateWolves(Wolves& wolves, const PlayerList& ps, Items& items, const Leve
     for (int i = 0; i < ps.count; i++) {
         if (items.lash[i].time < 0.15f) continue;
         for (Wolf& w : wolves.wolves) {
-            if (DistToSegment(w.pos, players[i]->body.pos, items.lash[i].tip) < cfg::WOLF_W * 0.5f) {
+            if (DistToSegment(w.pos, players[i]->body.pos, items.lash[i].tip) < cfg::WOLF_W * 0.5f && NearInDepth(w.z, players[i]->body.z)) {
                 SetState(w, WolfState::Scared);
                 w.vel = { (w.pos.x >= players[i]->body.pos.x ? 1.0f : -1.0f) * 300.0f, -250.0f };
             }

@@ -59,6 +59,7 @@ static void ShootArrow(Items& items, Player& p) {
     Arrow a;
     a.pos = Vector2Add(p.body.pos, Vector2Scale(dir, cfg::PLAYER_SIZE * 0.6f));
     a.vel = Vector2Scale(dir, cfg::ARROW_SPEED);
+    a.z = p.body.z;
     a.angle = atan2f(dir.y, dir.x);
     a.sway = (float)GetRandomValue(0, 628) / 100.0f;
     items.arrows.push_back(a);
@@ -75,7 +76,7 @@ static void CrackWhip(Items& items, int who, Player& me, Player& other, std::vec
     for (Kaboomer& k : kaboomers) {
         if (k.state == KaboomerState::Exploded) continue;
         float dx = k.pos.x - me.body.pos.x;
-        if (dx * me.facing > 0.0f && fabsf(dx) < cfg::WHIP_RANGE && fabsf(k.pos.y - me.body.pos.y) < 60.0f) {
+        if (dx * me.facing > 0.0f && fabsf(dx) < cfg::WHIP_RANGE && fabsf(k.pos.y - me.body.pos.y) < 60.0f && NearInDepth(k.z, me.body.z)) {
             k.vel = { me.facing * cfg::WHIP_KNOCKBACK, -250.0f };
             lash.tip = k.pos;
             return;
@@ -129,7 +130,7 @@ void CollideArrowPlatforms(Player& p, const Items& items) {
     float feet = p.body.pos.y + half;
     float prevFeet = p.body.prev.y + half;
     for (const Arrow& a : items.arrows) {
-        if (a.where != ArrowStuck::Wall) continue;
+        if (a.where != ArrowStuck::Wall || !NearInDepth(a.z, p.body.z)) continue;
         float x0, x1;
         PlatformSpan(a, &x0, &x1);
         bool over = p.body.pos.x + half > x0 && p.body.pos.x - half < x1;
@@ -182,7 +183,7 @@ static void UpdateArrows(Items& items, const PlayerList& ps, std::vector<Kaboome
                 a.pos = next;
                 for (Kaboomer& k : kaboomers) {
                     if (k.state == KaboomerState::Exploded) continue;
-                    if (Vector2Distance(a.pos, k.pos) < cfg::KABOOMER_SIZE * 0.5f + 6.0f) {
+                    if (Vector2Distance(a.pos, k.pos) < cfg::KABOOMER_SIZE * 0.5f + 6.0f && NearInDepth(a.z, k.z)) {
                         IgniteKaboomer(k);
                         remove = true;
                         break;
@@ -265,7 +266,7 @@ void UpdateItems(Items& items, const PlayerList& ps, std::vector<Kaboomer>& kabo
             for (const Arrow& a : items.arrows) {
                 if (a.where != ArrowStuck::Ceiling) continue;
                 Vector2 ropeEnd = { a.pos.x, a.pos.y + cfg::ROPE_LENGTH };
-                if (DistToSegment(me.body.pos, a.pos, ropeEnd) < cfg::ROPE_GRAB_REACH) {
+                if (DistToSegment(me.body.pos, a.pos, ropeEnd) < cfg::ROPE_GRAB_REACH && NearInDepth(me.body.z, a.z)) {
                     StartSwing(me, a.pos, false);
                     break;
                 }

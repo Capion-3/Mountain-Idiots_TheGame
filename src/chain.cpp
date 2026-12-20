@@ -5,14 +5,15 @@
 #include "config.h"
 #include "raymath.h"
 
-void ResetChain(Chain& c, Vector2 a, Vector2 b) {
+void ResetChain(Chain& c, Vector2 a, Vector2 b, float za, float zb) {
     const int interior = cfg::CHAIN_SEGMENTS - 1;
     const float invMass = interior / cfg::CHAIN_MASS;
     c.links.assign(interior, Body{});
     c.length = cfg::CHAIN_LENGTH;
     for (int i = 0; i < interior; i++) {
         Vector2 p = Vector2Lerp(a, b, (float)(i + 1) / cfg::CHAIN_SEGMENTS);
-        c.links[i] = { p, p, { 0.0f, 0.0f }, invMass };
+        float z = za + (zb - za) * (float)(i + 1) / cfg::CHAIN_SEGMENTS;
+        c.links[i] = { p, p, { 0.0f, 0.0f }, invMass, z, z, 0.0f };
     }
 }
 
@@ -32,14 +33,18 @@ static void SolveLink(Body& p, Body& q, float restLength, float alphaTilde) {
     float w = p.invMass + q.invMass;
     if (w <= 0.0f) return;
     Vector2 d = Vector2Subtract(p.pos, q.pos);
-    float len = Vector2Length(d);
+    float dz = p.z - q.z;
+    float len = sqrtf(d.x * d.x + d.y * d.y + dz * dz);
     float C = len - restLength;
     if (C <= 0.0f || len < 1e-6f) return;
 
     float dLambda = -C / (w + alphaTilde);
     Vector2 n = Vector2Scale(d, 1.0f / len);
+    float nz = dz / len;
     p.pos = Vector2Add(p.pos, Vector2Scale(n, dLambda * p.invMass));
     q.pos = Vector2Subtract(q.pos, Vector2Scale(n, dLambda * q.invMass));
+    p.z += nz * dLambda * p.invMass;
+    q.z -= nz * dLambda * q.invMass;
 }
 
 void SolveChain(Chain& c, Body& a, Body& b, float h) {
@@ -66,6 +71,7 @@ void SolveChain(Chain& c, Body& a, Body& b, float h) {
 
 void CollideChain(Chain& c, const Level& level) {
     for (Body& link : c.links) {
+        link.z = ClampDepth(link.z, 0.0f);
         Vector2 n;
         float depth;
         {
@@ -87,30 +93,35 @@ void UpdateChainVelocities(Chain& c, Body& a, Body& b, float h) {
     for (Body& link : c.links) {
         UpdateBodyVelocity(link, h);
         link.vel = Vector2Scale(link.vel, drag);
+        link.vz *= drag;
     }
 
     // Damping between the players while the chain is taut, so a fall ends in a
     // couple of soft bounces instead of bungee-ing forever.
     float w = a.invMass + b.invMass;
     Vector2 d = Vector2Subtract(b.pos, a.pos);
-    float dist = Vector2Length(d);
+    float dz = b.z - a.z;
+    float dist = BodyDistance(a, b);
     if (w <= 0.0f || dist < c.length) return;
 
     Vector2 n = Vector2Scale(d, 1.0f / dist);
-    float relVel = Vector2DotProduct(Vector2Subtract(b.vel, a.vel), n);
+    float nz = dz / dist;
+    float relVel = Vector2DotProduct(Vector2Subtract(b.vel, a.vel), n) + (b.vz - a.vz) * nz;
     float impulse = relVel * fminf(1.0f, cfg::CHAIN_DAMPING * h);
     a.vel = Vector2Add(a.vel, Vector2Scale(n, impulse * a.invMass / w));
     b.vel = Vector2Subtract(b.vel, Vector2Scale(n, impulse * b.invMass / w));
+    a.vz += nz * impulse * a.invMass / w;
+    b.vz -= nz * impulse * b.invMass / w;
 }
 
 float ChainPathLength(const Chain& c, const Body& a, const Body& b) {
     float total = 0.0f;
-    Vector2 prev = a.pos;
+    const Body* prev = &a;
     for (const Body& link : c.links) {
-        total += Vector2Distance(prev, link.pos);
-        prev = link.pos;
+        total += BodyDistance(*prev, link);
+        prev = &link;
     }
-    return total + Vector2Distance(prev, b.pos);
+    return total + BodyDistance(*prev, b);
 }
 
 float ChainStretch(const Chain& c, const Body& a, const Body& b) {

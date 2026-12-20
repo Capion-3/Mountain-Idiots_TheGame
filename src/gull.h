@@ -20,6 +20,7 @@ struct Gull {
     float   dropCooldown = 0.0f;
     bool    shot = false;         // tumbling down
     float   traveled = 0.0f;
+    float   z = cfg::DEPTH_MID;   // depth (Bastian): drifts towards the nearest player's
 };
 
 struct GullLane {
@@ -30,6 +31,7 @@ struct GullLane {
 struct FartBomb {
     Vector2 pos;
     Vector2 vel;
+    float   z = cfg::DEPTH_MID;
 };
 
 struct Gulls {

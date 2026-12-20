@@ -35,6 +35,7 @@ struct Arrow {
     int     wallSide = 0;    // Wall: +1 the rock is to the right of the tip, -1 to the left
     float   angle = 0.0f;    // radians, for drawing
     float   sway = 0.0f;     // rope sway phase
+    float   z = cfg::DEPTH_MID;  // depth (Bastian): where the shooter stood
 };
 
 struct WhipLash {            // the crack of the whip, for drawing

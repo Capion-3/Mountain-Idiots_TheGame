@@ -1345,6 +1345,7 @@ TEST(random_mashing_with_four_players_never_rockets_anyone) {
             for (int i = 0; i < g.playerCount; i++) {
                 if (fresh) in[i] = RandomInput(s, haulHeavy);
                 PlayerInput a = in[i];
+                a.depth = (float)((step / hold + i * 7 + seed) % 3 - 1);  // in and out of the screen too
                 if (!fresh) a.jumpPressed = a.interactPressed = false;
                 SetPlayerInput(PlayerAt(g, i), a);
             }
@@ -1377,4 +1378,81 @@ TEST(gamepads_3_and_4_add_players_3_and_4) {
     CHECK(g.p3.controls.gamepad == 3 && g.p3.body.pos.x == x);
     Run(g, 1.0f);
     CHECK(Finite(g));
+}
+
+// ---------------------------------------------------------------------------
+// Depth: the floors go into the screen
+// ---------------------------------------------------------------------------
+static PlayerInput Walk(float move, float depth) {
+    PlayerInput in;
+    in.move = move;
+    in.depth = depth;
+    return in;
+}
+
+TEST(walking_into_the_screen_stops_at_the_edges_of_the_floor) {
+    Game g = FlatGame();
+    Place(g, { 600, 460 }, { 680, 460 });
+    g.yetis.timer = 1000.0f;
+    CHECK(fabsf((g.p1.body.z) - (cfg::DEPTH_MID)) < 0.01f);
+    SetPlayerInput(g.p1, Walk(0, 1));
+    Run(g, 1.5f);
+    CHECK(fabsf((g.p1.body.z) - (cfg::DEPTH - cfg::DEPTH_PAD)) < 0.5f);
+    CHECK(g.p1.contacts.ground);
+    SetPlayerInput(g.p1, Walk(0, -1));
+    Run(g, 1.5f);
+    CHECK(fabsf((g.p1.body.z) - (cfg::DEPTH_PAD)) < 0.5f);
+    CHECK(Finite(g));
+}
+
+TEST(players_at_different_depths_walk_past_each_other) {
+    Game g = FlatGame();
+    Place(g, { 600, 460 }, { 700, 460 });
+    g.yetis.timer = 1000.0f;
+    SetPlayerInput(g.p1, Walk(0, 1));   // P1 steps back...
+    SetPlayerInput(g.p2, Walk(0, -1));  // ... P2 to the front
+    Run(g, 1.0f);
+    SetPlayerInput(g.p1, Walk(1, 0));
+    SetPlayerInput(g.p2, Walk(0, 0));
+    Run(g, 1.0f);
+    CHECK(g.p1.body.pos.x > g.p2.body.pos.x + 60.0f);  // walked right past
+    CHECK(g.p1.contacts.ground && g.p2.contacts.ground);
+    // The chain in between goes from back to front.
+    float mid = g.chain.links[g.chain.links.size() / 2].z;
+    CHECK(mid < g.p1.body.z && mid > g.p2.body.z);
+}
+
+TEST(on_the_same_depth_you_still_bump_into_each_other) {
+    Game g = FlatGame();
+    Place(g, { 600, 460 }, { 700, 460 });
+    g.yetis.timer = 1000.0f;
+    SetPlayerInput(g.p1, Walk(1, 0));
+    Run(g, 1.0f);
+    CHECK(g.p1.body.pos.x < g.p2.body.pos.x);
+}
+
+TEST(a_wolf_at_another_depth_cant_bite_but_follows_you_in) {
+    Game g = WolfGame({ 600, 460 }, { 640, 460 }, 590);
+    g.p1.body.z = g.p1.body.prevZ = cfg::DEPTH - cfg::DEPTH_PAD;  // both at the back
+    g.p2.body.z = g.p2.body.prevZ = cfg::DEPTH - cfg::DEPTH_PAD;
+    ResetChain(g.chain, g.p1.body.pos, g.p2.body.pos, g.p1.body.z, g.p2.body.z);
+    g.wolves.wolves[0].z = cfg::DEPTH_PAD;                        // the wolf at the front
+    g.wolves.wolves[0].state = WolfState::Chase;
+    StepGame(g);
+    CHECK(g.wolves.bites == 0);  // right under you, but in front of you
+    for (int i = 0; i < 120 * 3 && g.wolves.bites == 0; i++) StepGame(g);
+    CHECK(g.wolves.bites == 1);  // it came back for you
+}
+
+TEST(stepping_aside_dodges_a_gull_bomb) {
+    Game g = FlatGame();
+    Place(g, { 600, 460 }, { 640, 460 });
+    FartBomb b;
+    b.pos = { 600, 300 };
+    b.vel = { 0, 0 };
+    b.z = cfg::DEPTH_PAD;  // falling at the front, P1 at the middle... then the back
+    g.gulls.bombs.push_back(b);
+    g.p1.body.z = g.p1.body.prevZ = cfg::DEPTH - cfg::DEPTH_PAD;
+    Run(g, 1.0f);
+    CHECK(g.gulls.hits == 0);
 }

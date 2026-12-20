@@ -7,6 +7,17 @@
 #include "sprites.h"
 #include "coop.h"
 #include "raymath.h"
+#include "rlgl.h"
+#include "depthview.h"
+
+#include <algorithm>
+#include <vector>
+
+// A body as it's seen (depth view): moved up by how far back it is.
+static void ProjectBody(Body& b) {
+    b.pos = Projected(b.pos, b.z);
+    b.prev = Projected(b.prev, b.z);
+}
 
 Player& PlayerAt(Game& g, int i) {
     Player* all[MAX_PLAYERS] = { &g.p1, &g.p2, &g.p3, &g.p4 };
@@ -55,7 +66,9 @@ void SetPlayerCount(Game& g, int count) {
         p.skin = FreeSkin(g, i);
         p.gear = g.p1.gear;  // the company's gear is everyone's
         ResetPlayer(p, pos);
-        ResetChain(ChainAt(g, i - 1), prev.body.pos, p.body.pos);
+        p.body.z = prev.body.z;
+        ResetPlayer(p, p.body.pos);
+        ResetChain(ChainAt(g, i - 1), prev.body.pos, p.body.pos, prev.body.z, p.body.z);
     }
     g.playerCount = count;
 }
@@ -64,9 +77,10 @@ static void SetupPlayers(Game& g) {
     g.p1.color = { 220, 70, 60, 255 };
     g.p1.skin = SKIN_RUDY;
     g.p2.skin = SKIN_BO;
-    g.p1.controls = { KEY_A, KEY_D, KEY_W, KEY_LEFT_SHIFT, KEY_S, 0, KEY_E };
+    // W/S and Up/Down walk into and out of the screen, so jump moved to Space / Right Shift.
+    g.p1.controls = { KEY_A, KEY_D, KEY_SPACE, KEY_LEFT_SHIFT, KEY_Q, 0, KEY_E, KEY_W, KEY_S };
     g.p2.color = { 60, 120, 220, 255 };
-    g.p2.controls = { KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_RIGHT_SHIFT, KEY_DOWN, 1, KEY_ENTER };
+    g.p2.controls = { KEY_LEFT, KEY_RIGHT, KEY_RIGHT_SHIFT, KEY_SLASH, KEY_PERIOD, 1, KEY_ENTER, KEY_UP, KEY_DOWN };
     // Players 3 and 4: gamepads 3 and 4 (or someone joined over the network).
     g.p3.color = { 80, 175, 90, 255 };
     g.p3.skin = SKIN_BJORN;
@@ -97,9 +111,10 @@ void ResetGame(Game& g) {
     for (int i = 0; i < n; i++) {
         Player& p = PlayerAt(g, i);
         if (i >= 2) { p.gear = g.p1.gear; }
+        p.body.z = cfg::DEPTH_MID;
         ResetPlayer(p, { spawn.x + (i - (n - 1) * 0.5f) * gap, spawn.y });
     }
-    for (int k = 0; k + 1 < n; k++) ResetChain(ChainAt(g, k), PlayerAt(g, k).body.pos, PlayerAt(g, k + 1).body.pos);
+    for (int k = 0; k + 1 < n; k++) ResetChain(ChainAt(g, k), PlayerAt(g, k).body.pos, PlayerAt(g, k + 1).body.pos, PlayerAt(g, k).body.z, PlayerAt(g, k + 1).body.z);
     g.kaboomers.clear();
     for (Vector2 k : g.mountain.level.kaboomerSpawns) g.kaboomers.push_back(MakeKaboomer(k));
     g.plants = MakePlants(g.mountain.level.plantSpawns);
@@ -131,7 +146,7 @@ void StepGame(Game& g) {
     // A pulled-tight chain means you swing on it in the air.
     bool taut[MAX_PLAYERS] = {};
     for (int k = 0; k + 1 < n; k++) {
-        if (Vector2Distance(ps[k].body.pos, ps[k + 1].body.pos) >= chains[k]->length * 0.97f) taut[k] = taut[k + 1] = true;
+        if (BodyDistance(ps[k].body, ps[k + 1].body) >= chains[k]->length * 0.97f) taut[k] = taut[k + 1] = true;
     }
     for (int i = 0; i < n; i++) PlayerPreStep(ps[i], level, taut[i], dt);
     UpdateWolves(g.wolves, ps, g.items, level, dt);
@@ -144,7 +159,7 @@ void StepGame(Game& g) {
         const Player* p = ps.p[i];
         if (!p->justFarted) continue;
         Vector2 back = Vector2Normalize(Vector2Negate(p->body.vel));
-        Vector2 rear = Vector2Add(p->body.pos, Vector2Scale(back, cfg::PLAYER_SIZE * 0.5f));
+        Vector2 rear = Projected(Vector2Add(p->body.pos, Vector2Scale(back, cfg::PLAYER_SIZE * 0.5f)), p->body.z);  // clouds are drawn as seen
         SpawnFart(g.effects, rear, back);
     }
     for (int i = 0; i < n; i++) ps[i].contacts = {};
@@ -232,7 +247,7 @@ void UpdateSeats(Game& g, const bool gamepadConnected[MAX_PLAYERS]) {
     }
     if (moved) {  // re-link the chain between players who are now neighbours
         for (int k = 0; k + 1 < g.playerCount; k++)
-            ResetChain(ChainAt(g, k), PlayerAt(g, k).body.pos, PlayerAt(g, k + 1).body.pos);
+            ResetChain(ChainAt(g, k), PlayerAt(g, k).body.pos, PlayerAt(g, k + 1).body.pos, PlayerAt(g, k).body.z, PlayerAt(g, k + 1).body.z);
     }
 }
 
@@ -279,20 +294,105 @@ void DrawGame(const Game& g) {
     DrawMountainBackground(g.mountain);  // sky and distant mountains (Josefine)
 
     BeginMode2D(PixelCamera(g.mountain));  // whole pixels: no seams (Josefine)
-    DrawMountainWorld(g.mountain);
+    const Level& level = g.mountain.level;
+    DrawFloorTops(level, PixelCamera(g.mountain), cfg::SCREEN_W, cfg::SCREEN_H);
+
+    // Things that lie on the floors (full depth): drawn halfway back.
+    rlPushMatrix();
+    rlTranslatef(0.0f, -cfg::DEPTH_MID * cfg::DEPTH_VIEW, 0.0f);
     DrawPads(g.pads);
     DrawPlants(g.plants);
+    rlPopMatrix();
+
+    // Everything that moves is drawn where it is seen: further back is higher up.
     const PlayerList ps = Players(g);
-    DrawItems(g.items, ps);
+    Player view[MAX_PLAYERS];
+    PlayerList pv;
+    pv.count = ps.count;
+    for (int i = 0; i < ps.count; i++) {
+        view[i] = ps[i];
+        ProjectBody(view[i].body);
+        view[i].swingAnchor = Projected(view[i].swingAnchor, view[i].body.z);
+        view[i].gripPos = Projected(view[i].gripPos, view[i].body.z);
+        pv.p[i] = &view[i];
+    }
+    Chain chainView[MAX_PLAYERS - 1];
+    Chain* chains[MAX_PLAYERS - 1] = { &chainView[0], &chainView[1], &chainView[2] };
+    for (int k = 0; k + 1 < ps.count; k++) {
+        chainView[k] = ChainAt(g, k);
+        for (Body& link : chainView[k].links) ProjectBody(link);
+    }
+
+    // Shadows first, on the floors.
+    for (int i = 0; i < ps.count; i++) DrawDepthShadow(level, Vector2Add(ps[i].body.pos, { 0, PlayerSize(ps[i]) * 0.5f }), ps[i].body.z, PlayerSize(ps[i]) * 1.1f);
+    for (const Kaboomer& k : g.kaboomers) if (k.state != KaboomerState::Exploded) DrawDepthShadow(level, Vector2Add(k.pos, { 0, cfg::KABOOMER_SIZE * 0.5f }), k.z, cfg::KABOOMER_SIZE);
+    for (const Wolf& w : g.wolves.wolves) DrawDepthShadow(level, Vector2Add(w.pos, { 0, cfg::WOLF_H * 0.5f }), w.z, cfg::WOLF_W);
+    for (const Yeti& y : g.yetis.yetis) DrawDepthShadow(level, Vector2Add(y.pos, { 0, cfg::YETI_H * 0.5f }), y.z, cfg::YETI_W);
+    for (const Gull& gl : g.gulls.gulls) DrawDepthShadow(level, gl.pos, gl.z, 26.0f);
+    for (const FartBomb& b : g.gulls.bombs) DrawDepthShadow(level, b.pos, b.z, 12.0f);
+    for (const Arrow& a : g.items.arrows) if (!a.stuck) DrawDepthShadow(level, a.pos, a.z, 14.0f);
+
+    // Back to front.
+    enum Kind { PLAYER, CHAIN, KABOOMER, WOLF, YETI, GULL };
+    struct Drawn { float z; Kind kind; int index; };
+    std::vector<Drawn> order;
+    for (int i = 0; i < ps.count; i++) order.push_back({ ps[i].body.z, PLAYER, i });
+    for (int k = 0; k + 1 < ps.count; k++) order.push_back({ (ps[k].body.z + ps[k + 1].body.z) * 0.5f + 0.01f, CHAIN, k });  // just behind the players
+    for (int i = 0; i < (int)g.kaboomers.size(); i++) order.push_back({ g.kaboomers[i].z, KABOOMER, i });
+    for (int i = 0; i < (int)g.wolves.wolves.size(); i++) order.push_back({ g.wolves.wolves[i].z, WOLF, i });
+    for (int i = 0; i < (int)g.yetis.yetis.size(); i++) order.push_back({ g.yetis.yetis[i].z, YETI, i });
+    for (int i = 0; i < (int)g.gulls.gulls.size(); i++) order.push_back({ g.gulls.gulls[i].z, GULL, i });
+    std::stable_sort(order.begin(), order.end(), [](const Drawn& a, const Drawn& b) { return a.z > b.z; });
+    for (const Drawn& d : order) {
+        switch (d.kind) {
+            case PLAYER: DrawPlayer(view[d.index]); break;
+            case CHAIN:  DrawChain(chainView[d.index], view[d.index].body, view[d.index + 1].body); break;
+            case KABOOMER: {
+                Kaboomer k = g.kaboomers[d.index];
+                k.pos = Projected(k.pos, k.z);
+                k.lookAt = Projected(k.lookAt, k.z);
+                DrawKaboomer(k);
+                break;
+            }
+            case WOLF: {  // one at a time, so it can sit between others
+                Wolves one = g.wolves;
+                one.wolves = { g.wolves.wolves[d.index] };
+                one.wolves[0].pos = Projected(one.wolves[0].pos, one.wolves[0].z);
+                DrawWolves(one);
+                break;
+            }
+            case YETI: {
+                Yetis one = g.yetis;
+                one.yetis = { g.yetis.yetis[d.index] };
+                one.yetis[0].pos = Projected(one.yetis[0].pos, one.yetis[0].z);
+                DrawYetis(one);
+                break;
+            }
+            case GULL: {
+                Gulls one = g.gulls;
+                one.gulls = { g.gulls.gulls[d.index] };
+                one.gulls[0].pos = Projected(one.gulls[0].pos, one.gulls[0].z);
+                one.bombs.clear();
+                DrawGulls(one);
+                break;
+            }
+        }
+    }
+    Gulls bombs = g.gulls;  // the fart bombs, without the gulls
+    bombs.gulls.clear();
+    for (FartBomb& b : bombs.bombs) b.pos = Projected(b.pos, b.z);
+    DrawGulls(bombs);
+    DrawCoop(pv, chains);
+
+    Items items = g.items;  // arrows where they're seen, pickups on the floor
+    for (Arrow& a : items.arrows) a.pos = Projected(a.pos, a.z);
+    for (ItemSpawn& sp : items.spawns) sp.pos = Projected(sp.pos, cfg::DEPTH_MID);
+    for (int i = 0; i < ps.count; i++) items.lash[i].tip = Projected(items.lash[i].tip, ps[i].body.z);
+    DrawItems(items, pv);
     DrawEffects(g.effects);
-    for (const Kaboomer& k : g.kaboomers) DrawKaboomer(k);
-    DrawGulls(g.gulls);
-    DrawWolves(g.wolves);
-    DrawYetis(g.yetis);
-    Chain* chains[MAX_PLAYERS - 1] = { const_cast<Chain*>(&g.chain), const_cast<Chain*>(&g.chain23), const_cast<Chain*>(&g.chain34) };
-    for (int k = 0; k + 1 < ps.count; k++) DrawChain(*chains[k], ps[k].body, ps[k + 1].body);
-    DrawCoop(ps, chains);
-    for (int i = 0; i < ps.count; i++) DrawPlayer(ps[i]);
+
+    // The rock's front faces last: they're in front of everything (Josefine's tiles).
+    DrawMountainWorld(g.mountain);
     EndMode2D();
 
     DrawMountainHud(g.mountain, cfg::SCREEN_W, cfg::SCREEN_H);
@@ -301,8 +401,8 @@ void DrawGame(const Game& g) {
         // Short lines so the help fits on screen with the chunky pixel font (Josefine).
         Color c = g.mountain.level.theme == "night" ? LIGHTGRAY : DARKGRAY;
         const int lh = UILineHeight(18);
-        DrawUI("P1: A/D W   LShift grip/climb   S push/grab   E use", 20, 16, 18, c);
-        DrawUI("P2: arrows   RShift grip/climb   Down push/grab   Enter use", 20, 16 + lh, 18, c);
+        DrawUI("P1: WASD walk (W/S in and out)   Space jump   LShift grip   Q push/grab   E use", 20, 16, 18, c);
+        DrawUI("P2: arrows walk   RShift jump   - grip   . push/grab   Enter use", 20, 16 + lh, 18, c);
         DrawUI("R checkpoint   L reload   Esc pause   M levels   F1 debug (then Y yeti, U wolf)", 20, 16 + 2 * lh, 18, c);
     }
     if (g.debug) {

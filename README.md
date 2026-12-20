@@ -54,13 +54,21 @@ appear next to the last player in the chain (and leave when unplugged).
 
 ## Controls
 
-| Player | Move | Jump | Grip (hold) | Push / grab | Use item |
-|--------|------|------|-------------|-------------|----------|
-| P1 (red)  | A / D | W | Left Shift | S | E |
-| P2 (blue) | ← / → | ↑ | Right Shift | ↓ | Enter |
+| Player | Move | In / out of the screen | Jump | Grip (hold) | Push / grab | Use item |
+|--------|------|------------------------|------|-------------|-------------|----------|
+| P1 (red)  | A / D | W / S | Space | Left Shift | Q | E |
+| P2 (blue) | ← / → | ↑ / ↓ | Right Shift | - | . | Enter |
 
-Gamepads work too: left stick / d-pad to move, A to jump, RB / RT / X to grip,
-B / LB to push or grab, Y to use an item.
+Gamepads work too: left stick / d-pad to move (up/down: in and out of the
+screen), A to jump, RB / RT / X to grip, B / LB to push or grab, Y to use an item.
+
+**Depth:** every ledge is a floor you can walk around on, into the screen and
+back out (W/S, ↑/↓). We look at it from the side and a bit from above:
+further back is drawn higher up, and the shadow under everyone shows how far
+back they are. Players at different depths walk past each other, and you can
+step aside to dodge a wolf, a Kaboomer or a fart bomb (they follow you in and
+out, though). Rock fills the whole depth, so walls, ledges and chasms work as
+before.
 
 **Bow and whip** (`B` / `W` in the level): walk over one to pick it up. You
 carry one at a time; it runs out (5 arrows / 8 lashes) and comes back at its

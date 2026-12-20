@@ -58,12 +58,13 @@ static bool SendTo(NetPeer& p, NetMsg type, const void* data, size_t len) {
 // Input on the wire: move as a float, then the buttons as bits.
 struct WireInput {
     float move;
+    float depth;
     uint8_t buttons;
 };
 enum : uint8_t { B_JUMP = 1, B_GRIP = 2, B_INTERACT_PRESSED = 4, B_INTERACT_HELD = 8, B_USE_PRESSED = 16, B_USE_HELD = 32 };
 
 static WireInput Pack(const PlayerInput& in) {
-    WireInput w = { in.move, 0 };
+    WireInput w = { in.move, in.depth, 0 };
     if (in.jumpPressed) w.buttons |= B_JUMP;
     if (in.gripHeld) w.buttons |= B_GRIP;
     if (in.interactPressed) w.buttons |= B_INTERACT_PRESSED;
@@ -159,6 +160,7 @@ static void ReadInput(const std::vector<uint8_t>& payload, PlayerInput& in) {
     WireInput w;
     memcpy(&w, payload.data(), sizeof(w));
     in.move = std::isfinite(w.move) ? fmaxf(-1.0f, fminf(1.0f, w.move)) : 0.0f;
+    in.depth = std::isfinite(w.depth) ? fmaxf(-1.0f, fminf(1.0f, w.depth)) : 0.0f;
     in.gripHeld = w.buttons & B_GRIP;
     in.interactHeld = w.buttons & B_INTERACT_HELD;
     in.useHeld = w.buttons & B_USE_HELD;
@@ -322,6 +324,7 @@ PlayerInput ReadJoinedInput(const Game& g) {
     PlayerInput b = ReadPlayerInput(g.p2.controls);
     PlayerInput in;
     in.move = fabsf(a.move) >= fabsf(b.move) ? a.move : b.move;
+    in.depth = fabsf(a.depth) >= fabsf(b.depth) ? a.depth : b.depth;
     in.jumpPressed = a.jumpPressed || b.jumpPressed;
     in.gripHeld = a.gripHeld || b.gripHeld;
     in.interactPressed = a.interactPressed || b.interactPressed;
@@ -334,8 +337,8 @@ PlayerInput ReadJoinedInput(const Game& g) {
 void PrepareJoinedGame(Game& g) {
     g = Game{};
     // Controls to read keys with until the first level arrives (then InitGame sets the same).
-    g.p1.controls = { KEY_A, KEY_D, KEY_W, KEY_LEFT_SHIFT, KEY_S, 0, KEY_E };
-    g.p2.controls = { KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_RIGHT_SHIFT, KEY_DOWN, 1, KEY_ENTER };
+    g.p1.controls = { KEY_A, KEY_D, KEY_SPACE, KEY_LEFT_SHIFT, KEY_Q, 0, KEY_E, KEY_W, KEY_S };
+    g.p2.controls = { KEY_LEFT, KEY_RIGHT, KEY_RIGHT_SHIFT, KEY_SLASH, KEY_PERIOD, 1, KEY_ENTER, KEY_UP, KEY_DOWN };
 }
 
 void DrawNetStatus(const NetPlay& net) {

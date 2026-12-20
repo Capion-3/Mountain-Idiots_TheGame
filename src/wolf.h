@@ -28,6 +28,7 @@ struct Wolf {
     int       facing = 1;
     float     runPhase = 0.0f;
     bool      grounded = false;
+    float     z = cfg::DEPTH_MID;  // depth (Bastian)
 };
 
 struct Wolves {

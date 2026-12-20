@@ -16,6 +16,7 @@ struct PlayerInput {
     bool  interactHeld    = false;
     bool  usePressed  = false;  // use item (bow / whip)
     bool  useHeld     = false;
+    float depth       = 0.0f;   // -1 (towards the front) .. 1 (further back)
 };
 
 enum class ItemKind { None = 0, Bow, Whip };
@@ -24,6 +25,7 @@ struct PlayerControls {
     KeyboardKey left, right, jump, grip, interact;
     int gamepad;  // used if a gamepad with this index is connected
     KeyboardKey use;
+    KeyboardKey back = KEY_NULL, front = KEY_NULL;  // walk into / out of the screen
 };
 
 struct Player {

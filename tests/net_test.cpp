@@ -214,3 +214,22 @@ TEST(three_join_over_the_network_and_play_players_2_to_4) {
     for (NetPlay& c : clients) NetShutdown(c);
     NetShutdown(host);
 }
+
+TEST(the_joined_player_walks_into_the_screen_too) {
+    NetPlay host, client;
+    host.port = client.port = TEST_PORT + 6;
+    CHECK(NetHostStart(host));
+    Game hostGame, clientGame;
+    const std::string level = "levels/level1.txt";
+    InitGame(hostGame, level.c_str());
+    PumpBoth(host, hostGame, client, clientGame, level, PlayerInput{}, 20);
+    float z0 = hostGame.p2.body.z;
+    PlayerInput back;
+    back.depth = 1.0f;
+    PumpBoth(host, hostGame, client, clientGame, level, back, 40);
+    CHECK(hostGame.p2.body.z > z0 + 20.0f);
+    PumpBoth(host, hostGame, client, clientGame, level, PlayerInput{}, 3);
+    CHECK(fabsf(clientGame.p2.body.z - hostGame.p2.body.z) < 10.0f);  // and the others see it
+    NetShutdown(client);
+    NetShutdown(host);
+}

@@ -71,7 +71,7 @@ void SpawnYetiNear(Yetis& yetis, Vector2 pos, int side, const Level& level) {
 static bool Overlaps(const Yeti& y, const Player& p) {
     float half = PlayerSize(p) * 0.5f;
     return fabsf(p.body.pos.x - y.pos.x) < cfg::YETI_W * 0.5f + half - 4.0f &&
-           fabsf(p.body.pos.y - y.pos.y) < cfg::YETI_H * 0.5f + half;
+           fabsf(p.body.pos.y - y.pos.y) < cfg::YETI_H * 0.5f + half && NearInDepth(y.z, p.body.z);
 }
 
 static Vector2 HoldPoint(const Yeti& y) {
@@ -167,6 +167,7 @@ void UpdateYetis(Yetis& yetis, const PlayerList& ps, Items& items, Effects& fx,
                 float dx = t.body.pos.x - y.pos.x;
                 if (fabsf(dx) > 6.0f) y.facing = dx > 0.0f ? 1 : -1;
                 targetVx = fabsf(dx) > 6.0f ? y.facing * cfg::YETI_SPEED : 0.0f;
+                y.z = ChaseDepth(y.z, t.body.z, cfg::YETI_SPEED, dt);  // and in depth
                 // A step or wall in the way: hop up.
                 Rectangle ahead = { y.pos.x + y.facing * (cfg::YETI_W * 0.5f) - (y.facing < 0 ? 4.0f : 0.0f),
                                     y.pos.y - 4.0f, 4.0f, cfg::YETI_H * 0.5f };
@@ -196,6 +197,7 @@ void UpdateYetis(Yetis& yetis, const PlayerList& ps, Items& items, Effects& fx,
                     y.jumped = true;
                     y.vel.y = -520.0f;
                     y.vel.x = Clamp((v.body.pos.x - y.pos.x) / 0.55f, -320.0f, 320.0f);
+                    y.z = v.body.z;  // lands right on them, depth too
                 } else if (y.jumped && y.timer >= 0.4f && y.grounded) {  // landed: STOMP
                     bool under = fabsf(v.body.pos.x - y.pos.x) < cfg::YETI_W * 0.5f + 12.0f &&
                                  fabsf(v.body.pos.y - (y.pos.y + cfg::YETI_H * 0.5f)) < cfg::PLAYER_SIZE + 10.0f;
@@ -241,6 +243,7 @@ void UpdateYetis(Yetis& yetis, const PlayerList& ps, Items& items, Effects& fx,
         if (y.held >= 0) {
             Player& h = *players[y.held];
             h.body.pos = h.body.prev = HoldPoint(y);
+            h.body.z = h.body.prevZ = y.z;
             h.body.vel = { 0.0f, 0.0f };
             h.body.invMass = 0.0f;
             h.gripping = false;
@@ -254,7 +257,7 @@ void UpdateYetis(Yetis& yetis, const PlayerList& ps, Items& items, Effects& fx,
         bool used = false;
         if (!a.stuck) {
             for (Yeti& y : yetis.yetis) {
-                bool hit = fabsf(a.pos.x - y.pos.x) < cfg::YETI_W * 0.5f && fabsf(a.pos.y - y.pos.y) < cfg::YETI_H * 0.5f;
+                bool hit = fabsf(a.pos.x - y.pos.x) < cfg::YETI_W * 0.5f && fabsf(a.pos.y - y.pos.y) < cfg::YETI_H * 0.5f && NearInDepth(a.z, y.z);
                 if (hit) { Stun(y, players); used = true; break; }
             }
         }
@@ -264,7 +267,7 @@ void UpdateYetis(Yetis& yetis, const PlayerList& ps, Items& items, Effects& fx,
     for (int i = 0; i < ps.count; i++) {
         if (items.lash[i].time < 0.15f) continue;
         for (Yeti& y : yetis.yetis) {
-            if (DistToSegment(y.pos, players[i]->body.pos, items.lash[i].tip) < cfg::YETI_W * 0.5f) {
+            if (DistToSegment(y.pos, players[i]->body.pos, items.lash[i].tip) < cfg::YETI_W * 0.5f && NearInDepth(y.z, players[i]->body.z)) {
                 float side = y.pos.x >= players[i]->body.pos.x ? 1.0f : -1.0f;
                 y.vel = { side * 350.0f, -200.0f };
             }

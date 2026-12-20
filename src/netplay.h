@@ -31,7 +31,7 @@ enum NetMsg : uint8_t {
     MSG_FULL = 6,      // host -> client: 4 players already, sorry
 };
 
-constexpr uint32_t NET_PROTOCOL_VERSION = 2;
+constexpr uint32_t NET_PROTOCOL_VERSION = 3;  // 3: depth
 constexpr float NET_SNAPSHOT_INTERVAL = 1.0f / 60.0f;
 
 // A game found on the local network (from the host's announcements).

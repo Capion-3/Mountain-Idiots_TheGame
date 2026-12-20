@@ -150,4 +150,15 @@ constexpr float KABOOMER_BLAST_RADIUS = 170.0f;  // players inside this get laun
 constexpr float KABOOMER_BLAST_POWER  = 1800.0f; // launch speed right at the center
 constexpr float KABOOMER_RESPAWN_TIME = 3.0f;
 
+// --- Depth (Bastian): every ledge is a floor you can walk around on, into the
+// screen. z = 0 is the front edge, z = DEPTH the back. Rock fills all of it.
+constexpr float DEPTH        = 100.0f;  // how deep the floors are
+constexpr float DEPTH_MID    = 50.0f;   // where everyone starts
+constexpr float DEPTH_PAD    = 14.0f;   // a player's middle stays this far from the edges
+constexpr float DEPTH_VIEW   = 0.4f;    // drawn this many px higher per px further back
+constexpr float DEPTH_SPEED  = 220.0f;  // top walking speed in and out of the screen
+constexpr float DEPTH_ACCEL  = 1800.0f;
+constexpr float DEPTH_AIR_ACCEL = 600.0f;
+constexpr float DEPTH_HIT    = 30.0f;   // things this close in depth can hit each other
+
 }  // namespace cfg

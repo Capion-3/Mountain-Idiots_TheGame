@@ -31,6 +31,7 @@ struct Yeti {
     YetiAttack attack = YetiAttack::Random;  // what it does after a catch (tests can pick one)
     int       stompTarget = -1;   // the player it's about to stomp
     bool      jumped = false;     // Stomp: has it jumped yet
+    float     z = cfg::DEPTH_MID; // depth (Bastian)
 };
 
 struct Yetis {

@@ -940,9 +940,10 @@ static void DrawControlsTable() {
     DrawUI("Player 2", xP2, top, size, p2);
     const char* rows[][3] = {
         { "Move",                     "A / D",       "Left / Right" },
-        { "Jump",                     "W",           "Up" },
-        { "Grip (+ into wall: climb)", "Left Shift",  "Right Shift" },
-        { "Push / grab / haul up",    "S",           "Down" },
+        { "In / out of the screen",   "W / S",       "Up / Down" },
+        { "Jump",                     "Space",       "Right Shift" },
+        { "Grip (+ into wall: climb)", "Left Shift",  "-" },
+        { "Push / grab / haul up",    "Q",           "." },
         { "Use item (bow, whip)",     "E",           "Enter" },
     };
     int y = top + rowH + 6;

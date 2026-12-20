@@ -8,12 +8,14 @@
 // Shove `to` away from `from`, aimed upward. Standing on your partner's head
 // and getting pushed from below is a boost straight up.
 static void Push(const Player& from, Player& to) {
-    Vector2 dir = Vector2Subtract(to.body.pos, from.body.pos);
-    if (Vector2Length(dir) < 0.001f) dir = { 0.0f, -1.0f };
-    dir = Vector2Normalize(dir);
-    dir.y -= cfg::PUSH_LIFT;
-    dir = Vector2Normalize(dir);
-    to.body.vel = Vector2Add(to.body.vel, Vector2Scale(dir, cfg::PUSH_SPEED));
+    float dx = to.body.pos.x - from.body.pos.x, dy = to.body.pos.y - from.body.pos.y, dz = to.body.z - from.body.z;
+    float len = sqrtf(dx * dx + dy * dy + dz * dz);
+    if (len < 0.001f) { dx = 0.0f; dy = -1.0f; dz = 0.0f; len = 1.0f; }
+    dx /= len; dy /= len; dz /= len;
+    dy -= cfg::PUSH_LIFT;
+    len = sqrtf(dx * dx + dy * dy + dz * dz);
+    to.body.vel = Vector2Add(to.body.vel, Vector2Scale({ dx, dy }, cfg::PUSH_SPEED / len));
+    to.body.vz += dz * cfg::PUSH_SPEED / len;
 }
 
 // While the button is held you hold on to your partner (grabbing starts the
@@ -27,12 +29,12 @@ static void UpdateOne(const PlayerList& ps, int i, float dt) {
         target = -1;
         for (int j = 0; j < ps.count; j++) {
             if (j == i) continue;
-            if (target < 0 || Vector2Distance(me.body.pos, ps[j].body.pos) < Vector2Distance(me.body.pos, ps[target].body.pos)) target = j;
+            if (target < 0 || BodyDistance(me.body, ps[j].body) < BodyDistance(me.body, ps[target].body)) target = j;
         }
     }
     if (target < 0) { me.grabbing = false; return; }
     Player& other = ps[target];
-    float dist = Vector2Distance(me.body.pos, other.body.pos);
+    float dist = BodyDistance(me.body, other.body);
     bool inReach = dist <= cfg::INTERACT_REACH;
 
     if (me.interactPending) {  // button just went down: start timing
@@ -70,7 +72,7 @@ static bool WantsToHaul(const PlayerList& ps, int i) {
     bool anchored = me.gripping || me.contacts.ground;
     bool outOfReach = false;
     for (int j : { i - 1, i + 1 })
-        if (j >= 0 && j < ps.count && Vector2Distance(me.body.pos, ps[j].body.pos) > cfg::INTERACT_REACH) outOfReach = true;
+        if (j >= 0 && j < ps.count && BodyDistance(me.body, ps[j].body) > cfg::INTERACT_REACH) outOfReach = true;
     return anchored && me.input.interactHeld && me.interactArmed && !me.grabbing && outOfReach;
 }
 
@@ -113,13 +115,17 @@ void UpdateHaul(Chain* const* chains, const PlayerList& ps, float dt) {
 static void SolveGrabPair(Player& a, Player& b, float rest) {
     float w = a.body.invMass + b.body.invMass;
     Vector2 d = Vector2Subtract(b.body.pos, a.body.pos);
-    float len = Vector2Length(d);
+    float dz = b.body.z - a.body.z;
+    float len = BodyDistance(a.body, b.body);
     if (w <= 0.0f || len < 0.0001f) return;
 
     // A stiff hand-hold: both further apart and closer than `rest` get corrected.
-    Vector2 corr = Vector2Scale(d, (len - rest) / len / w);
+    float k = (len - rest) / len / w;
+    Vector2 corr = Vector2Scale(d, k);
     a.body.pos = Vector2Add(a.body.pos, Vector2Scale(corr, a.body.invMass));
     b.body.pos = Vector2Subtract(b.body.pos, Vector2Scale(corr, b.body.invMass));
+    a.body.z += dz * k * a.body.invMass;
+    b.body.z -= dz * k * b.body.invMass;
 }
 
 void SolveGrab(const PlayerList& ps) {
@@ -140,7 +146,8 @@ void CarryRider(Player& a, Player& b) {
     Player& bottom = (a.body.pos.y < b.body.pos.y) ? b : a;
     float dx = fabsf(top.body.pos.x - bottom.body.pos.x);
     float dy = bottom.body.pos.y - top.body.pos.y;
-    bool stacked = dx < size - 1.0f && dy > size - 2.0f && dy < size + 1.0f;
+    float dz = fabsf(top.body.z - bottom.body.z);
+    bool stacked = dx < size - 1.0f && dz < size - 1.0f && dy > size - 2.0f && dy < size + 1.0f;
     if (!stacked || top.gripping || top.body.invMass <= 0.0f) return;
     // When your partner jumps (or gets lifted) you go up with them.
     float bottomUp = bottom.body.pos.y - bottom.body.prev.y;
@@ -151,16 +158,28 @@ void CarryRider(Player& a, Player& b) {
     float bottomMoved = bottom.body.pos.x - bottom.body.prev.x;
     float topMoved = top.body.pos.x - top.body.prev.x;
     top.body.pos.x += bottomMoved - topMoved;
+    if (top.input.depth == 0.0f) top.body.z += (bottom.body.z - bottom.body.prevZ) - (top.body.z - top.body.prevZ);
 }
 
 PlayerTouch CollidePlayers(Player& a, Player& b) {
     PlayerTouch touch;
     const float size = (PlayerSize(a) + PlayerSize(b)) * 0.5f;  // center distance when touching
     Vector2 d = Vector2Subtract(b.body.pos, a.body.pos);
+    float dz = b.body.z - a.body.z;
     float overlapX = size - fabsf(d.x);
     float overlapY = size - fabsf(d.y);
-    if (overlapX <= 0.0f || overlapY <= 0.0f) return touch;
+    float overlapZ = size - fabsf(dz);
+    if (overlapX <= 0.0f || overlapY <= 0.0f || overlapZ <= 0.0f) return touch;  // passing in front of / behind each other
 
+    if (overlapZ < overlapX && overlapZ < overlapY) {
+        // One just in front of the other: step apart in depth.
+        float wa = a.body.invMass, wb = b.body.invMass;
+        if (wa + wb <= 0.0f) return touch;
+        float s = (dz < 0.0f) ? -1.0f : 1.0f;
+        a.body.z -= s * overlapZ * wa / (wa + wb);
+        b.body.z += s * overlapZ * wb / (wa + wb);
+        return touch;  // (no x/y normal to limit)
+    }
     if (overlapX < overlapY) {
         // Side by side: push apart, the lighter-held one moves more.
         float wa = a.body.invMass, wb = b.body.invMass;
@@ -182,6 +201,7 @@ PlayerTouch CollidePlayers(Player& a, Player& b) {
         top.contacts.ground = true;   // you can walk and jump on your partner's head
         top.contacts.onPartner = true;
         top.contacts.platformVx = bottom.gripping ? 0.0f : bottom.body.vel.x;
+        top.contacts.platformVz = bottom.gripping ? 0.0f : bottom.body.vz;
         bottom.contacts.ceiling = true;
         bottom.contacts.carrying = true;
         touch = { true, { 0.0f, (d.y > 0.0f) ? 1.0f : -1.0f } };
