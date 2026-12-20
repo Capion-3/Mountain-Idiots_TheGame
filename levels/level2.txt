@@ -1,6 +1,12 @@
-@theme day
-@job Carry a selfie stick to the top (don't ask)
+@job Carry a selfie stick to the top. Don't ask.
 @client An influencer
+@cargo selfie
+@quote My followers need content NOW.
+@review1 Unfollowed.
+@review2 Mid. 4 likes.
+@review3 Viral!! You're in my vlog!
+@yeti off
+@theme day
 @pay 200
 @par 100
 @stars 1

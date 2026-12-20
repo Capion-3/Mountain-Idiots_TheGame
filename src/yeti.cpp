@@ -1,4 +1,5 @@
 #include "yeti.h"
+#include "sprites.h"  // pixel art (Josefine)
 #include "font.h"  // the game's pixel font (Josefine)
 
 #include <cmath>
@@ -137,7 +138,9 @@ void UpdateYetis(Yetis& yetis, const PlayerList& ps, Items& items, Effects& fx,
 
     // Now and then a new one shows up (one at a time).
     yetis.timer -= dt;
-    if (yetis.timer <= 0.0f) {
+    if (yetis.timer <= 0.0f && level.yetiOff) {
+        yetis.timer = 5.0f;  // "@yeti off" in the level file: none here (Josefine)
+    } else if (yetis.timer <= 0.0f) {
         Vector2 spot;
         float nearY = 0.0f;
         for (int i = 0; i < ps.count; i++) nearY += ps[i].body.pos.y / ps.count;
@@ -293,6 +296,24 @@ void DrawYetis(const Yetis& yetis) {
     for (const Yeti& y : yetis.yetis) {
         float w = cfg::YETI_W, h = cfg::YETI_H;
         float x0 = y.pos.x - w * 0.5f, y0 = y.pos.y - h * 0.5f;
+        if (Sprites().loaded) {  // pixel art (Josefine); the shapes below are the fallback
+            const SpriteSet& art = Sprites();
+            YetiArt frame = y.state == YetiState::Stunned ? YetiArt::Stunned
+                          : (y.state == YetiState::Hold || y.state == YetiState::Roar || y.state == YetiState::Stomp) ? YetiArt::ArmsUp
+                          : (sinf(y.walkPhase * 6.0f) > 0.0f ? YetiArt::WalkA : YetiArt::WalkB);
+            DrawArtFeet(art.yeti[(int)frame], { y.pos.x, y0 + h }, y.facing);
+            if (y.state == YetiState::Stunned) {  // little stars circling its head
+                float t = (float)GetTime() * 4.0f;
+                for (int i = 0; i < 3; i++) {
+                    float a = t + i * 2.1f;
+                    Vector2 c = { roundf(y.pos.x + cosf(a) * 20.0f), roundf(y0 - 6.0f + sinf(a) * 5.0f) };
+                    DrawRectangle((int)c.x - 2, (int)c.y - 2, 4, 4, { 246, 196, 83, 255 });
+                }
+            }
+            if (y.state == YetiState::Roar && y.timer < 0.8f)
+                DrawUI("ROAR!", (int)(y.pos.x - MeasureUI("ROAR!", 18) / 2), (int)(y0 - 30), 18, RAYWHITE);
+            continue;
+        }
         float step = sinf(y.walkPhase * 6.0f) * 5.0f;
 
         // Legs.

@@ -27,6 +27,11 @@ TileArt TileArtAt(const Level& level, int col, int row) {
     bool top = !IsSolidTile(level, col, row - 1);
     bool left = !IsSolidTile(level, col - 1, row);
     bool right = !IsSolidTile(level, col + 1, row);
+    if (level.theme == "cave") {  // bare stone with a little moss: no snow inside the mountain
+        if (top && left && !right) return TileArt::CaveCornerLeft;
+        if (top && right && !left) return TileArt::CaveCornerRight;
+        if (top) return TileArt::CaveTop;
+    }
     if (top && left && !right) return TileArt::SnowCornerLeft;
     if (top && right && !left) return TileArt::SnowCornerRight;
     if (top) return TileArt::SnowTop;
@@ -138,7 +143,32 @@ void LoadSprites() {
     for (int i = 0; i < SKIN_COUNT; i++)
         for (int f = 0; f < (int)PlayerFrame::Count; f++)
             s.skins[i].frames[f] = LoadArt((std::string("characters/") + names[i] + "/" + frames[f]).c_str(), ok);
+    const char* yeti[4] = { "walk_a", "walk_b", "arms_up", "stunned" };
+    for (int i = 0; i < 4; i++) s.yeti[i] = LoadArt((std::string("enemies/yeti/") + yeti[i]).c_str(), ok);
+    const char* wolf[5] = { "run_a", "run_b", "stand", "howl", "scared" };
+    for (int i = 0; i < 5; i++) s.wolf[i] = LoadArt((std::string("enemies/wolf/") + wolf[i]).c_str(), ok);
+    const char* gull[3] = { "wings_up", "wings_down", "knocked_out" };
+    for (int i = 0; i < 3; i++) s.gull[i] = LoadArt((std::string("enemies/gull/") + gull[i]).c_str(), ok);
+    s.fartBomb = LoadArt("effects/fart_bomb", ok);
+    s.bow = LoadArt("items/bow", ok); s.whip = LoadArt("items/whip", ok); s.arrow = LoadArt("items/arrow", ok);
+    s.helicopter = LoadArt("decor/helicopter", ok);
+    s.corkBoard = LoadArt("ui/cork_board", ok); s.note = LoadArt("ui/note", ok); s.noteLocked = LoadArt("ui/note_locked", ok);
+    s.wallWood = LoadArt("ui/wall_wood", ok);   s.shelf = LoadArt("ui/shelf", ok); s.tag = LoadArt("ui/tag", ok);
+    const char* cargo[5] = { "pizza", "selfie", "flag", "cocoa", "lamp" };
+    for (int i = 0; i < 5; i++) s.cargo[i] = LoadArt((std::string("items/cargo/") + cargo[i]).c_str(), ok);
+    const char* clients[5] = { "hiker", "influencer", "boss", "watcher", "director" };
+    for (int i = 0; i < 5; i++) s.clients[i] = LoadArt((std::string("characters/clients/") + clients[i]).c_str(), ok);
+    s.crystal = LoadArt("decor/crystal", ok);   s.stalactite = LoadArt("decor/stalactite", ok);
+    s.tiles[(int)TileArt::CaveTop]         = LoadArt("tiles/cave_top", ok);
+    s.tiles[(int)TileArt::CaveCornerLeft]  = LoadArt("tiles/cave_corner_left", ok);
+    s.tiles[(int)TileArt::CaveCornerRight] = LoadArt("tiles/cave_corner_right", ok);
     s.loaded = ok;
+}
+
+void DrawArtFeet(Texture2D tex, Vector2 feet, int facing, Color tint) {
+    if (tex.id == 0) return;
+    Vector2 topLeft = { roundf(feet.x - tex.width * ART_SCALE * 0.5f), roundf(feet.y - tex.height * ART_SCALE) };
+    DrawArt(tex, topLeft, facing < 0, tint);
 }
 
 void UnloadSprites() {
@@ -156,6 +186,14 @@ void UnloadSprites() {
                           &s.star[0], &s.star[1], &s.coin, &s.cabin, &s.gearIcon[0], &s.gearIcon[1],
                           &s.gearIcon[2], &s.gearIcon[3], &s.gearIcon[4], &s.button, &s.buttonHi, &s.panel })
         unload(*t);
+    for (Texture2D& t : s.yeti) unload(t);
+    for (Texture2D& t : s.wolf) unload(t);
+    for (Texture2D& t : s.gull) unload(t);
+    unload(s.fartBomb); unload(s.bow); unload(s.whip); unload(s.arrow); unload(s.helicopter);
+    for (Texture2D& t : s.cargo) unload(t);
+    for (Texture2D& t : s.clients) unload(t);
+    unload(s.crystal); unload(s.stalactite);
+    for (Texture2D* t : { &s.corkBoard, &s.note, &s.noteLocked, &s.wallWood, &s.shelf, &s.tag }) unload(*t);
     s.crumble[0] = {};  // was unloaded as tiles[Crumble]
     for (auto& kv : g_backgrounds)
         for (Texture2D& t : kv.second) UnloadTexture(t);
@@ -166,16 +204,19 @@ void UnloadSprites() {
 Color ThemeSkyTop(const std::string& theme) {
     if (theme == "dusk")  return { 118, 104, 170, 255 };
     if (theme == "night") return { 18, 22, 52, 255 };
+    if (theme == "cave")  return { 30, 24, 28, 255 };
     return { 166, 206, 236, 255 };
 }
 Color ThemeSkyBottom(const std::string& theme) {
     if (theme == "dusk")  return { 246, 176, 138, 255 };
     if (theme == "night") return { 56, 60, 104, 255 };
+    if (theme == "cave")  return { 58, 46, 44, 255 };
     return { 218, 234, 246, 255 };
 }
 Color ThemeRidge(const std::string& theme, int layer) {
     if (theme == "dusk")  return layer == 0 ? Color{ 182, 140, 168, 255 } : Color{ 140, 108, 148, 255 };
     if (theme == "night") return layer == 0 ? Color{ 48, 54, 96, 255 } : Color{ 34, 38, 72, 255 };
+    if (theme == "cave")  return layer == 0 ? Color{ 120, 104, 100, 255 } : Color{ 150, 132, 124, 255 };
     return layer == 0 ? Color{ 201, 220, 236, 255 } : Color{ 180, 203, 224, 255 };
 }
 
@@ -222,6 +263,8 @@ Texture2D DecorationArt(char kind) {
         case '>': return s.sign;
         case 'm': return s.snowman;
         case 'g': return s.goat;
+        case 'c': return s.crystal;
+        case 'i': return s.stalactite;
         default:  return {};
     }
 }

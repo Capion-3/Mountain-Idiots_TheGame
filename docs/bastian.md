@@ -4,9 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-**Dybde** på branch `depth` (bygget oven på `networking`, ikke merget): platformene er flader, man kan gå ind og ud af skærmen. En prøveversion, så vi kan mærke, om det er sjovt.
-
-Før det, på branch `networking` (ikke merget endnu): **auto-detect** af spil på netværket og **op til 4 spillere** i én lang kæde (P1-P2-P3-P4), over netværket og med gamepad 3 og 4. `main` har ulve, yeti-rettelser og netværks-co-op for 2.
+Alt er merget ind i `main` (2026-12-20): auto-detect af spil på netværket, op til 4 spillere, **dybde** (afsatserne er flader, man går ind og ud af skærmen) og Bastians sten. Josefine: hent `main`, og læs "Til Josefine" (taster og tegning har ændret sig).
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
@@ -35,7 +33,8 @@ Før det, på branch `networking` (ikke merget endnu): **auto-detect** af spil p
 - [ ] Leddet lige under hver spiller dirrer ~2 px (skjult bag firkanten): finde årsagen
 
 ## Til Josefine
-- **Dybde (branch `depth`, prøveversion, sig endelig hvad du synes):** hver afsats er nu en flade, man kan gå rundt på, ind i skærmen (`z`, 0 = forkanten, 100 px = bagkanten). Vi ser bjerget fra siden og lidt oppefra: ting længere tilbage tegnes højere oppe (0,4 px pr. px), så en flade ser 40 px (ét felt) høj ud. **Dine baner og din bane-kode er uændrede:** klippen fylder hele dybden, så vægge, afsatser, kløfter, pigge, checkpoints og mål virker som før. Det, der ændrer sig for dig:
+- **Dybde (i `main` nu, prøveversion, sig endelig hvad du synes):** hver afsats er nu en flade, man kan gå rundt på, ind i skærmen (`z`, 0 = forkanten, 140 px = bagkanten, `cfg::DEPTH`). Vi ser bjerget fra siden og lidt oppefra: ting længere tilbage tegnes højere oppe (0,4 px pr. px), så en flade ser 56 px høj ud.
+  - **Din last og grotten:** ved merget har jeg sat `DrawCarriedCargo` og `CaveLights` til at bruge P1/P2, som de *ses* (flyttet op efter dybden), så kassen sidder på ryggen, og lyset er, hvor spillerne er tegnet. `CaveLights` tager stadig kun P1 og P2; spiller 3 og 4 har intet lys i grotten endnu. **Dine baner og din bane-kode er uændrede:** klippen fylder hele dybden, så vægge, afsatser, kløfter, pigge, checkpoints og mål virker som før. Det, der ændrer sig for dig:
   - **Tegning:** `DrawGame` tegner nu først toppen af alle afsatser (`DrawFloorTops` i min nye `src/depthview.cpp`, en simpel sne-flade), så alt, der bevæger sig, sorteret bagfra og frem, og **dine felter (`DrawMountainWorld`) til sidst**, fordi forsiden af klippen er forrest. Pynt, ædelsten og flag står derfor på forkanten. Vil du tegne pixel art til toppen af afsatserne (40 px høj, 40 px bred), så skift bare `DrawFloorTops` ud.
   - **Taster:** W/S og ↑/↓ går nu ind og ud af skærmen, så hop er flyttet til Space (P1) og Right Shift (P2). Greb: Left Shift / `-`. Skub/grib: Q / `.`. Jeg har rettet tabellen på din Controls-skærm (én række mere). Karaktervalget bruger stadig W/↑ til "klar".
   - Dine tegnefunktioner for yeti, ulve, måger, bue, pisk og pile er uændrede. Jeg kalder dem bare med en kopi, der er flyttet op efter dybden.
@@ -68,6 +67,7 @@ Før det, på branch `networking` (ikke merget endnu): **auto-detect** af spil p
 
 ## Log
 ### 2026-12-20
+- Mergede `networking` + `depth` + Josefines nyeste `main` (grotten, intro, dagbog, last) ind i `main`. Én konflikt i `DrawGame` (se "Til Josefine"). Afsatserne er gjort dybere: 140 px i stedet for 100. Stenen (`src/rocks.*`, Bastians egen kode) er med, og den sendes nu også over netværket. 247 tests, alle grønne.
 - **Dybde, prøveversion** (branch `depth`): man går ind og ud af skærmen med W/S, ↑/↓ eller stikket op/ned, og hop er flyttet til Space / Right Shift. Spillere, kædeled, fjender, pile og prutbomber har fået en dybde (`z`). Kæden er nu 3D (kædeled trækker også i dybden). Spillere støder kun ind i hinanden, når de står i samme dybde, så man kan gå forbi hinanden, og man kan træde til side for en ulv, Kaboomer, yeti eller prutbombe (de følger efter i dybden, men lidt langsommere). Pile sætter sig i den dybde, man skød fra, så en pil-platform skal rammes i samme dybde. Tegning: toppen af afsatserne som en sneflade, alt tegnes højere jo længere tilbage, sorteret bagfra og frem, med skygger på jorden. Netværket sender dybden med (protokol 3). 6 nye tests (225).
 - **P3 og P4 over netværket og med gamepads** (branch `networking`): værten tager imod op til 3, der joiner. De får spiller 2, 3 og 4 i den rækkefølge, de kommer, og en besked om, hvem de er ("Online: you are player 3"). Nummer fem får "That game is full". Går én, rykker de næste et nummer op og beholder deres egen spiller (sted, figur). Gamepad 3 og 4 på værtens computer giver spiller 3 og 4 (efter dem, der har joinet), og de forsvinder igen, når de tages ud. Det hele styres af "pladser" (`UpdateSeats` i `game.cpp`). Protokollen er version 2, så et gammelt build står som "(rebuild)". 2 nye tests (219), blandt andet tre klienter og en fjerde, der bliver afvist.
 - **Op til 4 spillere i én kæde** (branch `networking`): alt, der før tog `p1, p2`, tager nu en liste af spillere (Kaboomer, planter, pads, ting, måger, ulve, yeti, skub/grib/hal, bjerget). Skub og grib virker på den nærmeste anden spiller. At hale korter kæderne ind til ens naboer (den midterste af tre haler i begge). Pisken trækker den nærmeste spiller i luften foran en. Med to spillere sker alt i præcis samme rækkefølge som før, så alle gamle tests består uændret. 5 nye tests (217), blandt andet 4 spillere der trykker tilfældigt i 10 sekunder uden at blive skudt af sted.

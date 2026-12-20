@@ -51,7 +51,7 @@ bool ParseLevel(Level& level, const std::string& text) {
                 case 'W': out.whipSpawns.push_back(center); break;
                 case 'M': out.gullLanes.push_back(center); break;
                 case 'w': out.wolfSpawns.push_back(center); break;
-                case 'T': case 'b': case 'o': case '>': case 'm': case 'g':
+                case 'T': case 'b': case 'o': case '>': case 'm': case 'g': case 'c': case 'i':
                     out.decorations.push_back({ c, center }); break;
                 default: break;  // '.' and unknown characters are air
             }
@@ -76,6 +76,12 @@ bool ParseLevel(Level& level, const std::string& text) {
         else if (key == "stars") out.starsNeeded = std::atoi(value.c_str());
         else if (key == "job") out.job = value;
         else if (key == "client") out.client = value;
+        else if (key == "quote") out.quote = value;
+        else if (key == "review1") out.review[0] = value;
+        else if (key == "review2") out.review[1] = value;
+        else if (key == "review3") out.review[2] = value;
+        else if (key == "yeti") out.yetiOff = value == "off";
+        else if (key == "cargo") out.cargo = value;
     }
     level = out;
     return true;

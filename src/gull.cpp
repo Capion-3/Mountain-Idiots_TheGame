@@ -1,4 +1,5 @@
 #include "gull.h"
+#include "sprites.h"  // pixel art (Josefine)
 
 #include <cmath>
 #include <vector>
@@ -171,8 +172,12 @@ static void Tri(Vector2 a, Vector2 b, Vector2 c, Color col) {
 
 void DrawGulls(const Gulls& gulls) {
     for (const FartBomb& b : gulls.bombs) {
-        DrawCircleV(b.pos, 7.0f, { 120, 150, 50, 255 });
-        DrawCircleV({ b.pos.x - 2.0f, b.pos.y - 2.0f }, 3.0f, { 170, 200, 90, 255 });
+        if (Sprites().loaded) {
+            DrawArtFeet(Sprites().fartBomb, { b.pos.x, b.pos.y + 10.0f }, 1);
+        } else {
+            DrawCircleV(b.pos, 7.0f, { 120, 150, 50, 255 });
+            DrawCircleV({ b.pos.x - 2.0f, b.pos.y - 2.0f }, 3.0f, { 170, 200, 90, 255 });
+        }
         // Stink lines trailing above it.
         for (int k = -1; k <= 1; k++) {
             float wob = sinf((float)GetTime() * 12.0f + k) * 2.0f;
@@ -184,6 +189,11 @@ void DrawGulls(const Gulls& gulls) {
     for (const Gull& g : gulls.gulls) {
         int dir = g.vel.x >= 0.0f ? 1 : -1;
         Vector2 c = g.pos;
+        if (Sprites().loaded) {  // pixel art (Josefine); the shapes below are the fallback
+            int frame = g.shot ? 2 : (sinf(g.flap) > 0.0f ? 0 : 1);
+            DrawArtFeet(Sprites().gull[frame], { c.x, c.y + 14.0f }, dir);
+            continue;
+        }
         float wing = sinf(g.flap) * 10.0f;
         Color wingColor = { 170, 175, 185, 255 };
         // Wings (behind and in front of the body), flapping up and down.

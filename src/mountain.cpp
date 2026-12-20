@@ -1,4 +1,6 @@
 #include "mountain.h"
+#include "story.h"
+#include "rlgl.h"
 #include "font.h"
 
 #include "sprites.h"
@@ -272,7 +274,9 @@ static void DrawLevelTiles(const Mountain& m) {
                 continue;
             }
             if (art.loaded) {
-                DrawArt(art.tiles[(int)TileArtAt(m.level, c, r)], { (float)x, (float)y });
+                // In the cave the rock is darker, so the tunnels (where you walk) read clearly.
+                Color tint = m.level.theme == "cave" ? Color{ 150, 128, 120, 255 } : WHITE;
+                DrawArt(art.tiles[(int)TileArtAt(m.level, c, r)], { (float)x, (float)y }, false, tint);
                 continue;
             }
             DrawRectangle(x, y, (int)TILE, (int)TILE, ((c + r) % 2) ? ROCK : ROCK_DARK);
@@ -290,7 +294,8 @@ static void DrawDecorations(const Mountain& m) {
         if (t.id == 0) continue;
         float w = t.width * ART_SCALE, h = t.height * ART_SCALE;
         bool flip = d.kind == 'g' && fmodf((float)GetTime() + d.pos.x * 0.01f, 6.0f) > 3.0f;
-        DrawArt(t, { d.pos.x - w * 0.5f, d.pos.y + TILE * 0.5f - h }, flip);
+        float top = d.kind == 'i' ? d.pos.y - TILE * 0.5f : d.pos.y + TILE * 0.5f - h;  // stalactites hang down
+        DrawArt(t, { d.pos.x - w * 0.5f, top }, flip);
     }
 }
 
@@ -317,6 +322,21 @@ void DrawMountainWorld(const Mountain& m) {
             // Golden summit flag with a star (20x32, pole near the left, foot on the ground).
             Texture2D t = Sprites().summitFlag;
             DrawArt(t, { g.x - 14.0f, g.y + TILE * 0.5f - t.height * ART_SCALE + 2.0f });
+            // The client waits next to the flag, looking at you; when you arrive they get the cargo.
+            Cargo c = CargoKind(m.level.cargo);
+            if (c != Cargo::None) {
+                Texture2D who = Sprites().clients[(int)c - 1];
+                Vector2 feet = { g.x + 50.0f, g.y + TILE * 0.5f + 2.0f };
+                DrawArtFeet(who, feet, -1);
+                if (m.won) {
+                    Texture2D cargo = Sprites().cargo[(int)c - 1];
+                    float hop = roundf(fabsf(sinf((float)GetTime() * 6.0f)) * 3.0f) * 2.0f;
+                    DrawArtFeet(cargo, { feet.x, feet.y - who.height * ART_SCALE - 4.0f - hop }, 1);
+                    const char* thanks = "Thanks!";
+                    DrawUI(thanks, (int)(feet.x - MeasureUI(thanks, 18) / 2),
+                           (int)(feet.y - who.height * ART_SCALE - cargo.height * ART_SCALE - 30.0f), 18, RAYWHITE);
+                }
+            }
         } else {
             DrawFlag(g, { 255, 205, 80, 255 }, false);
         }
@@ -342,7 +362,8 @@ static void DrawRidge(const Mountain& m, float parallax, float baseY, float heig
 // the level file lists are used, drawn 2x like all our art and tinted to the level's
 // theme so they match our palette. Back layers scroll slower than front ones.
 static void DrawParallaxLayers(const Mountain& m) {
-    const std::string& folder = m.level.background.empty() ? std::string(DEFAULT_BACKGROUND) : m.level.background;
+    const std::string folder = !m.level.background.empty() ? m.level.background
+                             : (m.level.theme == "cave" ? std::string("backgrounds/cave") : std::string(DEFAULT_BACKGROUND));
     const std::vector<Texture2D>& all = BackgroundLayers(folder);
     if (all.empty()) return;
     std::vector<int> pick = m.level.backgroundLayers;
@@ -378,14 +399,15 @@ void DrawMountainBackground(const Mountain& m) {
             DrawRectangle((int)sx, (int)sy, 2, 2, bright ? Color{ 255, 250, 220, 255 } : Color{ 150, 150, 190, 255 });
         }
     }
-    const std::string folder = m.level.background.empty() ? std::string(DEFAULT_BACKGROUND) : m.level.background;
+    const std::string folder = !m.level.background.empty() ? m.level.background
+                             : (th == "cave" ? std::string("backgrounds/cave") : std::string(DEFAULT_BACKGROUND));
     if (Sprites().loaded && !BackgroundLayers(folder).empty()) {
         DrawParallaxLayers(m);   // pack mountains instead of our flat ridges
     } else {
         DrawRidge(m, 0.15f, m.screenH * 0.70f, 190.0f, 520.0f, ThemeRidge(th, 0));
         DrawRidge(m, 0.30f, m.screenH * 0.92f, 150.0f, 380.0f, ThemeRidge(th, 1));
     }
-    if (!Sprites().loaded) return;
+    if (!Sprites().loaded || th == "cave") return;  // no sky inside the mountain: no clouds or birds
     const float t = (float)GetTime();
 
     // Clouds drift slowly to the right and scroll a little with the camera.
@@ -439,4 +461,57 @@ void DrawMountainHud(const Mountain& m, int screenW, int screenH) {
                                        : TextFormat("Time: %s", time);
     DrawUI(title, (screenW - MeasureUI(title, 60)) / 2, 100, 60, RAYWHITE);
     DrawUI(sub, (screenW - MeasureUI(sub, 32)) / 2, 175, 32, RAYWHITE);
+}
+
+void DrawCarriedCargo(const Mountain& m, Vector2 carrierPos, int facing) {
+    Cargo c = CargoKind(m.level.cargo);
+    if (c == Cargo::None || m.won || !Sprites().loaded) return;  // delivered: the client has it now
+    Texture2D t = Sprites().cargo[(int)c - 1];
+    // strapped to the back: behind the player, a little up
+    DrawArtFeet(t, { roundf(carrierPos.x - facing * 14.0f), roundf(carrierPos.y + 8.0f) }, facing);
+}
+
+// ------------------------------------------------------------ the cave (Josefine)
+bool IsDarkTheme(const std::string& theme) { return theme == "cave"; }
+
+std::vector<LightSpot> CaveLights(const Mountain& m, Vector2 p1, Vector2 p2) {
+    std::vector<LightSpot> out;
+    out.push_back({ p1, 140.0f });  // both players see equally far, and not too far: it's a cave
+    out.push_back({ p2, 140.0f });
+    for (const Decoration& d : m.level.decorations)
+        if (d.kind == 'c') out.push_back({ d.pos, 85.0f });
+    if (m.level.hasGoal)
+        out.push_back({ { m.level.goal.x + TILE * 0.5f, m.level.goal.y + TILE * 0.5f }, 150.0f });
+    return out;
+}
+
+void DrawCaveDarkness(const Mountain& m, const std::vector<LightSpot>& lights) {
+    // Drawn at a quarter of the screen size and scaled up without smoothing, so the edge of
+    // the light falls in the same chunky pixel steps as the art.
+    static RenderTexture2D dark = {};
+    const int k = 4, w = m.screenW / k, h = m.screenH / k;
+    if (dark.id == 0) {
+        dark = LoadRenderTexture(w, h);
+        SetTextureFilter(dark.texture, TEXTURE_FILTER_POINT);
+    }
+    Camera2D cam = PixelCamera(m);
+    float t = (float)GetTime();
+    BeginTextureMode(dark);
+    ClearBackground({ 12, 9, 16, 222 });  // not quite black: you can just make out the tunnels
+    // Each light removes darkness: new = old * (1 - light alpha).
+    rlSetBlendFactors(RL_ZERO, RL_ONE_MINUS_SRC_ALPHA, RL_FUNC_ADD);
+    BeginBlendMode(BLEND_CUSTOM);
+    for (size_t i = 0; i < lights.size(); i++) {
+        Vector2 sp = GetWorldToScreen2D(lights[i].pos, cam);
+        float pulse = 1.0f + 0.04f * sinf(t * 2.0f + (float)i);  // a slow, gentle glow
+        float r = lights[i].radius * pulse / k;
+        Vector2 c = { roundf(sp.x / k), roundf(sp.y / k) };
+        DrawCircleV(c, r, Fade(WHITE, 0.45f));          // the outer band: half dark
+        DrawCircleV(c, r * 0.66f, Fade(WHITE, 0.75f));  // brighter
+        DrawCircleV(c, r * 0.4f, WHITE);                // fully lit
+    }
+    EndBlendMode();
+    EndTextureMode();
+    DrawTexturePro(dark.texture, { 0, 0, (float)w, -(float)h }, { 0, 0, (float)m.screenW, (float)m.screenH },
+                   { 0, 0 }, 0, WHITE);
 }

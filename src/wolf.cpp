@@ -1,4 +1,5 @@
 #include "wolf.h"
+#include "sprites.h"  // pixel art (Josefine)
 #include "font.h"  // the game's pixel font (Josefine)
 
 #include <cmath>
@@ -218,6 +219,21 @@ void DrawWolves(const Wolves& wolves) {
         bool running = fabsf(w.vel.x) > 20.0f;
         float step = running ? sinf(w.runPhase * 6.0f) * 6.0f : 0.0f;
         float bottom = c.y + cfg::WOLF_H * 0.5f;
+        if (Sprites().loaded) {  // pixel art (Josefine); the shapes below are the fallback
+            bool scared = w.state == WolfState::Scared, howling = w.state == WolfState::Howl;
+            WolfArt frame = scared ? WolfArt::Scared : howling ? WolfArt::Howl
+                          : running ? (sinf(w.runPhase * 6.0f) > 0.0f ? WolfArt::RunA : WolfArt::RunB) : WolfArt::Stand;
+            DrawArtFeet(Sprites().wolf[(int)frame], { c.x, bottom }, f);
+            Vector2 head = { c.x + 20.0f * f, c.y - 14.0f };
+            if (w.state == WolfState::Rest) {  // asleep at the den
+                float t = (float)GetTime();
+                float k = fmodf(t * 0.5f, 1.0f);  // one calm "z" drifting up at a time
+                DrawUI("z", (int)(head.x + 4 + k * 10), (int)(head.y - 6 - k * 22), 18, Fade(RAYWHITE, 1.0f - k));
+            }
+            if (howling) DrawUI("Awoo!", (int)(head.x - 24), (int)(head.y - 28), 18, RAYWHITE);
+            if (scared && w.timer < 0.8f) DrawUI("Yip!", (int)(head.x - 16), (int)(head.y - 24), 18, RAYWHITE);
+            continue;
+        }
 
         // Legs (two pairs, moving opposite).
         for (int k = 0; k < 2; k++) {

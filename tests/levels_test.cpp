@@ -18,7 +18,7 @@
 
 namespace fs = std::filesystem;
 
-static const std::string KNOWN = "#.SCGKPJTbo>mg^v%~*BWMw";  // + Bastian: bow, whip, seagull lane, wolf
+static const std::string KNOWN = "#.SCGKPJTbo>mg^v%~*BWMwci";  // + Bastian: bow, whip, seagull lane, wolf; + cave: crystal c, stalactite i
 
 static std::vector<fs::path> LevelFiles() {
     std::vector<fs::path> out;
@@ -126,4 +126,24 @@ TEST(levels_can_be_finished) {
             }
         }
     }
+}
+
+// The test level (Josefine): one station for every thing in the game, in Free play only.
+// When you add a new level character, put it in levels/playground.txt too.
+TEST(playground_has_every_thing_and_is_not_a_job) {
+    Level l;
+    CHECK(LoadLevel(l, "levels/playground.txt"));
+    std::ifstream f("levels/playground.txt");
+    std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    for (char c : std::string("SCGKPJ^v%~*BWMwc")) {
+        bool found = false;
+        std::istringstream in(text);
+        std::string line;
+        while (std::getline(in, line))
+            if (!line.empty() && line[0] != ';' && line[0] != '@' && line.find(c) != std::string::npos) found = true;
+        if (!found) std::printf("  playground.txt is missing '%c'\n", c);
+        CHECK(found);
+    }
+    CHECK(text.find("@job") == std::string::npos);  // a test level, not a job
+    CHECK(!l.yetiOff);                             // yetis on: test them too
 }

@@ -393,10 +393,13 @@ void DrawGame(const Game& g) {
     for (int i = 0; i < ps.count; i++) items.lash[i].tip = Projected(items.lash[i].tip, ps[i].body.z);
     DrawItems(items, pv);
     DrawEffects(g.effects);
+    DrawCarriedCargo(g.mountain, view[0].body.pos, view[0].facing);  // the delivery on P1's back (Josefine)
 
     // The rock's front faces last: they're in front of everything (Josefine's tiles).
     DrawMountainWorld(g.mountain);
     EndMode2D();
+    if (IsDarkTheme(g.mountain.level.theme))  // the cave: only near the lights (Josefine)
+        DrawCaveDarkness(g.mountain, CaveLights(g.mountain, view[0].body.pos, view[1].body.pos));  // where they're drawn
 
     DrawMountainHud(g.mountain, cfg::SCREEN_W, cfg::SCREEN_H);
     if (g.showControls)

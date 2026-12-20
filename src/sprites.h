@@ -14,7 +14,7 @@ constexpr float ART_SCALE = 2.0f;
 
 // Which tile picture a rock tile uses, from its neighbours.
 enum class TileArt { None, SnowTop, SnowCornerLeft, SnowCornerRight, RockLeft, RockRight, Rock, RockStone, RockCrack,
-                     Ice, IceTop, Crumble, Count };
+                     Ice, IceTop, Crumble, CaveTop, CaveCornerLeft, CaveCornerRight, Count };
 TileArt TileArtAt(const Level& level, int col, int row);
 
 // Animation frames every character has (assets/<name>_<frame>.png).
@@ -56,7 +56,23 @@ struct SpriteSet {
     Texture2D gearIcon[5] = {};                             // in GearItem order
     Texture2D button = {}, buttonHi = {}, panel = {};       // UI skin: wooden plank, parchment (9-slice)
     SkinTextures skins[SKIN_COUNT] = {};
+    // Bastian's creatures and items, drawn by Josefine (art/creatures.py). All face right.
+    Texture2D yeti[4] = {};      // YetiArt order
+    Texture2D wolf[5] = {};      // WolfArt order
+    Texture2D gull[3] = {};      // wings up, wings down, knocked out
+    Texture2D fartBomb = {}, bow = {}, whip = {}, arrow = {};
+    Texture2D helicopter = {};   // Summit Solutions (the rival), for the story postcard
+    Texture2D corkBoard = {}, note = {}, noteLocked = {}, wallWood = {}, shelf = {}, tag = {};  // Job board + Shop
+    Texture2D cargo[5] = {};     // Cargo order - 1: pizza, selfie stick, company flag, cocoa, film lamp
+    Texture2D clients[5] = {};   // who waits at the summit, by cargo: hiker, influencer, boss, yeti watcher, director
+    Texture2D crystal = {}, stalactite = {};  // cave decorations
 };
+
+enum class YetiArt { WalkA, WalkB, ArmsUp, Stunned };
+enum class WolfArt { RunA, RunB, Stand, Howl, Scared };
+
+// Draws art (facing right) at ART_SCALE with its bottom centre at `feet`, mirrored when facing left.
+void DrawArtFeet(Texture2D tex, Vector2 feet, int facing, Color tint = WHITE);
 
 // Needs a window. Safe to call when assets are missing: loaded stays false.
 void LoadSprites();

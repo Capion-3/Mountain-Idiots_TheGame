@@ -50,7 +50,11 @@ int main() {
     // Idiot Expeditions with some money and stars, so every panel has content
     app.career.money = 520;
     RecordStars(app.career, "level1.txt", 2);
-    Pick(app, "Expeditions"); Shot(app, "05_basecamp");
+    Pick(app, "Expeditions"); Shot(app, "04b_intro");           // first time: the intro
+    StepApp(app, Go(), 0); Shot(app, "04c_intro2");
+    StepApp(app, Go(), 0); Shot(app, "04d_intro3");
+    StepApp(app, Go(), 0); Shot(app, "05_basecamp");
+    Pick(app, "Diary"); Shot(app, "05b_diary"); StepApp(app, Esc(), 0);
     Pick(app, "Job board"); app.jobsMenu.selected = 2; Shot(app, "06_jobs"); StepApp(app, Esc(), 0);
     Pick(app, "Shop");      app.shopMenu.selected = 3; Shot(app, "07_shop"); StepApp(app, Esc(), 0);
     Pick(app, "Crew");      app.crewMenu.selected = 2; Shot(app, "08_crew"); StepApp(app, Esc(), 0);
@@ -67,6 +71,14 @@ int main() {
     StepApp(app, AppInput{}, 0);
     Frames(app, 400);
     Shot(app, "12_payday");
+
+    // the story postcard after act 1
+    app.postcardAct = 1;
+    app.postcardMenu.items = { { "continue", "Continue" } };
+    app.postcardMenu.selected = 0;
+    app.postcardMenu.top = 610;
+    app.screen = Screen::Postcard;
+    Shot(app, "16_postcard");
 
     App free;
     InitApp(free, "levels", save);
