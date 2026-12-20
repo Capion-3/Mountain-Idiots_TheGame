@@ -2,6 +2,7 @@
 #include "font.h"  // the game's pixel font (Josefine)
 
 #include <cmath>
+#include <vector>
 
 #include "raymath.h"
 
@@ -120,7 +121,7 @@ static float DistToSegment(Vector2 p, Vector2 a, Vector2 b) {
     return Vector2Distance(p, Vector2Add(a, Vector2Scale(ab, t)));
 }
 
-static void Stun(Yeti& y, Player* players[2]) {
+static void Stun(Yeti& y, const std::vector<Player*>& players) {
     if (y.held >= 0) {  // drops whoever it held
         players[y.held]->body.invMass = 1.0f / cfg::PLAYER_MASS;
         y.held = -1;
@@ -129,16 +130,17 @@ static void Stun(Yeti& y, Player* players[2]) {
     y.timer = 0.0f;
 }
 
-void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx,
+void UpdateYetis(Yetis& yetis, const PlayerList& ps, Items& items, Effects& fx,
                  const Camera2D& cam, const Level& level, float dt) {
-    Player* players[2] = { &p1, &p2 };
+    std::vector<Player*> players(ps.p, ps.p + ps.count);
     Rectangle view = View(cam);
 
     // Now and then a new one shows up (one at a time).
     yetis.timer -= dt;
     if (yetis.timer <= 0.0f) {
         Vector2 spot;
-        float nearY = (p1.body.pos.y + p2.body.pos.y) * 0.5f;
+        float nearY = 0.0f;
+        for (int i = 0; i < ps.count; i++) nearY += ps[i].body.pos.y / ps.count;
         if (!yetis.yetis.empty()) {
             yetis.timer = 5.0f;  // still one around: check again later
         } else if (FindSpawn(level, view, nearY, &spot)) {
@@ -154,7 +156,9 @@ void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx
         y.life += dt;
 
         // The nearest player is the target.
-        int target = Vector2Distance(y.pos, p1.body.pos) <= Vector2Distance(y.pos, p2.body.pos) ? 0 : 1;
+        int target = 0;
+        for (int i = 1; i < ps.count; i++)
+            if (Vector2Distance(y.pos, ps[i].body.pos) < Vector2Distance(y.pos, ps[target].body.pos)) target = i;
         Player& t = *players[target];
         float targetVx = 0.0f;
 
@@ -167,7 +171,7 @@ void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx
                 Rectangle ahead = { y.pos.x + y.facing * (cfg::YETI_W * 0.5f) - (y.facing < 0 ? 4.0f : 0.0f),
                                     y.pos.y - 4.0f, 4.0f, cfg::YETI_H * 0.5f };
                 if (y.grounded && RectHitsRock(level, ahead)) y.vel.y = -cfg::YETI_JUMP;
-                for (int i = 0; i < 2; i++) {
+                for (int i = 0; i < ps.count; i++) {
                     if (Overlaps(y, *players[i])) {  // caught one!
                         y.state = YetiState::Hold;
                         y.timer = 0.0f;
@@ -257,7 +261,7 @@ void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx
         if (used) items.arrows.erase(items.arrows.begin() + (long)i);
         else i++;
     }
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < ps.count; i++) {
         if (items.lash[i].time < 0.15f) continue;
         for (Yeti& y : yetis.yetis) {
             if (DistToSegment(y.pos, players[i]->body.pos, items.lash[i].tip) < cfg::YETI_W * 0.5f) {

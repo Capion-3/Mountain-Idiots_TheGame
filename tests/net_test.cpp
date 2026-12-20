@@ -142,3 +142,15 @@ TEST(join_with_address_and_port_on_the_command_line) {
     CHECK(ParseNetArgs(2, argv2, b));
     CHECK(b.role == NetRole::Host && b.port == NET_DEFAULT_PORT);
 }
+
+TEST(snapshot_carries_four_players) {
+    Game a;
+    InitGame(a, "levels/level1.txt");
+    SetPlayerCount(a, 4);
+    for (int i = 0; i < 60; i++) StepGame(a);
+    Game b;
+    InitGame(b, "levels/level1.txt");
+    CHECK(LoadSnapshot(b, SaveSnapshot(a)));
+    CHECK(b.playerCount == 4);
+    CHECK(b.p4.body.pos.x == a.p4.body.pos.x && b.chain34.links.size() == a.chain34.links.size());
+}

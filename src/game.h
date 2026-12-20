@@ -17,7 +17,10 @@
 struct Game {
     Mountain mountain;  // Josefine: level tiles, camera, checkpoints, goal, timer
     Player   p1, p2;
-    Chain    chain;
+    Player   p3, p4;            // players 3 and 4, when playerCount says so
+    int      playerCount = 2;   // 2..4, all in one long chain: P1-P2-P3-P4
+    Chain    chain;             // P1-P2
+    Chain    chain23, chain34;  // P2-P3, P3-P4
     std::vector<Kaboomer> kaboomers;
     std::vector<Plant> plants;  // cabbage: eat it for fart double jumps
     Pads     pads;      // jump pads: land on one to get launched
@@ -33,6 +36,19 @@ struct Game {
     bool        remoteP2 = false;
     PlayerInput remoteP2Input;     // their latest input; presses gathered until used
 };
+
+// Player i (0..3) and chain k (links player k and k+1).
+Player&       PlayerAt(Game& g, int i);
+const Player& PlayerAt(const Game& g, int i);
+Chain&        ChainAt(Game& g, int k);
+const Chain&  ChainAt(const Game& g, int k);
+// All players in the game now, for systems that treat them alike.
+PlayerList    Players(Game& g);
+PlayerList    Players(const Game& g);  // (only read from it)
+
+// Changes how many play (2..4). A new player appears next to the last one in
+// the chain (and gets chained to them); leaving players just disappear.
+void SetPlayerCount(Game& g, int count);
 
 void InitGame(Game& g, const char* levelPath);
 void InitGameFromLevel(Game& g, const Level& level);  // for tests

@@ -34,7 +34,7 @@ struct Kaboomer {
 Kaboomer MakeKaboomer(Vector2 pos);
 
 // Think, move, light the fuse, explode. Calls LaunchPlayer on both players when it goes off.
-void UpdateKaboomer(Kaboomer& k, Player& p1, Player& p2, const Level& level, float dt);
+void UpdateKaboomer(Kaboomer& k, const PlayerList& players, const Level& level, float dt);
 
 // Push one player away from an explosion at blastCenter. (Written by Bastian.)
 void LaunchPlayer(Player& p, Vector2 blastCenter);

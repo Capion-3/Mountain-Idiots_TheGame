@@ -19,7 +19,19 @@ static void Push(const Player& from, Player& to) {
 // While the button is held you hold on to your partner (grabbing starts the
 // moment they're in reach, so you can catch someone falling past). Let go
 // quickly and it's a push instead; let go after holding and it's a throw.
-static void UpdateOne(Player& me, Player& other, float dt) {
+static void UpdateOne(const PlayerList& ps, int i, float dt) {
+    Player& me = ps[i];
+    // Who: the one I'm already holding, otherwise whoever is nearest.
+    int target = me.grabbing ? me.grabTarget : -1;
+    if (target < 0 || target >= ps.count || target == i) {
+        target = -1;
+        for (int j = 0; j < ps.count; j++) {
+            if (j == i) continue;
+            if (target < 0 || Vector2Distance(me.body.pos, ps[j].body.pos) < Vector2Distance(me.body.pos, ps[target].body.pos)) target = j;
+        }
+    }
+    if (target < 0) { me.grabbing = false; return; }
+    Player& other = ps[target];
     float dist = Vector2Distance(me.body.pos, other.body.pos);
     bool inReach = dist <= cfg::INTERACT_REACH;
 
@@ -37,6 +49,7 @@ static void UpdateOne(Player& me, Player& other, float dt) {
         me.interactHeldTime += dt;
         if (!me.grabbing && inReach) {
             me.grabbing = true;
+            me.grabTarget = target;
             me.grabDist = Clamp(dist, (PlayerSize(me) + PlayerSize(other)) * 0.5f, cfg::INTERACT_REACH);
         }
     } else {  // released
@@ -46,52 +59,58 @@ static void UpdateOne(Player& me, Player& other, float dt) {
     }
 }
 
-void UpdateCoop(Player& p1, Player& p2, float dt) {
-    UpdateOne(p1, p2, dt);
-    UpdateOne(p2, p1, dt);
+void UpdateCoop(const PlayerList& ps, float dt) {
+    for (int i = 0; i < ps.count; i++) UpdateOne(ps, i, dt);
 }
 
-static bool WantsToHaul(const Player& me, const Player& other) {
+// Chain k links player k and player k+1. Hauling reels in the chains to your
+// neighbours (the middle player of three reels in both).
+static bool WantsToHaul(const PlayerList& ps, int i) {
+    const Player& me = ps[i];
     bool anchored = me.gripping || me.contacts.ground;
-    bool outOfReach = Vector2Distance(me.body.pos, other.body.pos) > cfg::INTERACT_REACH;
+    bool outOfReach = false;
+    for (int j : { i - 1, i + 1 })
+        if (j >= 0 && j < ps.count && Vector2Distance(me.body.pos, ps[j].body.pos) > cfg::INTERACT_REACH) outOfReach = true;
     return anchored && me.input.interactHeld && me.interactArmed && !me.grabbing && outOfReach;
 }
 
-void UpdateHaul(Chain& chain, Player& p1, Player& p2, float dt) {
-    p1.hauling = WantsToHaul(p1, p2);
-    p2.hauling = WantsToHaul(p2, p1);
-    if (p1.hauling || p2.hauling) {
-        // Reel in, but only as fast as the chain actually follows: if the
-        // partner is snagged or the chain wraps a rock, stall instead of
-        // winding the chain up like a slingshot.
-        float path = ChainPathLength(chain, p1.body, p2.body);
-        float floor = fmaxf(cfg::CHAIN_MIN_LENGTH, path / cfg::HAUL_MAX_STRETCH);
-        chain.length = fmaxf(chain.length - cfg::HAUL_SPEED * dt, fminf(floor, chain.length));
-    } else {
-        chain.length = fminf(chain.length + cfg::CHAIN_PAYOUT_SPEED * dt, cfg::CHAIN_LENGTH);
-    }
-    // Hauled up against a rock wall (e.g. the chain runs over a ledge's edge
-    // and pulls you sideways into it): you're dragged up the wall, so you can
-    // be pulled over the edge instead of getting stuck under it.
-    for (Player* hauler : { &p1, &p2 }) {
-        Player& other = (hauler == &p1) ? p2 : p1;
-        bool atWall = other.contacts.wallLeft || other.contacts.wallRight;
-        if (hauler->hauling && atWall && !other.gripping && other.body.pos.y > hauler->body.pos.y - 10.0f) {
-            other.body.vel.y = fminf(other.body.vel.y, -cfg::HAUL_SPEED);
+void UpdateHaul(Chain* const* chains, const PlayerList& ps, float dt) {
+    for (int i = 0; i < ps.count; i++) ps[i].hauling = WantsToHaul(ps, i);
+    for (int k = 0; k + 1 < ps.count; k++) {
+        Chain& chain = *chains[k];
+        Player& a = ps[k];
+        Player& b = ps[k + 1];
+        if (a.hauling || b.hauling) {
+            // Reel in, but only as fast as the chain actually follows: if the
+            // partner is snagged or the chain wraps a rock, stall instead of
+            // winding the chain up like a slingshot.
+            float path = ChainPathLength(chain, a.body, b.body);
+            float floor = fmaxf(cfg::CHAIN_MIN_LENGTH, path / cfg::HAUL_MAX_STRETCH);
+            chain.length = fmaxf(chain.length - cfg::HAUL_SPEED * dt, fminf(floor, chain.length));
+        } else {
+            chain.length = fminf(chain.length + cfg::CHAIN_PAYOUT_SPEED * dt, cfg::CHAIN_LENGTH);
+        }
+        // Hauled up against a rock wall (e.g. the chain runs over a ledge's edge
+        // and pulls you sideways into it): you're dragged up the wall, so you can
+        // be pulled over the edge instead of getting stuck under it.
+        for (Player* hauler : { &a, &b }) {
+            Player& other = (hauler == &a) ? b : a;
+            bool atWall = other.contacts.wallLeft || other.contacts.wallRight;
+            if (hauler->hauling && atWall && !other.gripping && other.body.pos.y > hauler->body.pos.y - 10.0f) {
+                other.body.vel.y = fminf(other.body.vel.y, -cfg::HAUL_SPEED);
+            }
         }
     }
     // Hauling while hanging on a wall is hard work.
-    for (Player* p : { &p1, &p2 }) {
+    for (int i = 0; i < ps.count; i++) {
+        Player* p = ps.p[i];
         if (p->hauling && p->gripping && !p->contacts.ground) {
             p->stamina = fmaxf(p->stamina - cfg::STAMINA_HAUL_DRAIN * p->gear.staminaDrain * dt, 0.0f);
         }
     }
 }
 
-void SolveGrab(Player& a, Player& b) {
-    if (!a.grabbing && !b.grabbing) return;
-    float rest = (a.grabbing && b.grabbing) ? fminf(a.grabDist, b.grabDist)
-                                            : (a.grabbing ? a.grabDist : b.grabDist);
+static void SolveGrabPair(Player& a, Player& b, float rest) {
     float w = a.body.invMass + b.body.invMass;
     Vector2 d = Vector2Subtract(b.body.pos, a.body.pos);
     float len = Vector2Length(d);
@@ -101,6 +120,18 @@ void SolveGrab(Player& a, Player& b) {
     Vector2 corr = Vector2Scale(d, (len - rest) / len / w);
     a.body.pos = Vector2Add(a.body.pos, Vector2Scale(corr, a.body.invMass));
     b.body.pos = Vector2Subtract(b.body.pos, Vector2Scale(corr, b.body.invMass));
+}
+
+void SolveGrab(const PlayerList& ps) {
+    for (int i = 0; i < ps.count; i++) {
+        Player& a = ps[i];
+        int j = a.grabTarget;
+        if (!a.grabbing || j < 0 || j >= ps.count || j == i) continue;
+        Player& b = ps[j];
+        bool mutual = b.grabbing && b.grabTarget == i;
+        if (mutual && j < i) continue;  // that pair was already done from the other side
+        SolveGrabPair(a, b, mutual ? fminf(a.grabDist, b.grabDist) : a.grabDist);
+    }
 }
 
 void CarryRider(Player& a, Player& b) {
@@ -185,11 +216,17 @@ static void DrawHaulArms(const Player& p, Vector2 linkPos) {
     }
 }
 
-void DrawCoop(const Player& p1, const Player& p2, const Chain& chain) {
-    // An arm from whoever is grabbing to their partner.
-    if (p1.grabbing) DrawLineEx(p1.body.pos, p2.body.pos, 7.0f, ColorBrightness(p1.color, -0.2f));
-    if (p2.grabbing) DrawLineEx(p2.body.pos, p1.body.pos, 7.0f, ColorBrightness(p2.color, -0.2f));
-    if (chain.links.empty()) return;
-    if (p1.hauling) DrawHaulArms(p1, chain.links.front().pos);
-    if (p2.hauling) DrawHaulArms(p2, chain.links.back().pos);
+void DrawCoop(const PlayerList& ps, Chain* const* chains) {
+    // An arm from whoever is grabbing to the one they hold.
+    for (int i = 0; i < ps.count; i++) {
+        const Player& p = ps[i];
+        if (p.grabbing && p.grabTarget >= 0 && p.grabTarget < ps.count)
+            DrawLineEx(p.body.pos, ps[p.grabTarget].body.pos, 7.0f, ColorBrightness(p.color, -0.2f));
+    }
+    for (int k = 0; k + 1 < ps.count; k++) {
+        const Chain& chain = *chains[k];
+        if (chain.links.empty()) continue;
+        if (ps[k].hauling) DrawHaulArms(ps[k], chain.links.front().pos);
+        if (ps[k + 1].hauling) DrawHaulArms(ps[k + 1], chain.links.back().pos);
+    }
 }

@@ -92,10 +92,12 @@ static bool StandsOn(const PlayerView& p, int col, int row) {
     return col >= c0 && col <= c1;
 }
 
-static void UpdateCrumbles(Mountain& m, const PlayerView* players, float dt) {
+static void UpdateCrumbles(Mountain& m, const PlayerView* players, int n, float dt) {
     for (Crumble& c : m.crumbles) {
         if (!c.gone) {
-            if (c.shake < 0.0f && (StandsOn(players[0], c.col, c.row) || StandsOn(players[1], c.col, c.row)))
+            bool stoodOn = false;
+            for (int i = 0; i < n; i++) stoodOn |= StandsOn(players[i], c.col, c.row);
+            if (c.shake < 0.0f && stoodOn)
                 c.shake = 0.0f;
             if (c.shake >= 0.0f) {
                 c.shake += dt;
@@ -108,7 +110,8 @@ static void UpdateCrumbles(Mountain& m, const PlayerView* players, float dt) {
             }
         } else {
             c.goneFor += dt;
-            bool blocked = BoxOverlapsTile(players[0].pos, c.col, c.row) || BoxOverlapsTile(players[1].pos, c.col, c.row);
+            bool blocked = false;
+            for (int i = 0; i < n; i++) blocked |= BoxOverlapsTile(players[i].pos, c.col, c.row);
             if (c.goneFor >= CRUMBLE_RETURN_TIME && !blocked) {
                 c.gone = false;
                 SetTile(m.level, c.col, c.row, '%');
@@ -137,6 +140,13 @@ static bool TouchesHazard(const Level& level, Vector2 pos) {
 
 bool StepMountain(Mountain& m, PlayerView p1, PlayerView p2, float frameTime,
                   bool resetPressed, bool reloadPressed) {
+    const PlayerView two[2] = { p1, p2 };
+    return StepMountainN(m, two, 2, frameTime, resetPressed, reloadPressed);
+}
+
+// Any number of players (2..4, Bastian): the same rules, with "both" meaning "all".
+bool StepMountainN(Mountain& m, const PlayerView* players, int n, float frameTime,
+                   bool resetPressed, bool reloadPressed) {
     if (reloadPressed) {
         std::string path = m.path;
         InitMountain(m, path.c_str(), m.screenW, m.screenH);
@@ -154,33 +164,34 @@ bool StepMountain(Mountain& m, PlayerView p1, PlayerView p2, float frameTime,
     m.time += frameTime;
 
     // Camera: glide towards the midpoint between the players.
-    Vector2 mid = { (p1.pos.x + p2.pos.x) * 0.5f, (p1.pos.y + p2.pos.y) * 0.5f };
+    Vector2 mid = { 0.0f, 0.0f };
+    for (int i = 0; i < n; i++) { mid.x += players[i].pos.x / n; mid.y += players[i].pos.y / n; }
     Vector2 goal = ClampCameraTarget(m, mid);
     float t = 1.0f - expf(-CAMERA_FOLLOW * frameTime);
     m.cam.target.x += (goal.x - m.cam.target.x) * t;
     m.cam.target.y += (goal.y - m.cam.target.y) * t;
 
-    const PlayerView players[2] = { p1, p2 };
     for (int i = 0; i < (int)m.level.checkpoints.size(); i++) {
         Rectangle tile = TileAround(m.level.checkpoints[i]);
-        if (Touches(p1.pos, tile, CHECKPOINT_REACH_X) || Touches(p2.pos, tile, CHECKPOINT_REACH_X))
-            m.activeCheckpoint = i;
+        for (int k = 0; k < n; k++)
+            if (Touches(players[k].pos, tile, CHECKPOINT_REACH_X)) m.activeCheckpoint = i;
     }
 
-    if (m.level.hasGoal && Touches(p1.pos, m.level.goal, GOAL_REACH_X) &&
-        Touches(p2.pos, m.level.goal, GOAL_REACH_X)) {
-        m.won = true;
-        return false;
+    if (m.level.hasGoal) {  // everyone at the goal
+        bool all = true;
+        for (int k = 0; k < n; k++) all &= Touches(players[k].pos, m.level.goal, GOAL_REACH_X);
+        if (all) { m.won = true; return false; }
     }
 
     if (resetPressed) { RestoreCrumbles(m); m.respawns++; return true; }
 
-    UpdateCrumbles(m, players, frameTime);
+    UpdateCrumbles(m, players, n, frameTime);
 
     // Gems: either player picks them up.
     for (int i = 0; i < (int)m.level.gems.size(); i++) {
         if (m.gemTaken[i]) continue;
-        for (const PlayerView& p : players) {
+        for (int k = 0; k < n; k++) {
+            const PlayerView& p = players[k];
             if (fabsf(p.pos.x - m.level.gems[i].x) < 30.0f && fabsf(p.pos.y - m.level.gems[i].y) < 30.0f) {
                 m.gemTaken[i] = true;
                 m.gemsCollected++;
@@ -190,15 +201,19 @@ bool StepMountain(Mountain& m, PlayerView p1, PlayerView p2, float frameTime,
     }
 
     // Spikes and icicles send you back to the checkpoint.
-    for (const PlayerView& p : players)
-        if (TouchesHazard(m.level, p.pos)) { RestoreCrumbles(m); m.respawns++; return true; }
+    for (int k = 0; k < n; k++)
+        if (TouchesHazard(m.level, players[k].pos)) { RestoreCrumbles(m); m.respawns++; return true; }
 
     // Falling inside the level just lands you lower. Only falling out of the
     // bottom of the level (into a chasm or off the edge) sends you back.
     const float outY = m.level.height * TILE + FALL_OUT_DEPTH;
-    for (const PlayerView& p : players)
-        if (p.pos.y > outY) { RestoreCrumbles(m); m.respawns++; return true; }
+    for (int k = 0; k < n; k++)
+        if (players[k].pos.y > outY) { RestoreCrumbles(m); m.respawns++; return true; }
     return false;
+}
+
+bool UpdateMountainN(Mountain& m, const PlayerView* players, int n, float frameTime) {
+    return StepMountainN(m, players, n, frameTime, IsKeyPressed(KEY_R), IsKeyPressed(KEY_L));
 }
 
 bool UpdateMountain(Mountain& m, Vector2 p1, bool p1Grounded, Vector2 p2, bool p2Grounded, float frameTime) {

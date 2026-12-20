@@ -43,7 +43,7 @@ Gulls MakeGulls(const Level& level);
 Gull  MakeGull(Vector2 pos, int dir);  // dir: -1 flies left, +1 right
 
 // Once per gameplay step. `cam` decides where gulls appear (just off screen).
-void UpdateGulls(Gulls& gulls, Player& p1, Player& p2, Items& items, Effects& fx,
+void UpdateGulls(Gulls& gulls, const PlayerList& players, Items& items, Effects& fx,
                  const Camera2D& cam, const Level& level, float dt);
 
 void DrawGulls(const Gulls& gulls);

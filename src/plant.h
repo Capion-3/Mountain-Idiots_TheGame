@@ -16,6 +16,6 @@ struct Plant {
 std::vector<Plant> MakePlants(const std::vector<Vector2>& spawns);
 
 // Players touching a plant eat it.
-void UpdatePlants(std::vector<Plant>& plants, Player& p1, Player& p2, float dt);
+void UpdatePlants(std::vector<Plant>& plants, const PlayerList& players, float dt);
 
 void DrawPlants(const std::vector<Plant>& plants);

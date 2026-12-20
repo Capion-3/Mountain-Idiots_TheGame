@@ -2,6 +2,7 @@
 #include "font.h"  // the game's pixel font (Josefine)
 
 #include <cmath>
+#include <vector>
 
 #include "raymath.h"
 
@@ -71,8 +72,8 @@ static float DistToSegment(Vector2 p, Vector2 a, Vector2 b) {
     return Vector2Distance(p, Vector2Add(a, Vector2Scale(ab, t)));
 }
 
-void UpdateWolves(Wolves& wolves, Player& p1, Player& p2, Items& items, const Level& level, float dt) {
-    Player* players[2] = { &p1, &p2 };
+void UpdateWolves(Wolves& wolves, const PlayerList& ps, Items& items, const Level& level, float dt) {
+    std::vector<Player*> players(ps.p, ps.p + ps.count);
 
     for (Wolf& w : wolves.wolves) {
         w.timer += dt;
@@ -80,14 +81,16 @@ void UpdateWolves(Wolves& wolves, Player& p1, Player& p2, Items& items, const Le
         // Who can it see? The nearest one it sees is the prey.
         int prey = -1;
         float best = 1e9f;
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < ps.count; i++) {
             float d = Vector2Distance(w.pos, players[i]->body.pos);
             if (d < best && Sees(w, *players[i], level)) { best = d; prey = i; }
         }
         if (prey >= 0) w.unseen = 0.0f;
         else w.unseen += dt;
         // While hunting, keep after the nearest player even out of sight for a bit.
-        int target = Vector2Distance(w.pos, p1.body.pos) <= Vector2Distance(w.pos, p2.body.pos) ? 0 : 1;
+        int target = 0;
+        for (int i = 1; i < ps.count; i++)
+            if (Vector2Distance(w.pos, ps[i].body.pos) < Vector2Distance(w.pos, ps[target].body.pos)) target = i;
         if (prey >= 0) target = prey;
         Player& t = *players[target];
         float dx = t.body.pos.x - w.pos.x;
@@ -192,7 +195,7 @@ void UpdateWolves(Wolves& wolves, Player& p1, Player& p2, Items& items, const Le
         if (used) items.arrows.erase(items.arrows.begin() + (long)i);
         else i++;
     }
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < ps.count; i++) {
         if (items.lash[i].time < 0.15f) continue;
         for (Wolf& w : wolves.wolves) {
             if (DistToSegment(w.pos, players[i]->body.pos, items.lash[i].tip) < cfg::WOLF_W * 0.5f) {

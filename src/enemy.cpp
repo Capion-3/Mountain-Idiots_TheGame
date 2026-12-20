@@ -48,12 +48,11 @@ static float Approach(float value, float target, float maxDelta) {
     return fmaxf(value - maxDelta, target);
 }
 
-static void Explode(Kaboomer& k, Player& p1, Player& p2) {
+static void Explode(Kaboomer& k, const PlayerList& ps) {
     k.state = KaboomerState::Exploded;
     k.timer = 0.0f;
     k.blasted = true;
-    LaunchPlayer(p1, k.pos);
-    LaunchPlayer(p2, k.pos);
+    for (int i = 0; i < ps.count; i++) LaunchPlayer(ps[i], k.pos);
 }
 
 void IgniteKaboomer(Kaboomer& k) {
@@ -67,7 +66,7 @@ static void SetState(Kaboomer& k, KaboomerState s) {
     k.timer = 0.0f;
 }
 
-void UpdateKaboomer(Kaboomer& k, Player& p1, Player& p2, const Level& level, float dt) {
+void UpdateKaboomer(Kaboomer& k, const PlayerList& ps, const Level& level, float dt) {
     if (k.state == KaboomerState::Exploded) {
         k.timer += dt;
         if (k.timer > cfg::KABOOMER_RESPAWN_TIME) k = MakeKaboomer(k.spawn);
@@ -77,12 +76,12 @@ void UpdateKaboomer(Kaboomer& k, Player& p1, Player& p2, const Level& level, flo
 
     // Who can it see? The nearest visible player is the target.
     Vector2 eye = { k.pos.x, k.pos.y - 6.0f };
-    bool see1 = CanSee(level, eye, p1.body.pos);
-    bool see2 = CanSee(level, eye, p2.body.pos);
+    // The nearest player it can see is the target.
     const Player* target = nullptr;
-    if (see1 && see2) target = Vector2Distance(k.pos, p1.body.pos) < Vector2Distance(k.pos, p2.body.pos) ? &p1 : &p2;
-    else if (see1) target = &p1;
-    else if (see2) target = &p2;
+    for (int i = 0; i < ps.count; i++) {
+        if (!CanSee(level, eye, ps[i].body.pos)) continue;
+        if (!target || Vector2Distance(k.pos, ps[i].body.pos) < Vector2Distance(k.pos, target->body.pos)) target = &ps[i];
+    }
     if (target) { k.unseenTime = 0.0f; k.lookAt = target->body.pos; }
     else        { k.unseenTime += dt; }
 
@@ -123,12 +122,13 @@ void UpdateKaboomer(Kaboomer& k, Player& p1, Player& p2, const Level& level, flo
             }
             // Charge, but brake for ledges: momentum can still carry it over.
             targetSpeed = GroundAhead(level, k.pos, k.facing) ? k.facing * cfg::KABOOMER_RUSH_SPEED : 0.0f;
-            if (Touching(k, p1) || Touching(k, p2)) SetState(k, KaboomerState::Fuse);
+            for (int i = 0; i < ps.count; i++)
+                if (Touching(k, ps[i])) { SetState(k, KaboomerState::Fuse); break; }
             break;
 
         case KaboomerState::Fuse:
             targetSpeed = 0.0f;  // skids to a stop while blinking
-            if (k.timer >= cfg::KABOOMER_FUSE_TIME) { Explode(k, p1, p2); return; }
+            if (k.timer >= cfg::KABOOMER_FUSE_TIME) { Explode(k, ps); return; }
             break;
 
         case KaboomerState::Exploded:

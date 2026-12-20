@@ -53,6 +53,11 @@ bool StepMountain(Mountain& m, PlayerView p1, PlayerView p2, float frameTime,
 // Same as StepMountain, but reads R and L from the keyboard.
 bool UpdateMountain(Mountain& m, Vector2 p1, bool p1Grounded, Vector2 p2, bool p2Grounded, float frameTime);
 
+// The same for 2..4 players (Bastian): camera on their middle, "both" means "all".
+bool StepMountainN(Mountain& m, const PlayerView* players, int n, float frameTime,
+                   bool resetPressed, bool reloadPressed);
+bool UpdateMountainN(Mountain& m, const PlayerView* players, int n, float frameTime);
+
 Vector2 RespawnPoint(const Mountain& m);
 const char* FormatTime(float seconds);     // "01:04" (minutes:seconds)
 // The camera to draw with: the smooth camera snapped to whole pixels, so tile edges

@@ -39,7 +39,7 @@ Wolves MakeWolves(const Level& level);
 Wolf   MakeWolf(Vector2 pos);
 
 // Once per gameplay step, before the physics substeps.
-void UpdateWolves(Wolves& wolves, Player& p1, Player& p2, Items& items, const Level& level, float dt);
+void UpdateWolves(Wolves& wolves, const PlayerList& players, Items& items, const Level& level, float dt);
 
 void DrawWolves(const Wolves& wolves);
 

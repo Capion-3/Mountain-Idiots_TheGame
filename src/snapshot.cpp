@@ -69,10 +69,17 @@ template <typename IO, typename G> void Fields(IO& io, G& g) {
     io.Pod(g.mountain.gemsTotal);
     io.Vec(g.mountain.level.tiles);  // crumbling '%' rock changes tiles
     // Players and the chain.
+    io.Pod(g.playerCount);
     io.Pod(g.p1);
     io.Pod(g.p2);
+    io.Pod(g.p3);
+    io.Pod(g.p4);
     io.Vec(g.chain.links);
     io.Pod(g.chain.length);
+    io.Vec(g.chain23.links);
+    io.Pod(g.chain23.length);
+    io.Vec(g.chain34.links);
+    io.Pod(g.chain34.length);
     // Everything else on the mountain.
     io.Vec(g.kaboomers);
     io.Vec(g.plants);

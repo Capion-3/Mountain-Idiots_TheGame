@@ -45,14 +45,14 @@ struct WhipLash {            // the crack of the whip, for drawing
 struct Items {
     std::vector<ItemSpawn> spawns;
     std::vector<Arrow>     arrows;
-    WhipLash lash[2];
+    WhipLash lash[MAX_PLAYERS];  // per player
 };
 
 Items MakeItems(const Level& level);
 
 // Once per gameplay step, before PlayerPreStep: pickups, aiming, shooting,
 // whipping, grabbing and letting go of ropes, arrows in flight.
-void UpdateItems(Items& items, Player& p1, Player& p2, std::vector<Kaboomer>& kaboomers,
+void UpdateItems(Items& items, const PlayerList& players, std::vector<Kaboomer>& kaboomers,
                  const Level& level, float dt);
 
 // Inside each substep, after the chain: keeps a swinging player on the rope.
@@ -64,4 +64,4 @@ void CollideArrowPlatforms(Player& p, const Items& items);
 // The platform an arrow stuck in a wall makes: its top edge, from x0 to x1.
 static constexpr float ARROW_PLATFORM_LENGTH = 30.0f;
 
-void DrawItems(const Items& items, const Player& p1, const Player& p2);
+void DrawItems(const Items& items, const PlayerList& players);

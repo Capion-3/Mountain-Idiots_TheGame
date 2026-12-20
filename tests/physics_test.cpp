@@ -1274,3 +1274,87 @@ TEST(yeti_leaps_a_gap_instead_of_falling_in) {
     CHECK(g.yetis.yetis[0].pos.x > 640.0f);
     CHECK(g.yetis.yetis[0].pos.y < 480.0f);
 }
+
+// ---------------------------------------------------------------------------
+// 3 and 4 players: one long chain P1-P2-P3-P4
+// ---------------------------------------------------------------------------
+static float MaxNeighbourGap(const Game& g) {
+    float worst = 0.0f;
+    for (int k = 0; k + 1 < g.playerCount; k++)
+        worst = fmaxf(worst, Vector2Distance(PlayerAt(g, k).body.pos, PlayerAt(g, k + 1).body.pos));
+    return worst;
+}
+
+TEST(four_players_stand_in_one_chain) {
+    Game g = FlatGame();
+    Place(g, { 600, 460 }, { 680, 460 });
+    g.yetis.timer = 1000.0f;
+    SetPlayerCount(g, 4);
+    CHECK(g.playerCount == 4);
+    CHECK(g.p3.body.pos.x > g.p2.body.pos.x && g.p4.body.pos.x > g.p3.body.pos.x);  // next to the last one
+    CHECK(g.p3.skin != g.p1.skin && g.p3.skin != g.p2.skin && g.p4.skin != g.p3.skin);
+    Run(g, 2.0f);
+    for (int i = 0; i < 4; i++) CHECK(PlayerAt(g, i).contacts.ground);
+    CHECK(MaxNeighbourGap(g) < cfg::CHAIN_LENGTH * 1.36f);
+    CHECK(Finite(g));
+}
+
+TEST(the_first_player_drags_the_whole_chain_along) {
+    Game g = FlatGame();
+    Place(g, { 300, 460 }, { 260, 460 });
+    g.yetis.timer = 1000.0f;
+    SetPlayerCount(g, 4);
+    Run(g, 0.5f);
+    float p4Start = g.p4.body.pos.x;
+    SetPlayerInput(g.p1, { 1.0f });
+    Run(g, 3.0f);
+    CHECK(g.p4.body.pos.x - p4Start > 300.0f);  // P4 at the far end came along
+    CHECK(MaxNeighbourGap(g) < cfg::CHAIN_LENGTH * 1.36f);
+    CHECK(Finite(g));
+}
+
+TEST(a_respawn_puts_all_four_back_side_by_side) {
+    Game g;
+    InitGame(g, "levels/level1.txt");
+    SetPlayerCount(g, 4);
+    g.p4.body.pos = { 3000, 100 };
+    ResetGame(g);
+    float spawnY = g.p1.body.pos.y;
+    for (int i = 0; i < 4; i++) CHECK(fabsf(PlayerAt(g, i).body.pos.y - spawnY) < 1.0f);
+    CHECK(g.p1.body.pos.x < g.p2.body.pos.x && g.p2.body.pos.x < g.p3.body.pos.x && g.p3.body.pos.x < g.p4.body.pos.x);
+    SetPlayerCount(g, 3);  // someone leaves
+    CHECK(g.playerCount == 3);
+    Run(g, 1.0f);
+    CHECK(Finite(g));
+}
+
+TEST(random_mashing_with_four_players_never_rockets_anyone) {
+    float worst = 0.0f;
+    for (int seed = 1; seed <= 8; seed++) {
+        bool haulHeavy = seed % 2 == 0;
+        Game g;
+        InitGame(g, "levels/level1.txt");
+        SetPlayerCount(g, seed % 3 == 0 ? 3 : 4);
+        g.kaboomers.clear();
+        g.pads.pads.clear();
+        unsigned s = seed * 104729u;
+        PlayerInput in[MAX_PLAYERS] = {};
+        int hold = haulHeavy ? 60 : 15;
+        for (int step = 0; step < 120 * 10; step++) {
+            bool fresh = step % hold == 0;
+            for (int i = 0; i < g.playerCount; i++) {
+                if (fresh) in[i] = RandomInput(s, haulHeavy);
+                PlayerInput a = in[i];
+                if (!fresh) a.jumpPressed = a.interactPressed = false;
+                SetPlayerInput(PlayerAt(g, i), a);
+            }
+            StepGame(g);
+            bool fellOut = false;
+            for (int i = 0; i < g.playerCount; i++) fellOut |= PlayerAt(g, i).body.pos.y > g.mountain.level.height * TILE;
+            if (fellOut) { ResetGame(g); g.kaboomers.clear(); g.pads.pads.clear(); continue; }
+            for (int i = 0; i < g.playerCount; i++) worst = fmaxf(worst, Vector2Length(PlayerAt(g, i).body.vel));
+        }
+        CHECK(Finite(g));
+    }
+    CHECK(worst < 1700.0f);
+}
