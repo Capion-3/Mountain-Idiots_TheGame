@@ -397,6 +397,27 @@ def cocoa():
                        "D": rgb("a8423a"), "w": rgb("e3ebf3")})
 
 
+def lamp():
+    """A big film lamp (job 5, the cave)."""
+    rows = [
+        "...kkkkkkk....",
+        "..kGGGGGGGk...",
+        ".kGyyyyyyyGk..",
+        ".kGyYYYYYyGk..",
+        ".kGyYYYYYyGk..",
+        ".kGyyyyyyyGk..",
+        "..kGGGGGGGk...",
+        "...kkkGkkk....",
+        ".....kGk......",
+        ".....kGk......",
+        "....kGGGk.....",
+        "...kGkkkGk....",
+        "..kGk...kGk...",
+        "..kk.....kk...",
+    ]
+    return grid(rows, {"k": rgb("2f2a3a"), "G": rgb("5b6b8a"), "y": rgb("f6c453"), "Y": rgb("fff0a0")})
+
+
 # ---------------------------------------------------------------------------
 # Clients waiting at the summit (16 x 24, like small players; face right, flipped in game)
 # ---------------------------------------------------------------------------
@@ -405,7 +426,8 @@ SKIN, SKIN_D, EYES = rgb("f6cfae"), rgb("d9a58a"), rgb("2a2230")
 
 def client(kind):
     jackets = {"hiker": ("5fa55a", "3f7a3e"), "influencer": ("e86fa3", "b44a7c"),
-               "boss": ("6b7080", "4a4e5c"), "watcher": ("b9a46a", "8a7748")}
+               "boss": ("6b7080", "4a4e5c"), "watcher": ("b9a46a", "8a7748"),
+               "director": ("2f2a3a", "1f1a28")}
     jl, jd = (rgb(c) for c in jackets[kind])
     img = blank(16, 24)
     if kind == "hiker":                                  # big backpack behind
@@ -432,6 +454,10 @@ def client(kind):
         rect(img, 4, 3, 9, 2, rgb("6b4027")); put(img, 12, 3, rgb("6b4027")); put(img, 13, 4, rgb("6b4027"))
         rect(img, 8, 12, 1, 6, rgb("e0473c")); rect(img, 7, 12, 3, 1, rgb("e0473c"))
         rect(img, 4, 12, 2, 1, rgb("ffffff")); rect(img, 11, 12, 2, 1, rgb("ffffff"))
+    elif kind == "director":                             # beret, sunglasses, megaphone
+        rect(img, 3, 2, 10, 2, rgb("c0392b")); put(img, 12, 1, rgb("c0392b")); put(img, 13, 2, rgb("c0392b"))
+        rect(img, 9, 6, 5, 2, EYES)
+        rect(img, 12, 12, 3, 3, rgb("f6c453")); put(img, 15, 11, rgb("f6c453")); put(img, 15, 15, rgb("f6c453"))
     elif kind == "watcher":                              # bucket hat, binoculars
         rect(img, 2, 3, 13, 1, rgb("7f8f4a")); rect(img, 4, 1, 9, 2, rgb("9aab5c"))
         rect(img, 10, 6, 2, 2, EYES); rect(img, 13, 6, 2, 2, EYES); put(img, 12, 6, EYES)
@@ -451,9 +477,10 @@ OUT = {
     "items/bow": bow(), "items/whip": whip(), "items/arrow": arrow(),
     "decor/helicopter": helicopter(),
     "items/cargo/pizza": pizza(), "items/cargo/selfie": selfie(), "items/cargo/flag": company_flag(),
-    "items/cargo/cocoa": cocoa(),
+    "items/cargo/cocoa": cocoa(), "items/cargo/lamp": lamp(),
     "characters/clients/hiker": client("hiker"), "characters/clients/influencer": client("influencer"),
     "characters/clients/boss": client("boss"), "characters/clients/watcher": client("watcher"),
+    "characters/clients/director": client("director"),
 }
 
 if __name__ == "__main__":

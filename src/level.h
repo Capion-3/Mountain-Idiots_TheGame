@@ -30,7 +30,8 @@ struct Level {
     std::vector<Vector2> wolfSpawns;      // centers of w tiles: wolves (Bastian)
     std::vector<Vector2> gullLanes;       // centers of M tiles: seagulls fly past at this height (Bastian)
     // Decorations (Josefine): only drawn, not solid. kind is the level character:
-    // 'T' pine, 'b' bush, 'o' boulder, '>' sign, 'm' snowman, 'g' mountain goat.
+    // 'T' pine, 'b' bush, 'o' boulder, '>' sign, 'm' snowman, 'g' mountain goat,
+    // cave: 'c' glowing crystal (lights up the dark), 'i' stalactite (hangs from the rock above).
     std::vector<Decoration> decorations;
     std::vector<Vector2> gems;            // centers of * tiles (collectibles)
     std::string theme = "day";            // from an "@theme day|dusk|night" line

@@ -14,7 +14,7 @@ constexpr float ART_SCALE = 2.0f;
 
 // Which tile picture a rock tile uses, from its neighbours.
 enum class TileArt { None, SnowTop, SnowCornerLeft, SnowCornerRight, RockLeft, RockRight, Rock, RockStone, RockCrack,
-                     Ice, IceTop, Crumble, Count };
+                     Ice, IceTop, Crumble, CaveTop, CaveCornerLeft, CaveCornerRight, Count };
 TileArt TileArtAt(const Level& level, int col, int row);
 
 // Animation frames every character has (assets/<name>_<frame>.png).
@@ -63,8 +63,9 @@ struct SpriteSet {
     Texture2D fartBomb = {}, bow = {}, whip = {}, arrow = {};
     Texture2D helicopter = {};   // Summit Solutions (the rival), for the story postcard
     Texture2D corkBoard = {}, note = {}, noteLocked = {}, wallWood = {}, shelf = {}, tag = {};  // Job board + Shop
-    Texture2D cargo[4] = {};
-    Texture2D clients[4] = {};   // who waits at the summit, by cargo: hiker, influencer, boss, yeti watcher     // what jobs deliver: pizza, selfie stick, company flag, cocoa (Cargo order - 1)
+    Texture2D cargo[5] = {};     // Cargo order - 1: pizza, selfie stick, company flag, cocoa, film lamp
+    Texture2D clients[5] = {};   // who waits at the summit, by cargo: hiker, influencer, boss, yeti watcher, director
+    Texture2D crystal = {}, stalactite = {};  // cave decorations
 };
 
 enum class YetiArt { WalkA, WalkB, ArmsUp, Stunned };

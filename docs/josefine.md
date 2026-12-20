@@ -65,6 +65,7 @@ Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, 
 - [ ] Ruter, hvor man skal kravle, når Bastians kravling er klar
 
 ## Til Bastian
+- **`game.cpp`:** efter `EndMode2D()` tegnes grottens mørke (`DrawCaveDarkness`), kun når banen har `@theme cave`. Ellers intet ændret hos dig. Testbanen har nu også `c` og `i`.
 - **`game.cpp`:** én ny linje før `DrawPlayer(g.p1)`: `DrawCarriedCargo(...)` tegner jobbets last på P1's ryg (bare grafik, ingen fysik). Rigtig last du kan tabe/ødelægge er stadig din idé til senere, hvis du har lyst.
 - **Dine figurer har fået pixel art** (yeti, ulv, måge, prutbombe, bue, pisk, pil): i `DrawYetis`, `DrawWolves`, `DrawGulls` og `DrawItems` står der nu en `if (Sprites().loaded)`-gren øverst; dine former er fallback. Logikken er urørt.
 - **`@yeti off`** er lavet (som du foreslog): `UpdateYetis` springer tilfældige yetier over, når banen har linjen. Job 1 og 2 har den. Debug-tasten Y virker stadig.
@@ -91,6 +92,7 @@ Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, 
 
 ## Log
 ### 2026-12-20
+- **Job 5: Grotten** (`levels/level5.txt`, laves af `tools/make_level5.py`). Nyt tema `@theme cave`: mørk sten med mos (ingen sne), grotte-baggrund med drypsten, ingen skyer. **Mørke**: man ser kun ved lys (spillerne, Rudys filmlampe der lyser længere, krystaller `c`, filmsettet ved målet) - tegnet i et kvart-opløst lag, så lyset falder i grove pixeltrin. Nye banetegn `c` krystal (lyser) og `i` drypsten (pynt, hænger fra klippen). Sikker rute: smuldrende bro; modig rute: pisken (ædelsten midt over kløften). Last: filmlampe, kunde: instruktør. Grafik: `art/cave.py`. Tests i `tests/cave_test.cpp`.
 - **Intro, dagbog, opslagstavle-Job board, butik-Shop, synlig last:**
   - *Intro* første gang man åbner Expeditions: 3 sider (vi er et fragtfirma, kæden, sådan virker det). Huskes som `intro=` i savegame.
   - *Diary* på Base camp: alt fra historien, man har set (intro, anmeldelse, konkurrenten, postkort), kan læses igen.

@@ -102,7 +102,7 @@ Samme baner, kun nye tekster (passer i panelerne):
 
 | Job | Bjerg/tema | Kunde | Opgave | Ny idé |
 |---|---|---|---|---|
-| 5 | Akt 2, dag | A film crew | Carry the director's chair to the cliff shot | **Pisken** (sving over kløfter) |
+| 5 | Akt 2, **grotte (bygget)** | A film crew | Carry the big lamp to the cave film set | **Mørke + lys** og **pisken** |
 | 6 | Akt 2, dag | The Yeti Watch Club | Photograph yeti tracks before they melt | **Ulve** (flygt op ad væggen) |
 | 7 | Akt 2, skumring | A nervous bride | Get the wedding cake to the chapel. Intact-ish. | **Buen** (pile som platforme) |
 | 8 | Akt 2, nat | Museum of Dubious History | Recover a "genuine" yeti tooth | **Yetien** for alvor + **måger** |

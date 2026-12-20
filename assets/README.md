@@ -14,6 +14,6 @@
 | `backgrounds/mountains/` | Parallax layers 3 (far) … 1 (front), tinted per level theme | `art/backgrounds.py` |
 | `packs/` | Downloaded CC0 packs, one folder each (not used directly in the game) | see `packs/README.md` |
 
-Regenerate: `python3 art/pixelart.py art/preview assets`, `python3 art/creatures.py`, `python3 art/places.py` and `python3 art/backgrounds.py`. Cargo icons: `items/cargo/`. Job board and shop: `ui/cork_board`, `ui/note*`, `ui/wall_wood`, `ui/shelf`, `ui/tag`.
+Regenerate: `python3 art/pixelart.py art/preview assets`, `python3 art/creatures.py`, `python3 art/places.py`, `python3 art/cave.py` (cave tiles, crystal, stalactite, `backgrounds/cave/`) and `python3 art/backgrounds.py`. Cargo icons: `items/cargo/`. Job board and shop: `ui/cork_board`, `ui/note*`, `ui/wall_wood`, `ui/shelf`, `ui/tag`.
 Which drawing goes in which folder is decided in `art/asset_paths.py`.
 Editable LibreSprite files (`.ase`) are in `art/source/`.

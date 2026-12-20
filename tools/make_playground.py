@@ -48,6 +48,8 @@ fill(122, 123, 13, F); fill(122, 126, 13, 13)
 put(F, 125, 'C')
 fill(129, 130, 4, F); fill(127, 128, 12, 12)
 fill(129, 135, 4, 4); put(3, 133, 'G'); put(3, 131, 'g')
+# cave decorations: a glowing crystal and a stalactite (they only light up in a dark level)
+put(F, 21, 'c'); put(12, 22, 'i')
 # seagull lanes (an M anywhere in a row = gulls fly past at that height)
 put(6, 40, 'M'); put(12, 110, 'M')
 
@@ -55,7 +57,7 @@ header = [
     "@theme day",
     "; Test level (Josefine): one station for every thing in the game. Not a job: Free play only.",
     "; Stations: cabbage P + jump pad J, Kaboomer K, crumbling bridge %, spikes ^, icicles v,",
-    "; ice ~, whip W, bow B, wolves w, seagull lanes M, climb wall, gems *, yetis (on).",
+    "; ice ~, whip W, bow B, wolves w, seagull lanes M, climb wall, gems *, crystal c, stalactite i, yetis (on).",
     "; Made by tools/make_playground.py - change it there and run it again.",
 ]
 path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "levels", "playground.txt")

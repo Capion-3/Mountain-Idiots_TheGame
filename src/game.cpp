@@ -167,6 +167,8 @@ void DrawGame(const Game& g) {
     DrawPlayer(g.p1);
     DrawPlayer(g.p2);
     EndMode2D();
+    if (IsDarkTheme(g.mountain.level.theme))  // the cave: only near the lights (Josefine)
+        DrawCaveDarkness(g.mountain, CaveLights(g.mountain, g.p1.body.pos, g.p2.body.pos));
 
     DrawMountainHud(g.mountain, cfg::SCREEN_W, cfg::SCREEN_H);
     if (g.showControls)

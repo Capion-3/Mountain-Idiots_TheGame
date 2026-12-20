@@ -1172,7 +1172,7 @@ static void DrawIntro(const App& app) {
             for (int i = 0; i < 6; i++)
                 DrawRectangle((int)(pic.x + 318 + i * 9), (int)(ground - 30 + (i % 2) * 3), 9, 6, { 90, 90, 104, 255 });
         } else {                           // the cargo, going up
-            for (int i = 0; i < (int)Cargo::Count - 1; i++)
+            for (int i = 0; i < 4; i++)
                 DrawIcon(art.cargo[i], pic.x + 110 + i * 130, ground - 110 - i * 24, 6.0f);
         }
     }
