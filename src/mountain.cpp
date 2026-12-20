@@ -227,8 +227,8 @@ static void DrawFlag(Vector2 tileCenter, Color color, bool reached) {
 }
 
 static void DrawLevelTiles(const Mountain& m) {
-    Vector2 topLeft = GetScreenToWorld2D({ 0, 0 }, m.cam);
-    Vector2 bottomRight = GetScreenToWorld2D({ (float)m.screenW, (float)m.screenH }, m.cam);
+    Vector2 topLeft = GetScreenToWorld2D({ 0, 0 }, PixelCamera(m));
+    Vector2 bottomRight = GetScreenToWorld2D({ (float)m.screenW, (float)m.screenH }, PixelCamera(m));
     int c0 = std::max(0, (int)floorf(topLeft.x / TILE));
     int c1 = std::min(m.level.width - 1, (int)floorf(bottomRight.x / TILE));
     int r0 = std::max(0, (int)floorf(topLeft.y / TILE));
@@ -393,10 +393,16 @@ void DrawMountainBackground(const Mountain& m) {
     }
 }
 
-static const char* FormatTime(float t) {
-    int minutes = (int)(t / 60.0f);
-    float seconds = t - minutes * 60.0f;
-    return TextFormat("%02d:%04.1f", minutes, seconds);
+const char* FormatTime(float t) {
+    int total = (int)t;  // whole seconds: no tenths ticking away
+    return TextFormat("%02d:%02d", total / 60, total % 60);
+}
+
+Camera2D PixelCamera(const Mountain& m) {
+    Camera2D c = m.cam;
+    c.target.x = roundf(c.target.x);  // whole pixels: no seams between tiles
+    c.target.y = roundf(c.target.y);
+    return c;
 }
 
 void DrawMountainHud(const Mountain& m, int screenW, int screenH) {

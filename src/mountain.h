@@ -54,6 +54,10 @@ bool StepMountain(Mountain& m, PlayerView p1, PlayerView p2, float frameTime,
 bool UpdateMountain(Mountain& m, Vector2 p1, bool p1Grounded, Vector2 p2, bool p2Grounded, float frameTime);
 
 Vector2 RespawnPoint(const Mountain& m);
+const char* FormatTime(float seconds);     // "01:04" (minutes:seconds)
+// The camera to draw with: the smooth camera snapped to whole pixels, so tile edges
+// never land between two screen pixels (that showed thin lines between tiles).
+Camera2D PixelCamera(const Mountain& m);
 void RestoreCrumbles(Mountain& m);        // every crumbled '%' rock back (on respawn)  // active checkpoint, or S
 
 void DrawMountainBackground(const Mountain& m);                // sky + distant mountains, before BeginMode2D

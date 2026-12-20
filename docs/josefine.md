@@ -28,7 +28,7 @@ Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, 
 - **Ingen usynlige vægge:** uden for banen og i kløfterne er der afgrund.
 - **Fald:** falder man inde i banen, lander man bare, hvor man lander, og fortsætter. Kun hvis man falder ud af banen (ned i en kløft eller ud over kanten, 8 felter under bunden), starter man fra sidste checkpoint.
 - **Navigation:** Main menu (Levels, Settings, Controls, Quit game) → Levels → spil. `Esc`/`P` pauser (Resume, Restart from checkpoint, Restart level, Controls, Level select, Main menu). Esc lukker ikke spillet. Ved målet: Next level / Play again / Level select. `M` går direkte til banevalget. Mus og tastatur virker i alle menuer.
-- **Settings:** Show timer og Show controls in game (On/Off). Gemmes ikke, når spillet lukkes (endnu).
+- **Settings:** Show timer (standard: Off — tiden vises på Payday som mm:ss) og Show controls in game (On/Off). Gemmes ikke, når spillet lukkes (endnu).
 - **Musepil:** pixel art, vises kun i menuerne, skjult under spillet.
 - **Klatring:** man kravler op ad klippevægge, men der er også platforme at hoppe på. Kravlingen er Bastians del.
 - **Idiot Expeditions (spil-loop):** to idioter driver verdens dårligste bjergføringsfirma. Main menu → Expeditions → Base Camp (Next job, Job board, Shop, Crew). Hver `levelN.txt` er et job (`@job`, `@client`, `@pay`, `@par`, `@stars` i banefilen). Payday tæller op: topløn + 25 pr. ædelsten + tidsmedalje (guld ≤ par +100, sølv ≤ 1,5×par +50) + sikkerhedsbonus (60 − 15 pr. fald) + heldig hjelm. 3 stjerner pr. job: toppen, alle ædelsten, guldtid. Job låses op med stjerner. Genspil uden ny stjerne betaler 25 %. Butik (fælles udstyr, 3 niveauer): klatrehandsker (udholdenhed), pigsko (is), springstøvler (hop), kålrygsæk (start-prutter), heldig hjelm (+løn). Crew: Big Bjorn 300, Zippy 400, Ace 500, Grumbo 600 (kun udseende). Gemmes i `savegame.txt` ved spillet (ignoreres af git). Free play = det gamle banevalg uden penge. Plan: `docs/superpowers/plans/2026-12-20-idiot-expeditions.md`, research: `docs/research-idiot-expeditions.md`.
@@ -79,6 +79,7 @@ Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, 
 
 ## Log
 ### 2026-12-20
+- Tid vises som minutter:sekunder (`FormatTime`), og tiden i hjørnet er slået fra som standard. Rettede tynde streger mellem tiles: kameraet tegnes på hele pixels (`PixelCamera`) og tegninger gentages ikke ved kanterne (`TEXTURE_WRAP_CLAMP`). Baggrundsbjergene har jævne lys/skygge-flader i stedet for hakkede striber. 171 tests.
 - `assets/` sorteret i emnemapper (88 tegninger flyttet med `git mv`). Tegne-scriptet og `sprites.cpp` bruger de nye stier. Slettede downloads, vi ikke bruger (Sprout Lands sprites, Free Protagonist, to parallax-pakker, wood panel).
 - Egne parallax-baggrundslag (bjerge, bjerge, granskov) i vores stil på alle baner og i alle menuer, farvet efter tema. `.ase`-kilder i `art/source/`.
 - Installerede LibreSprite (pixel art-program) og testede, at Claude kan styre det fra terminalen. Tegninger laves fremover som `.ase` med lag i `art/source/`.

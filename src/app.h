@@ -26,7 +26,7 @@ struct JobInfo {
 constexpr float PAYDAY_LINE_TIME = 0.45f;  // count-up time per payday line
 
 struct Settings {
-    bool showTimer = true;     // timer in the corner while playing
+    bool showTimer = false;    // timer in the corner while playing (off: Payday shows the time)
     bool showControls = true;  // controls hint at the top while playing
 };
 

@@ -124,7 +124,7 @@ void UpdateGame(Game& g, float frameTime) {
 void DrawGame(const Game& g) {
     DrawMountainBackground(g.mountain);  // sky and distant mountains (Josefine)
 
-    BeginMode2D(g.mountain.cam);
+    BeginMode2D(PixelCamera(g.mountain));  // whole pixels: no seams (Josefine)
     DrawMountainWorld(g.mountain);
     DrawPads(g.pads);
     DrawPlants(g.plants);

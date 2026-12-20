@@ -96,12 +96,12 @@ TEST(app_settings_toggle_timer) {
     InitApp(app, MakeLevels({ "level1.txt" }).c_str());
     Choose(app, "Settings");
     CHECK(app.screen == Screen::Settings);
-    CHECK(Choose(app, "Show timer: On"));
-    CHECK(!app.settings.showTimer);
-    CHECK(HasItem(app, "Show timer: Off"));
+    CHECK(Choose(app, "Show timer: Off"));   // off by default
+    CHECK(app.settings.showTimer);
+    CHECK(HasItem(app, "Show timer: On"));
     CHECK(Choose(app, "Back"));
     Play(app, "Level 1");
-    CHECK(!app.game.mountain.showTimer);  // the setting reaches the game
+    CHECK(app.game.mountain.showTimer);   // the setting reaches the game
 }
 
 TEST(app_settings_toggle_controls_hint) {

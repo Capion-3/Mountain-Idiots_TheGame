@@ -751,7 +751,7 @@ static void DrawPayday(const App& app) {
     Line lines[5] = {
         { "Reached the summit", p.summit },
         { TextFormat("Gems %d/%d", app.game.mountain.gemsCollected, app.game.mountain.gemsTotal), p.gems },
-        { TextFormat("%s (%.1f s)", medal, app.game.mountain.time), p.time },
+        { TextFormat("%s (%s)", medal, FormatTime(app.game.mountain.time)), p.time },
         { TextFormat("Safety bonus (%d falls)", app.game.mountain.respawns), p.safety },
         { "Lucky helmet", p.helmet },
     };

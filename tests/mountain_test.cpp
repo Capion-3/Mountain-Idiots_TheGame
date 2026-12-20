@@ -1,6 +1,9 @@
 #include "check.h"
 #include "../src/mountain.h"
 
+#include <cmath>
+#include <string>
+
 #include <cstdio>
 
 // 8x6 tiles: G at (4,0), C at (1,2), S at (3,4), floor on row 5.
@@ -228,4 +231,18 @@ TEST(respawns_are_counted_for_the_safety_bonus) {
     CHECK(m.respawns == 2);
     StepMountain(m, At(60, 180), At(100, 180), 0.01f, false, false);   // nothing
     CHECK(m.respawns == 2);
+}
+
+TEST(time_is_shown_as_minutes_and_seconds) {
+    CHECK(std::string(FormatTime(64.9f)) == "01:04");
+    CHECK(std::string(FormatTime(5.0f)) == "00:05");
+    CHECK(std::string(FormatTime(600.0f)) == "10:00");
+}
+
+TEST(camera_for_drawing_snaps_to_whole_pixels) {
+    Mountain m = Make();
+    m.cam.target = { 100.37f, 50.62f };
+    Camera2D c = PixelCamera(m);
+    CHECK(c.target.x == floorf(c.target.x));
+    CHECK(c.target.y == floorf(c.target.y));
 }

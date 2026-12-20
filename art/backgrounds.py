@@ -51,11 +51,13 @@ def mountains(height, waves, base, light, shadow, edge, snow, snow_shadow, snow_
     """An irregular ridge: several triangle waves added together give big peaks with
     smaller shoulders. Left faces are lit, right faces in shadow, snow on the high parts."""
     img = [[CLEAR] * W for _ in range(height)]
-    tops = [base + sum(a * tri(x, W / n, ph) for n, a, ph in waves) + noise(x, seed) * 1.2 for x in range(W)]
+    tops = [base + sum(a * tri(x, W / n, ph) for n, a, ph in waves) + noise(x, seed) * 0.4 for x in range(W)]
+    # Light or shadow is decided from a smoothed ridge, so a whole mountain side is one
+    # flat colour (per-column decisions made thin vertical stripes on small bumps).
+    smooth = [sum(tops[(x + d) % W] for d in range(-8, 9)) / 17.0 for x in range(W)]
     for x in range(W):
         top = int(round(height - tops[x]))
-        slope = tops[(x + 1) % W] - tops[x - 1]
-        right_face = slope < -0.15
+        right_face = smooth[(x + 4) % W] < smooth[x - 4] - 0.5
         for y in range(max(top, 0), height):
             depth = y - top
             line = snow_line + noise(x * 3 + 11, seed) * 4      # ragged snow line

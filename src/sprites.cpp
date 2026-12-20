@@ -85,6 +85,7 @@ static Texture2D LoadArt(const char* name, bool& ok) {
     }
     Texture2D t = LoadTexture(path.c_str());
     SetTextureFilter(t, TEXTURE_FILTER_POINT);  // crisp pixels
+    SetTextureWrap(t, TEXTURE_WRAP_CLAMP);      // never pull in a pixel from the opposite edge
     if (t.id == 0) ok = false;
     return t;
 }
@@ -196,6 +197,7 @@ const std::vector<Texture2D>& BackgroundLayers(const std::string& folder) {
         for (int n = top; n >= 1; n--) {
             Texture2D t = LoadTexture((dir + std::to_string(n) + ".png").c_str());
             SetTextureFilter(t, TEXTURE_FILTER_POINT);
+            SetTextureWrap(t, TEXTURE_WRAP_CLAMP);
             layers.push_back(t);
         }
         if (layers.empty()) TraceLog(LOG_WARNING, "ART: no background layers in %s", dir.c_str());
