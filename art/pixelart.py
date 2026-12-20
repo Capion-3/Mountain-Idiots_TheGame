@@ -1521,25 +1521,30 @@ if len(sys.argv) > 2:
 # UI SKIN (2026-12-20): wooden plank buttons and parchment panels in a wooden
 # frame. Drawn as 9-slice textures: the corners stay crisp, the middle stretches.
 # ===========================================================================
-WOOD = {"k": rgb("3a2318"), "D": rgb("6b4027"), "B": rgb("8f5a36"), "L": rgb("b07a4c"), "H": rgb("d9a66b"),
+WOOD = {"k": rgb("2e1a12"), "d": rgb("4a2b1c"), "D": rgb("6b4027"), "B": rgb("8f5a36"), "L": rgb("b07a4c"), "H": rgb("d9a66b"),
         "g": rgb("7a4a2c"), "Y": rgb("f6c453"), "y": rgb("fff0a0")}
+# Wooden sign button (inspo: chunky planks with rounded ends, light top edge, thick dark
+# underside, small cracks only at the ends). 24 x 14; the game draws the 5-pixel ends as
+# they are and REPEATS the 14-pixel middle (never stretches it), so the grain stays crisp.
 BTN = [
-    ".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.",
-    "kHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHk",
-    "kHLLLLLLLLLLLLLLLLLLLLLLLLLLLLLk",
-    "kLBBBBBBBBBgBBBBBBBBBBBBBBBBBBDk",
-    "kLBBBgggBBBBBBBBBBBBBBBgggBBBBDk",
-    "kLBBBBBBBBBBBBBBBgBBBBBBBBBBBBDk",
-    "kLBBBBBBBBBBBBBBBBBBBBBBBBBBBBDk",
-    "kLBBBBBBgggBBBBBBBBBBBBBBBBgBBDk",
-    "kLBBBBBBBBBBBBBBBBBBggBBBBBBBBDk",
-    "kLBBgBBBBBBBBBBBBBBBBBBBBBBBBBDk",
-    "kDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDk",
-    "kDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDk",
-    ".kkkkkkkkkkkkkkkkkkkkkkkkkkkkkk.",
-    "..kkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
+    "..kkkkkkkkkkkkkkkkkkkk..",
+    ".kHHHHHHHHHHHHHHHHHHHHk.",
+    "kHLLLLLLLLLLLLLLLLLLLLHk",
+    "kLBBBBBBBBBBBBBBBBBBBBDk",
+    "kLBBBBBggggBBBBBBBBBBBDk",
+    "kLBBBBBBBBBBBBBBggggBBDk",
+    "kLBgBBBBBBBBBBBBBBBBBBDk",
+    "kLBgBBBBBBBBBBBBBBBBgBDk",
+    "kLBBBBBBBBBggggBBBBBgBDk",
+    "kLBBBBBBBBBBBBBBBBBBBBDk",
+    "kLBBBBggggBBBBBBBBBBBBDk",
+    "kDBBBBBBBBBBBBBBBBBBBBDk",
+    "kDDDDDDDDDDDDDDDDDDDDDDk",
+    "kdDDDDDDDDDDDDDDDDDDDDdk",
+    ".kddddddddddddddddddddk.",
+    "..kkkkkkkkkkkkkkkkkkkk..",
 ]
-BTN_HI = [r.replace("k", "Y").replace("H", "y").replace("L", "H").replace("B", "L").replace("g", "B") for r in BTN]
+BTN_HI = [r.replace("H", "y").replace("L", "H").replace("B", "L").replace("g", "B") for r in BTN]  # lighter wood, same dark edge
 PAPER = {"k": rgb("3a2318"), "F": rgb("8f5a36"), "f": rgb("6b4027"), "h": rgb("b07a4c"), "P": rgb("f1dfb8"),
          "p": rgb("e3c996"), "n": rgb("c9a46a"), "N": rgb("5c4028")}
 PANEL = [

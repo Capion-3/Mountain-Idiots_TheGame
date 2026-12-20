@@ -1,5 +1,8 @@
 #include "sprites.h"
 
+#include <algorithm>
+#include <vector>
+
 #include <cmath>
 #include <map>
 #include <string>
@@ -225,19 +228,41 @@ Texture2D DecorationArt(char kind) {
 
 void Draw9Slice(Texture2D tex, Rectangle dst, int border, float scale) {
     if (tex.id == 0) return;
-    const float b = (float)border, w = (float)tex.width, h = (float)tex.height, d = border * scale;
-    const float sx[4] = { 0, b, w - b, w }, sy[4] = { 0, b, h - b, h };
-    const float dx[4] = { dst.x, dst.x + d, dst.x + dst.width - d, dst.x + dst.width };
-    const float dy[4] = { dst.y, dst.y + d, dst.y + dst.height - d, dst.y + dst.height };
-    for (int j = 0; j < 3; j++)
-        for (int i = 0; i < 3; i++)
-            DrawTexturePro(tex, { sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j] },
-                           { roundf(dx[i]), roundf(dy[j]), roundf(dx[i + 1]) - roundf(dx[i]), roundf(dy[j + 1]) - roundf(dy[j]) },
-                           { 0, 0 }, 0, WHITE);
+    // Everything on one pixel grid: whole-number scale, size snapped to whole art pixels.
+    const int k = (int)scale, b = border;
+    const int x0 = (int)roundf(dst.x), y0 = (int)roundf(dst.y);
+    const int cols = std::max(2 * b + 1, (int)roundf(dst.width / k));   // size in art pixels
+    const int rows = std::max(2 * b + 1, (int)roundf(dst.height / k));
+    const int midW = tex.width - 2 * b, midH = tex.height - 2 * b;
+    // Source column/row for each art pixel of the destination: ends as drawn, middle REPEATED
+    // (stretching smeared the wood grain and paper texture).
+    auto spans = [&](int count, int texSize, int mid) {
+        std::vector<std::pair<int, int>> out;  // (source start, length) runs
+        int i = 0;
+        out.push_back({ 0, b }); i = b;
+        while (i < count - b) {
+            int len = std::min(mid, count - b - i);
+            out.push_back({ b, len });
+            i += len;
+        }
+        out.push_back({ texSize - b, b });
+        return out;
+    };
+    auto xs = spans(cols, tex.width, midW), ys = spans(rows, tex.height, midH);
+    int py = y0;
+    for (auto [sy, h] : ys) {
+        int px = x0;
+        for (auto [sx, w] : xs) {
+            DrawTexturePro(tex, { (float)sx, (float)sy, (float)w, (float)h },
+                           { (float)px, (float)py, (float)(w * k), (float)(h * k) }, { 0, 0 }, 0, WHITE);
+            px += w * k;
+        }
+        py += h * k;
+    }
 }
 
 void DrawWoodButton(Rectangle r, bool selected) {
-    Draw9Slice(selected ? g_sprites.buttonHi : g_sprites.button, r, 4, 3.0f);
+    Draw9Slice(selected ? g_sprites.buttonHi : g_sprites.button, r, 5, 3.0f);
 }
 
 void DrawPaperPanel(Rectangle r) { Draw9Slice(g_sprites.panel, r, 7, 3.0f); }

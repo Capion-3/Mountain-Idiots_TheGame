@@ -9,6 +9,7 @@ bool LoadUIFontMetrics(const char* txtPath);   // glyph widths only (no window n
 bool LoadUIFont();                             // metrics + texture (needs a window)
 void UnloadUIFont();
 
-int UIScale(int size);                         // art pixels -> screen: 7-pixel glyphs, ~size tall
+int UIScale(int size);                         // art pixels -> screen: 2 (size<=30), 3 (<=48) or 6
+int UILineHeight(int size);                    // one line of text incl. a little gap
 int MeasureUI(const char* text, int size);
 void DrawUI(const char* text, int x, int y, int size, Color color);

@@ -65,7 +65,7 @@ void InitMenu(Menu& m, const char* dir) {
 }
 
 // Menu layout (shared by drawing and mouse hit-testing).
-static constexpr int ROWS = 9, ROW_H = 44, ROW_W = 520;
+static constexpr int ROWS = 9, ROW_H = 52, ROW_W = 520;
 
 // First visible row: keeps the scroll position unless the selection is outside it.
 static int FirstVisible(const Menu& m) {
@@ -111,16 +111,22 @@ void DrawMenuItems(const Menu& m, int screenW) {
         if (!MenuRowRect(m, i, screenW, row)) continue;
         bool sel = i == m.selected;
         const char* label = m.items[i].label.c_str();
-        int size = 32;  // long labels step down a size so they always fit on the plank
-        while (size > 18 && MeasureUI(label, size) > row.width - 40) size -= 9;
+        // One text size for the whole menu: 3x (the planks' pixel size) if every label fits,
+        // otherwise 2x for all of them, so the buttons never mix sizes.
+        int size = 27;
+        for (const MenuItem& it : m.items)
+            if (MeasureUI(it.label.c_str(), 27) > row.width - 60) size = 18;
         int w = MeasureUI(label, size);
-        int tx = (int)(row.x + row.width / 2) - w / 2, ty = (int)row.y + 6 + (32 - size) / 2;
+        int tx = (int)(row.x + row.width / 2) - w / 2, ty = (int)row.y + 6 + (27 - size) / 2;
         if (Sprites().loaded) {
             // Wooden plank buttons; the chosen one is lighter with a golden edge and lifts a little.
-            Rectangle plank = { row.x, row.y - (sel ? 3.0f : 0.0f), row.width, row.height - 2 };
+            // Planks as wide as the longest label in this menu (+ room for the ends), all equal.
+            int widest = 0;
+            for (const MenuItem& it : m.items) widest = std::max(widest, MeasureUI(it.label.c_str(), size));
+            float pw = std::min(row.width, (float)(((widest + 60) / 3) * 3));
+            Rectangle plank = { row.x + (row.width - pw) / 2, row.y - (sel ? 3.0f : 0.0f), pw, 48 };
             DrawWoodButton(plank, sel);
-            ty = (int)plank.y + 7 + (32 - size) / 2;
-            DrawUI(label, tx + 2, ty + 3, size, Fade(BLACK, 0.45f));          // text shadow
+            ty = (int)plank.y + 6 + (27 - size) / 2;
             DrawUI(label, tx, ty, size, sel ? Color{ 255, 248, 214, 255 } : UI_CREAM);
             continue;
         }

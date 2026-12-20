@@ -499,7 +499,7 @@ static void DrawCharacterSelect(const App& app) {
     const Color ink = { 50, 50, 60, 255 };
     const Color pc[2] = { { 220, 70, 60, 255 }, { 60, 120, 220, 255 } };
     const char* who[2] = { "Player 1", "Player 2" };
-    const char* keys[2] = { "A / D: choose   W: ready", "Left / Right: choose   Up: ready" };
+    const char* keys[2][2] = { { "A / D: choose", "W: ready" }, { "Left / Right: choose", "Up: ready" } };
     DrawMenuBackdrop();
     DrawCentered("CHOOSE YOUR IDIOT", 60, 56, ink);
     Vector2 mouse = GetMousePosition();
@@ -528,19 +528,29 @@ static void DrawCharacterSelect(const App& app) {
             for (int dir = -1; dir <= 1; dir += 2) {
                 Rectangle a = CharSelectArrowRect(p, dir);
                 bool hover = CheckCollisionPointRec(mouse, a);
-                DrawRectangleRounded(a, 0.3f, 6, Fade(WHITE, hover ? 0.9f : 0.5f));
                 const char* arrow = dir < 0 ? "<" : ">";
-                DrawUI(arrow, (int)(a.x + a.width / 2 - MeasureUI(arrow, 44) / 2), (int)a.y + 14, 44, ink);
+                if (Sprites().loaded) {
+                    DrawWoodButton({ a.x, a.y + a.height / 2 - 24, a.width, 48 }, hover);
+                    DrawUI(arrow, (int)(a.x + a.width / 2 - MeasureUI(arrow, 36) / 2), (int)(a.y + a.height / 2 - 18), 36, UI_CREAM);
+                } else {
+                    DrawRectangleRounded(a, 0.3f, 6, Fade(WHITE, hover ? 0.9f : 0.5f));
+                    DrawUI(arrow, (int)(a.x + a.width / 2 - MeasureUI(arrow, 44) / 2), (int)a.y + 14, 44, ink);
+                }
             }
         }
         Rectangle r = CharSelectReadyRect(p);
         bool hover = CheckCollisionPointRec(mouse, r);
-        DrawRectangleRounded(r, 0.3f, 6, app.ready[p] ? pc[p] : Fade(WHITE, hover ? 0.9f : 0.6f));
         const char* label = app.ready[p] ? "READY!" : "Ready?";
-        DrawUI(label, (int)(r.x + r.width / 2 - MeasureUI(label, 30) / 2), (int)r.y + 11, 30,
-                 app.ready[p] ? WHITE : ink);
-        int kw = MeasureUI(keys[p], 18);
-        DrawUI(keys[p], (int)(cx - kw / 2), 545, 18, DARKGRAY);
+        if (Sprites().loaded) {
+            DrawWoodButton({ r.x, r.y + r.height / 2 - 24, r.width, 48 }, hover || app.ready[p]);
+            DrawUI(label, (int)(r.x + r.width / 2 - MeasureUI(label, 36) / 2), (int)(r.y + r.height / 2 - 18), 36,
+                   app.ready[p] ? Color{ 255, 248, 214, 255 } : UI_CREAM);
+        } else {
+            DrawRectangleRounded(r, 0.3f, 6, app.ready[p] ? pc[p] : Fade(WHITE, hover ? 0.9f : 0.6f));
+            DrawUI(label, (int)(r.x + r.width / 2 - MeasureUI(label, 30) / 2), (int)r.y + 11, 30, app.ready[p] ? WHITE : ink);
+        }
+        for (int l = 0; l < 2; l++)
+            DrawUI(keys[p][l], (int)(cx - MeasureUI(keys[p][l], 18) / 2), 530 + l * UILineHeight(18), 18, DARKGRAY);
     }
     DrawHelp("Both ready (or Enter): start     Esc: back to levels");
 }
@@ -594,21 +604,23 @@ static void DrawWallet(const App& app) {
     if (art.loaded) DrawIcon(art.star[1], sx - 34.0f, 26.0f, 2.5f);
 }
 
-// Simple word wrap inside a box.
-static void DrawWrapped(const std::string& text, int x, int y, int width, int size, Color color) {
+// Simple word wrap inside a box. Returns how far down it went (so the next line can follow).
+static int DrawWrapped(const std::string& text, int x, int y, int width, int size, Color color) {
+    const int y0 = y;
     std::string line, word;
     std::istringstream in(text);
     while (in >> word) {
         std::string tryLine = line.empty() ? word : line + " " + word;
         if (MeasureUI(tryLine.c_str(), size) > width && !line.empty()) {
             DrawUI(line.c_str(), x, y, size, color);
-            y += size + 6;
+            y += UILineHeight(size);
             line = word;
         } else {
             line = tryLine;
         }
     }
-    if (!line.empty()) DrawUI(line.c_str(), x, y, size, color);
+    if (!line.empty()) { DrawUI(line.c_str(), x, y, size, color); y += UILineHeight(size); }
+    return y - y0;
 }
 
 static const Rectangle SIDE_PANEL = { 880, 170, 370, 430 };
@@ -636,21 +648,22 @@ static void DrawJobs(const App& app) {
         const JobInfo& j = app.jobs[i];
         Rectangle p = SIDE_PANEL;
         if (Sprites().loaded) DrawPaperPanel(p); else DrawRectangleRounded(p, 0.06f, 8, PANEL);
-        int x = (int)p.x + 36, y = (int)p.y + 34;
-        DrawUI(TextFormat("Level %d", j.number), x, y, 32, INK); y += 46;
-        DrawUI("Client:", x, y, 20, DARKGRAY); y += 26;
-        DrawWrapped(j.client, x, y, (int)p.width - 72, 24, INK); y += 40;
-        DrawUI("Job:", x, y, 20, DARKGRAY); y += 26;
-        DrawWrapped(j.job, x, y, (int)p.width - 72, 24, INK); y += 84;
-        DrawUI(TextFormat("Pay: $%d     Gold time: %d s", j.pay, (int)j.parTime), x, y, 22, INK); y += 34;
-        DrawUI(TextFormat("Gems: %d", j.gemsTotal), x, y, 22, INK); y += 40;
+        int x = (int)p.x + 36, y = (int)p.y + 34, w = (int)p.width - 72;
+        DrawUI(TextFormat("Level %d", j.number), x, y, 36, INK); y += UILineHeight(36) + 6;
+        DrawUI("Client:", x, y, 20, DARKGRAY); y += UILineHeight(20);
+        y += DrawWrapped(j.client, x, y, w, 20, INK) + 8;
+        DrawUI("Job:", x, y, 20, DARKGRAY); y += UILineHeight(20);
+        y += DrawWrapped(j.job, x, y, w, 20, INK) + 8;
+        DrawUI(TextFormat("Pay: $%d", j.pay), x, y, 20, INK); y += UILineHeight(20);
+        DrawUI(TextFormat("Gold time: %s", FormatTime(j.parTime)), x, y, 20, INK); y += UILineHeight(20);
+        DrawUI(TextFormat("Gems: %d", j.gemsTotal), x, y, 20, INK); y += UILineHeight(20) + 8;
         if (JobUnlocked(app.career, j.starsNeeded)) {
             auto it = app.career.stars.find(j.file);
             DrawStars(it == app.career.stars.end() ? 0 : it->second, (float)x, (float)y, 3.0f);
-            DrawUI("summit / all gems / gold time", x, y + 44, 18, DARKGRAY);
+            DrawWrapped("summit / all gems / gold time", x, y + 44, w, 18, DARKGRAY);
         } else {
             if (Sprites().loaded) DrawIcon(Sprites().star[1], (float)x, (float)y, 3.0f);
-            DrawUI(TextFormat("%d/%d stars to unlock", TotalStars(app.career), j.starsNeeded), x + 46, y + 6, 24, MAROON);
+            DrawWrapped(TextFormat("%d/%d stars to unlock", TotalStars(app.career), j.starsNeeded), x + 46, y + 8, w - 46, 20, MAROON);
         }
     }
     DrawHelp("Click or Enter: take the job     Esc: back");
@@ -695,13 +708,14 @@ static void DrawShop(const App& app) {
             DrawRectangleRounded(pip, 0.3f, 4, k < app.career.gear[i] ? Color{ 90, 200, 80, 255 } : Color{ 200, 200, 210, 255 });
         }
         y += 110;
-        DrawWrapped(g.name, x, y, (int)p.width - 72, 30, INK); y += 44;
-        DrawWrapped(g.perLevel, x, y, (int)p.width - 72, 20, DARKGRAY); y += 60;
-        DrawWrapped(GearEffect(app.career, i), x, y, (int)p.width - 72, 24, { 40, 140, 60, 255 }); y += 70;
+        const int w = (int)p.width - 72;
+        y += DrawWrapped(g.name, x, y, w, 36, INK) + 8;
+        y += DrawWrapped(g.perLevel, x, y, w, 20, DARKGRAY) + 12;
+        y += DrawWrapped(GearEffect(app.career, i), x, y, w, 20, { 40, 140, 60, 255 }) + 16;
         int price = GearPrice(app.career, i);
         if (price == 0) DrawUI("MAX", x, y, 36, { 40, 140, 60, 255 });
-        else if (app.career.money >= price) DrawUI(TextFormat("Buy for $%d", price), x, y, 32, INK);
-        else DrawUI(TextFormat("Need $%d more", price - app.career.money), x, y, 30, MAROON);
+        else if (app.career.money >= price) DrawWrapped(TextFormat("Buy for $%d", price), x, y, w, 36, INK);
+        else DrawWrapped(TextFormat("Need $%d more", price - app.career.money), x, y, w, 20, MAROON);
     }
     DrawHelp("Click or Enter: buy     Esc: back");
 }
@@ -745,9 +759,10 @@ static void DrawPayday(const App& app) {
     if (app.currentJob >= 0) {
         const JobInfo& j = app.jobs[app.currentJob];
         const char* who = TextFormat("%s: \"%s\"", j.client.c_str(), j.job.c_str());
-        DrawUI(who, (cfg::SCREEN_W - MeasureUI(who, 20)) / 2, 112, 20, paper ? Color{ 110, 80, 60, 255 } : LIGHTGRAY);
+        DrawWrapped(who, 390, 108, 500, 20, paper ? Color{ 110, 80, 60, 255 } : LIGHTGRAY);
     }
-    struct Line { const char* label; int value; };
+    // std::string labels: raylib's TextFormat reuses a few buffers, so too many at once overwrite each other.
+    struct Line { std::string label; int value; };
     const char* medal = p.medal == 2 ? "Gold time" : (p.medal == 1 ? "Silver time" : "No time medal");
     Line lines[5] = {
         { "Reached the summit", p.summit },
@@ -762,7 +777,7 @@ static void DrawPayday(const App& app) {
         float t0 = i * PAYDAY_LINE_TIME;
         if (app.paydayTime < t0) break;
         float k = fminf((app.paydayTime - t0) / PAYDAY_LINE_TIME, 1.0f);  // count up over a fixed time
-        DrawUI(lines[i].label, x0, y, 26, light);
+        DrawUI(lines[i].label.c_str(), x0, y, 26, light);
         const char* v = TextFormat("$%d", (int)(lines[i].value * k));
         DrawUI(v, x1 - MeasureUI(v, 26), y, 26, light);
         y += 40;

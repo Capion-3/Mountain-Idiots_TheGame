@@ -139,8 +139,12 @@ void DrawGame(const Game& g) {
 
     DrawMountainHud(g.mountain, cfg::SCREEN_W, cfg::SCREEN_H);
     if (g.showControls)
-        DrawUI("P1: A/D W, LShift grip/climb, S push/grab   P2: arrows, RShift grip/climb, Down push/grab   R checkpoint  L reload  Esc pause  M levels  F1 debug",
-                 20, 20, 18, g.mountain.level.theme == "night" ? LIGHTGRAY : DARKGRAY);
+    {
+        // Two short lines so the help fits on screen with the chunky pixel font (Josefine).
+        Color c = g.mountain.level.theme == "night" ? LIGHTGRAY : DARKGRAY;
+        DrawUI("P1: A/D W  LShift grip  S push     P2: arrows  RShift grip  Down push", 20, 16, 18, c);
+        DrawUI("R checkpoint   L reload   Esc pause   M levels   F1 debug", 20, 16 + UILineHeight(18), 18, c);
+    }
     if (g.debug) {
         DrawUI(TextFormat("chain stretch: %3.0f%%", (ChainStretch(g.chain, g.p1.body, g.p2.body) - 1.0f) * 100.0f),
                  20, 46, 18, DARKGRAY);

@@ -1,8 +1,9 @@
 """Mountain Idiots - our own chunky pixel font (capitals only, like painted wooden signs).
 
-Every glyph is a grid: '#' = ink, '.' = empty, 7 rows tall, 1-5 columns wide.
+Every glyph is drawn thin here ('#' = ink, 7 rows, 1-5 columns) and made bold by the script.
 Lowercase letters use the capitals. Writes:
-  assets/ui/font.png   white glyphs on transparent, 16 per row in 8x9 cells
+  assets/ui/font.png          bold glyphs (light top, darker bottom), 16 per row in 10x10 cells
+  assets/ui/font_outline.png  the 1-pixel outline around each glyph
   assets/ui/font.txt   one line per glyph: "<char code> <x> <y> <width> <height>"
 The game draws them scaled by whole numbers, so they always stay crisp.
 """
@@ -82,23 +83,61 @@ G = {
     "@": [".###.", "#...#", "#.###", "#.#.#", "#.###", "#....", ".###."],
 }
 
+# Letters that don't survive automatic bolding are drawn bold by hand (2-pixel strokes).
+BOLD = {
+    "M": ["##...##", "###.###", "#######", "##.#.##", "##...##", "##...##", "##...##"],
+    "W": ["##...##", "##...##", "##...##", "##.#.##", "#######", "###.###", "##...##"],
+    "N": ["##..##", "###.##", "######", "##.###", "##..##", "##..##", "##..##"],
+    "G": [".####.", "##..##", "##....", "##.###", "##..##", "##..##", ".####."],
+    "Q": [".####.", "##..##", "##..##", "##..##", "##..##", ".#####", "....##"],
+    "0": [".####.", "##..##", "##..##", "##..##", "##..##", "##..##", ".####."],
+    "$": ["..##..", ".#####", "##....", ".####.", "....##", "#####.", "..##.."],
+    "%": ["##..##", "##.##.", "...##.", "..##..", ".##...", ".##.##", "##..##"],
+    "&": [".###..", "##.##.", ".###..", "####.#", "##.###", "##.##.", ".##.##"],
+    "#": [".##.##", "######", ".##.##", ".##.##", ".##.##", "######", ".##.##"],
+    "*": ["......", "#.##.#", ".####.", "######", ".####.", "#.##.#", "......"],
+    "@": [".####.", "##..##", "##.###", "##.###", "##.###", "##....", ".####."],
+}
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CELL_W, CELL_H, COLS = 8, 9, 16
+# Chunky style (like painted wooden signs): every stroke is 2 pixels wide, the top half
+# is lighter than the bottom, and the game draws a dark outline + drop shadow behind
+# light text. Two atlases: font.png (letters, shaded white) and font_outline.png (outline).
+CELL_W, CELL_H, COLS = 10, 10, 16   # widest glyph: 7 + outline 2
 codes = list(range(32, 127))
 rows = (len(codes) + COLS - 1) // COLS
 W, H = COLS * CELL_W, rows * CELL_H
-img = [[(0, 0, 0, 0)] * W for _ in range(H)]
+fill = [[(0, 0, 0, 0)] * W for _ in range(H)]
+outline = [[(0, 0, 0, 0)] * W for _ in range(H)]
 meta = []
 for i, code in enumerate(codes):
     ch = chr(code)
-    glyph = G.get(ch.upper()) or G["?"]
-    assert len(glyph) == 7 and all(len(r) == len(glyph[0]) for r in glyph), ch
+    thin = G.get(ch.upper()) or G["?"]
+    assert len(thin) == 7 and all(len(r) == len(thin[0]) for r in thin), ch
+    tw = len(thin[0])
+    bw = tw + 1 if ch != " " else 3                       # bold: every pixel also fills its right neighbour
+    def ink(y, x):
+        return 0 <= x < tw and thin[y][x] == "#"
+    bold = [[ch != " " and (ink(y, x) or ink(y, x - 1)) for x in range(bw)] for y in range(7)]
+    if ch.upper() in BOLD:
+        hand = BOLD[ch.upper()]
+        assert len(hand) == 7 and all(len(r) == len(hand[0]) for r in hand), ch
+        bw = len(hand[0])
+        bold = [[c == "#" for c in r] for r in hand]
+    gw, gh = bw + 2, 9                                     # with a 1-pixel outline all round
     cx, cy = (i % COLS) * CELL_W, (i // COLS) * CELL_H
-    for y, row in enumerate(glyph):
-        for x, c in enumerate(row):
-            if c == "#":
-                img[cy + y][cx + x] = (255, 255, 255, 255)
-    meta.append("%d %d %d %d %d" % (code, cx, cy, len(glyph[0]), 7))
+    for y in range(7):
+        for x in range(bw):
+            if bold[y][x]:
+                v = 255 if y < 3 else 214                  # light top, darker bottom
+                fill[cy + 1 + y][cx + 1 + x] = (v, v, v, 255)
+    for y in range(gh):
+        for x in range(gw):
+            near = any(0 <= y - 1 + dy < 7 and 0 <= x - 1 + dx < bw and bold[y - 1 + dy][x - 1 + dx]
+                       for dy in (-1, 0, 1) for dx in (-1, 0, 1))
+            if near:
+                outline[cy + y][cx + x] = (255, 255, 255, 255)
+    meta.append("%d %d %d %d %d" % (code, cx, cy, gw, gh))
 
 
 def write_png(path, px):
@@ -112,7 +151,8 @@ def write_png(path, px):
 
 
 os.makedirs(os.path.join(ROOT, "assets", "ui"), exist_ok=True)
-write_png(os.path.join(ROOT, "assets", "ui", "font.png"), img)
+write_png(os.path.join(ROOT, "assets", "ui", "font.png"), fill)
+write_png(os.path.join(ROOT, "assets", "ui", "font_outline.png"), outline)
 with open(os.path.join(ROOT, "assets", "ui", "font.txt"), "w") as f:
     f.write("\n".join(meta) + "\n")
 print("font ok", len(meta), "glyphs")

@@ -47,26 +47,30 @@ def noise(x, seed):
     return (math.sin(x * 2 * math.pi * 7 / W + seed) * 0.5 + math.sin(x * 2 * math.pi * 13 / W + seed * 2.3) * 0.5)
 
 
-def mountains(height, waves, base, light, shadow, edge, snow, snow_shadow, snow_line, seed):
-    """An irregular ridge: several triangle waves added together give big peaks with
-    smaller shoulders. Left faces are lit, right faces in shadow, snow on the high parts."""
+def mountains(height, peaks, light, shadow, snow, snow_shadow, snow_depth):
+    """Clean pixel-art mountains: each peak is a triangle with straight slopes (1:1 or 2:1,
+    so the steps are even and never look ragged), the lit face on the left, the shadow face
+    split off by a line running down from the peak, and a snow cap with an even zigzag edge.
+    No outline. peaks = [(x, top_height, left_slope, right_slope)]; slope = rise per pixel."""
     img = [[CLEAR] * W for _ in range(height)]
-    tops = [base + sum(a * tri(x, W / n, ph) for n, a, ph in waves) + noise(x, seed) * 0.4 for x in range(W)]
-    # Light or shadow is decided from a smoothed ridge, so a whole mountain side is one
-    # flat colour (per-column decisions made thin vertical stripes on small bumps).
-    smooth = [sum(tops[(x + d) % W] for d in range(-8, 9)) / 17.0 for x in range(W)]
-    for x in range(W):
-        top = int(round(height - tops[x]))
-        right_face = smooth[(x + 4) % W] < smooth[x - 4] - 0.5
-        for y in range(max(top, 0), height):
-            depth = y - top
-            line = snow_line + noise(x * 3 + 11, seed) * 4      # ragged snow line
-            snowy = (height - y) > line and depth < 26
-            if snowy:
-                c = snow_shadow if right_face else snow
-            else:
-                c = shadow if right_face else light
-            img[y][x] = edge if depth == 0 else c
+    # Painter's order: the tallest peaks are furthest back, lower ones are drawn over them,
+    # so where two mountains meet the seam follows the front mountain's slope.
+    for px, ph, sl, sr in sorted(peaks, key=lambda p: -p[1]):
+        for x in range(W):
+            d = (x - px + W // 2) % W - W // 2            # signed distance, wraps around the tile
+            h = ph - (-d) * sl if d < 0 else ph - d * sr
+            if h <= 0:
+                continue
+            top = height - int(h)
+            for y in range(max(top, 0), height):
+                depth = y - (height - ph)                   # pixels below this peak's tip
+                in_shadow = d > depth // 4                  # shadow face: right of a line leaning a little right
+                zig = abs((x % 8) - 4)                      # even zigzag snow edge
+                if depth < snow_depth - zig:
+                    c = snow_shadow if in_shadow else snow
+                else:
+                    c = shadow if in_shadow else light
+                img[y][x] = c
     return img
 
 
@@ -87,7 +91,7 @@ def treeline(height, color, dark, snow, seed):
             for dx in range(-w, w + 1):
                 if 0 <= row < height:
                     c = dark if dx > 0 else color
-                    if y >= tree_h - 3 or (tier == 0 and abs(dx) >= w - 1):
+                    if y >= tree_h - 3:                       # snow only on the tip (no dotted branch edges)
                         c = snow
                     img[row][(cx + dx) % W] = c
         x += half * 2 - 2 + (k * 7) % 5
@@ -99,12 +103,12 @@ def treeline(height, color, dark, snow, seed):
 
 
 layers = {
-    # back: tall distant range, very light, lots of snow
-    "3": mountains(140, [(2, 55, 0.1), (3, 34, 0.45), (7, 12, 0.2), (11, 6, 0.6)], 38,
-                   rgb("dde5ee"), rgb("c7d2df"), rgb("b7c4d4"), rgb("ffffff"), rgb("e3ebf3"), 100, 1.0),
-    # middle: closer, darker rock, snow only on the tops
-    "2": mountains(115, [(2, 38, 0.6), (3, 26, 0.15), (5, 14, 0.4), (13, 5, 0.0)], 18,
-                   rgb("b9c5d3"), rgb("98a7b9"), rgb("82939f"), rgb("f4f7fb"), rgb("d3dce6"), 72, 4.0),
+    # back: a few tall, very light peaks with lots of snow
+    "3": mountains(140, [(40, 122, 1.0, 1.0), (140, 96, 1.0, 1.0), (235, 130, 1.0, 1.0)],
+                   rgb("dde5ee"), rgb("c7d2df"), rgb("ffffff"), rgb("e3ebf3"), 30),
+    # middle: lower, darker, in between the back peaks
+    "2": mountains(115, [(95, 76, 1.0, 1.0), (185, 62, 1.0, 1.0), (300, 80, 1.0, 1.0)],
+                   rgb("b9c5d3"), rgb("98a7b9"), rgb("f4f7fb"), rgb("d3dce6"), 16),
     # front: a snowy pine forest
     "1": treeline(48, rgb("8fa3b7"), rgb("71859b"), rgb("eef3f8"), 2.0),
 }
