@@ -18,13 +18,13 @@ struct JumpPad {
 
 struct Pads {
     std::vector<JumpPad> pads;
-    bool  wasGrounded[2] = { true, true };  // last step, to spot landings
-    float fallSpeed[2] = { 0.0f, 0.0f };    // how fast each was falling while airborne
+    bool  wasGrounded[MAX_PLAYERS] = { true, true, true, true };  // last step, to spot landings
+    float fallSpeed[MAX_PLAYERS] = {};    // how fast each was falling while airborne
 };
 
 Pads MakePads(const std::vector<Vector2>& spawns);
 
 // Once per gameplay step, before the physics substeps.
-void UpdatePads(Pads& pads, Player& p1, Player& p2, Effects& fx, float dt);
+void UpdatePads(Pads& pads, const PlayerList& players, Effects& fx, float dt);
 
 void DrawPads(const Pads& pads);

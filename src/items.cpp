@@ -60,6 +60,7 @@ static void ShootArrow(Items& items, Player& p) {
     Arrow a;
     a.pos = Vector2Add(p.body.pos, Vector2Scale(dir, cfg::PLAYER_SIZE * 0.6f));
     a.vel = Vector2Scale(dir, cfg::ARROW_SPEED);
+    a.z = p.body.z;
     a.angle = atan2f(dir.y, dir.x);
     a.sway = (float)GetRandomValue(0, 628) / 100.0f;
     items.arrows.push_back(a);
@@ -76,7 +77,7 @@ static void CrackWhip(Items& items, int who, Player& me, Player& other, std::vec
     for (Kaboomer& k : kaboomers) {
         if (k.state == KaboomerState::Exploded) continue;
         float dx = k.pos.x - me.body.pos.x;
-        if (dx * me.facing > 0.0f && fabsf(dx) < cfg::WHIP_RANGE && fabsf(k.pos.y - me.body.pos.y) < 60.0f) {
+        if (dx * me.facing > 0.0f && fabsf(dx) < cfg::WHIP_RANGE && fabsf(k.pos.y - me.body.pos.y) < 60.0f && NearInDepth(k.z, me.body.z)) {
             k.vel = { me.facing * cfg::WHIP_KNOCKBACK, -250.0f };
             lash.tip = k.pos;
             return;
@@ -130,7 +131,7 @@ void CollideArrowPlatforms(Player& p, const Items& items) {
     float feet = p.body.pos.y + half;
     float prevFeet = p.body.prev.y + half;
     for (const Arrow& a : items.arrows) {
-        if (a.where != ArrowStuck::Wall) continue;
+        if (a.where != ArrowStuck::Wall || !NearInDepth(a.z, p.body.z)) continue;
         float x0, x1;
         PlatformSpan(a, &x0, &x1);
         bool over = p.body.pos.x + half > x0 && p.body.pos.x - half < x1;
@@ -142,7 +143,13 @@ void CollideArrowPlatforms(Player& p, const Items& items) {
     }
 }
 
-static void UpdateArrows(Items& items, Player& p1, Player& p2, std::vector<Kaboomer>& kaboomers,
+static bool AnyoneHolds(const PlayerList& ps, const Arrow& a) {
+    for (int i = 0; i < ps.count; i++)
+        if (Holds(ps[i], a)) return true;
+    return false;
+}
+
+static void UpdateArrows(Items& items, const PlayerList& ps, std::vector<Kaboomer>& kaboomers,
                          const Level& level, float dt) {
     const float bottom = level.height * TILE + 400.0f;
     for (size_t i = 0; i < items.arrows.size();) {
@@ -177,7 +184,7 @@ static void UpdateArrows(Items& items, Player& p1, Player& p2, std::vector<Kaboo
                 a.pos = next;
                 for (Kaboomer& k : kaboomers) {
                     if (k.state == KaboomerState::Exploded) continue;
-                    if (Vector2Distance(a.pos, k.pos) < cfg::KABOOMER_SIZE * 0.5f + 6.0f) {
+                    if (Vector2Distance(a.pos, k.pos) < cfg::KABOOMER_SIZE * 0.5f + 6.0f && NearInDepth(a.z, k.z)) {
                         IgniteKaboomer(k);
                         remove = true;
                         break;
@@ -195,7 +202,7 @@ static void UpdateArrows(Items& items, Player& p1, Player& p2, std::vector<Kaboo
     for (const Arrow& a : items.arrows) stuck += a.stuck ? 1 : 0;
     for (size_t i = 0; i < items.arrows.size() && stuck > cfg::MAX_ARROWS;) {
         const Arrow& a = items.arrows[i];
-        if (a.stuck && !Holds(p1, a) && !Holds(p2, a)) {
+        if (a.stuck && !AnyoneHolds(ps, a)) {
             items.arrows.erase(items.arrows.begin() + (long)i);
             stuck--;
         } else {
@@ -204,15 +211,29 @@ static void UpdateArrows(Items& items, Player& p1, Player& p2, std::vector<Kaboo
     }
 }
 
-void UpdateItems(Items& items, Player& p1, Player& p2, std::vector<Kaboomer>& kaboomers,
+// Who the whip can pull: the nearest airborne player in front of me, else just the nearest.
+static Player& WhipPartner(const PlayerList& ps, int me) {
+    const Player& m = ps[me];
+    int best = -1, nearest = -1;
+    for (int j = 0; j < ps.count; j++) {
+        if (j == me) continue;
+        const Player& o = ps[j];
+        float d = Vector2Distance(m.body.pos, o.body.pos);
+        if (nearest < 0 || d < Vector2Distance(m.body.pos, ps[nearest].body.pos)) nearest = j;
+        bool candidate = !o.contacts.ground && !o.gripping && !o.swinging && (o.body.pos.x - m.body.pos.x) * m.facing >= 0.0f;
+        if (candidate && (best < 0 || d < Vector2Distance(m.body.pos, ps[best].body.pos))) best = j;
+    }
+    return ps[best >= 0 ? best : nearest];
+}
+
+void UpdateItems(Items& items, const PlayerList& ps, std::vector<Kaboomer>& kaboomers,
                  const Level& level, float dt) {
     for (ItemSpawn& s : items.spawns) s.regrow = fmaxf(s.regrow - dt, 0.0f);
     for (WhipLash& l : items.lash) l.time = fmaxf(l.time - dt, 0.0f);
 
-    Player* players[2] = { &p1, &p2 };
-    for (int i = 0; i < 2; i++) {
-        Player& me = *players[i];
-        Player& other = *players[1 - i];
+    for (int i = 0; i < ps.count; i++) {
+        Player& me = ps[i];
+        Player& other = WhipPartner(ps, i);
 
         // Pick up: hands empty, or the same kind and not full.
         for (ItemSpawn& s : items.spawns) {
@@ -246,7 +267,7 @@ void UpdateItems(Items& items, Player& p1, Player& p2, std::vector<Kaboomer>& ka
             for (const Arrow& a : items.arrows) {
                 if (a.where != ArrowStuck::Ceiling) continue;
                 Vector2 ropeEnd = { a.pos.x, a.pos.y + cfg::ROPE_LENGTH };
-                if (DistToSegment(me.body.pos, a.pos, ropeEnd) < cfg::ROPE_GRAB_REACH) {
+                if (DistToSegment(me.body.pos, a.pos, ropeEnd) < cfg::ROPE_GRAB_REACH && NearInDepth(me.body.z, a.z)) {
                     StartSwing(me, a.pos, false);
                     break;
                 }
@@ -263,7 +284,7 @@ void UpdateItems(Items& items, Player& p1, Player& p2, std::vector<Kaboomer>& ka
         }
     }
 
-    UpdateArrows(items, p1, p2, kaboomers, level, dt);
+    UpdateArrows(items, ps, kaboomers, level, dt);
 }
 
 void SolveSwing(Player& p) {
@@ -368,7 +389,7 @@ static void DrawHeld(const Player& p, const Items& items, int who) {
     }
 }
 
-void DrawItems(const Items& items, const Player& p1, const Player& p2) {
+void DrawItems(const Items& items, const PlayerList& ps) {
     float t = (float)GetTime();
     for (const ItemSpawn& s : items.spawns) {
         if (s.regrow > 0.0f) continue;
@@ -400,7 +421,9 @@ void DrawItems(const Items& items, const Player& p1, const Player& p2) {
         DrawArrowShape(a.pos, a.angle);
         if (a.where != ArrowStuck::Ceiling) continue;
         // The rope: to whoever hangs on it, otherwise hanging and swaying a little.
-        const Player* holder = Holds(p1, a) ? &p1 : (Holds(p2, a) ? &p2 : nullptr);
+        const Player* holder = nullptr;
+        for (int k = 0; k < ps.count && !holder; k++)
+            if (Holds(ps[k], a)) holder = &ps[k];
         if (holder) {
             DrawLineEx(a.pos, holder->body.pos, 3.0f, ROPE);
         } else {
@@ -415,6 +438,5 @@ void DrawItems(const Items& items, const Player& p1, const Player& p2) {
         }
     }
 
-    DrawHeld(p1, items, 0);
-    DrawHeld(p2, items, 1);
+    for (int k = 0; k < ps.count; k++) DrawHeld(ps[k], items, k);
 }

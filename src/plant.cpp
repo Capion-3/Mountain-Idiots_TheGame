@@ -29,15 +29,14 @@ static void TryEat(Plant& plant, Player& p) {
     plant.regrow = cfg::PLANT_REGROW_TIME;
 }
 
-void UpdatePlants(std::vector<Plant>& plants, Player& p1, Player& p2, float dt) {
+void UpdatePlants(std::vector<Plant>& plants, const PlayerList& ps, float dt) {
     for (Plant& plant : plants) {
         plant.bob += dt;
         if (plant.regrow > 0.0f) {
             plant.regrow = fmaxf(plant.regrow - dt, 0.0f);
             continue;
         }
-        TryEat(plant, p1);
-        TryEat(plant, p2);
+        for (int i = 0; i < ps.count; i++) TryEat(plant, ps[i]);
     }
 }
 

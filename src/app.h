@@ -66,7 +66,8 @@ struct App {
     std::string pendingLevel;                // chosen level, waiting for characters
     Game game;
     NetPlay net;                             // network co-op: hosting, or joined to a host
-    Menu joinMenu;                           // Connect / Back under the address field
+    Menu joinMenu;                           // games found on the network, Connect, Back
+    NetDiscovery discovery;                  // listens for hosts on the local network (join screen)
     std::string joinAddress = "127.0.0.1";   // what's typed in the join screen
     bool quit = false;      // main.cpp closes the window when this is set
 

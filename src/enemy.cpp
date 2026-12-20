@@ -40,7 +40,7 @@ static bool CanSee(const Level& level, Vector2 from, Vector2 to) {
 static bool Touching(const Kaboomer& k, const Player& p) {
     float reachX = (cfg::KABOOMER_SIZE + PlayerSize(p)) * 0.5f + 2.0f;
     float reachY = reachX;
-    return fabsf(k.pos.x - p.body.pos.x) < reachX && fabsf(k.pos.y - p.body.pos.y) < reachY;
+    return fabsf(k.pos.x - p.body.pos.x) < reachX && fabsf(k.pos.y - p.body.pos.y) < reachY && NearInDepth(k.z, p.body.z);
 }
 
 static float Approach(float value, float target, float maxDelta) {
@@ -48,12 +48,11 @@ static float Approach(float value, float target, float maxDelta) {
     return fmaxf(value - maxDelta, target);
 }
 
-static void Explode(Kaboomer& k, Player& p1, Player& p2) {
+static void Explode(Kaboomer& k, const PlayerList& ps) {
     k.state = KaboomerState::Exploded;
     k.timer = 0.0f;
     k.blasted = true;
-    LaunchPlayer(p1, k.pos);
-    LaunchPlayer(p2, k.pos);
+    for (int i = 0; i < ps.count; i++) LaunchPlayer(ps[i], k.pos, k.z);
 }
 
 void IgniteKaboomer(Kaboomer& k) {
@@ -67,7 +66,7 @@ static void SetState(Kaboomer& k, KaboomerState s) {
     k.timer = 0.0f;
 }
 
-void UpdateKaboomer(Kaboomer& k, Player& p1, Player& p2, const Level& level, float dt) {
+void UpdateKaboomer(Kaboomer& k, const PlayerList& ps, const Level& level, float dt) {
     if (k.state == KaboomerState::Exploded) {
         k.timer += dt;
         if (k.timer > cfg::KABOOMER_RESPAWN_TIME) k = MakeKaboomer(k.spawn);
@@ -77,12 +76,12 @@ void UpdateKaboomer(Kaboomer& k, Player& p1, Player& p2, const Level& level, flo
 
     // Who can it see? The nearest visible player is the target.
     Vector2 eye = { k.pos.x, k.pos.y - 6.0f };
-    bool see1 = CanSee(level, eye, p1.body.pos);
-    bool see2 = CanSee(level, eye, p2.body.pos);
+    // The nearest player it can see is the target.
     const Player* target = nullptr;
-    if (see1 && see2) target = Vector2Distance(k.pos, p1.body.pos) < Vector2Distance(k.pos, p2.body.pos) ? &p1 : &p2;
-    else if (see1) target = &p1;
-    else if (see2) target = &p2;
+    for (int i = 0; i < ps.count; i++) {
+        if (!CanSee(level, eye, ps[i].body.pos)) continue;
+        if (!target || Vector2Distance(k.pos, ps[i].body.pos) < Vector2Distance(k.pos, target->body.pos)) target = &ps[i];
+    }
     if (target) { k.unseenTime = 0.0f; k.lookAt = target->body.pos; }
     else        { k.unseenTime += dt; }
 
@@ -121,14 +120,16 @@ void UpdateKaboomer(Kaboomer& k, Player& p1, Player& p2, const Level& level, flo
                     k.overshoot = 0.0f;
                 }
             }
+            if (target) k.z = ChaseDepth(k.z, target->body.z, cfg::KABOOMER_RUSH_SPEED * 0.5f, dt);  // and in depth
             // Charge, but brake for ledges: momentum can still carry it over.
             targetSpeed = GroundAhead(level, k.pos, k.facing) ? k.facing * cfg::KABOOMER_RUSH_SPEED : 0.0f;
-            if (Touching(k, p1) || Touching(k, p2)) SetState(k, KaboomerState::Fuse);
+            for (int i = 0; i < ps.count; i++)
+                if (Touching(k, ps[i])) { SetState(k, KaboomerState::Fuse); break; }
             break;
 
         case KaboomerState::Fuse:
             targetSpeed = 0.0f;  // skids to a stop while blinking
-            if (k.timer >= cfg::KABOOMER_FUSE_TIME) { Explode(k, p1, p2); return; }
+            if (k.timer >= cfg::KABOOMER_FUSE_TIME) { Explode(k, ps); return; }
             break;
 
         case KaboomerState::Exploded:
@@ -227,10 +228,11 @@ void DrawKaboomer(const Kaboomer& k) {
     }
 }
 
-void LaunchPlayer(Player& p, Vector2 blastCenter) {
-    // Arrow from the bomb to the player, and how long it is.
+void LaunchPlayer(Player& p, Vector2 blastCenter, float blastZ) {
+    // Arrow from the bomb to the player, and how long it is (depth included).
     Vector2 offset = Vector2Subtract(p.body.pos, blastCenter);
-    float distance = Vector2Length(offset);
+    float dz = p.body.z - blastZ;
+    float distance = sqrtf(offset.x * offset.x + offset.y * offset.y + dz * dz);
     if (distance > cfg::KABOOMER_BLAST_RADIUS) return;  // out of range
 
     // The blast knocks you off whatever you were holding on to.
@@ -247,4 +249,5 @@ void LaunchPlayer(Player& p, Vector2 blastCenter) {
     // Full power right at the bomb, fading to nothing at the edge of the blast.
     float strength = cfg::KABOOMER_BLAST_POWER * (1.0f - distance / cfg::KABOOMER_BLAST_RADIUS);
     p.body.vel = Vector2Add(p.body.vel, Vector2Scale(direction, strength));
+    if (distance > 0.001f) p.body.vz += dz / distance * strength * 0.5f;  // and away in depth
 }

@@ -16,6 +16,7 @@ struct PlayerInput {
     bool  interactHeld    = false;
     bool  usePressed  = false;  // use item (bow / whip)
     bool  useHeld     = false;
+    float depth       = 0.0f;   // -1 (towards the front) .. 1 (further back)
 };
 
 enum class ItemKind { None = 0, Bow, Whip };
@@ -24,6 +25,7 @@ struct PlayerControls {
     KeyboardKey left, right, jump, grip, interact;
     int gamepad;  // used if a gamepad with this index is connected
     KeyboardKey use;
+    KeyboardKey back = KEY_NULL, front = KEY_NULL;  // walk into / out of the screen
 };
 
 struct Player {
@@ -57,7 +59,8 @@ struct Player {
     Vector2  swingAnchor = {};
     float    swingLength = 0.0f;
     float    scale = 1.0f;         // 1 normal; 1/3 while squished by a yeti stomp
-    float    squishTime = 0.0f;    // > 0: squished, counting down
+    float    squishTime = 0.0f;
+    int      grabTarget = -1;      // which player (index) I'm holding on to while grabbing    // > 0: squished, counting down
     PlayerInput    input;        // latest input
     PlayerControls controls;
     Color    color;
@@ -74,6 +77,16 @@ void ResetPlayer(Player& p, Vector2 pos);
 void SetPlayerInput(Player& p, const PlayerInput& in);
 
 // Once per gameplay step, before the physics substeps: grip, jump, walk/steer.
+// Up to 4 players, chained in one line: P1-P2-P3-P4.
+constexpr int MAX_PLAYERS = 4;
+
+// The players in the game right now (2..4), for code that treats them all alike.
+struct PlayerList {
+    Player* p[MAX_PLAYERS] = {};
+    int count = 0;
+    Player& operator[](int i) const { return *p[i]; }
+};
+
 // The player's box size right now (smaller while squished).
 inline float PlayerSize(const Player& p) { return cfg::PLAYER_SIZE * p.scale; }
 

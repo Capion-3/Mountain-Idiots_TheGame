@@ -108,7 +108,7 @@ TEST(host_and_join_from_the_menus_and_play_together) {
     }
     CHECK(!host.net.connected);
     StepApp(host, AppInput{}, 0.02f);  // P2 goes back to the host's keyboard on the next frame
-    CHECK(!host.game.remoteP2);
+    CHECK(host.game.remotePlayers == 0);
 
     // Stop hosting from the main menu.
     host.screen = Screen::Playing;
@@ -117,4 +117,43 @@ TEST(host_and_join_from_the_menus_and_play_together) {
     CHECK(ChooseLabel(host, "Stop hosting"));
     CHECK(host.net.role == NetRole::Off);
     CHECK(HasLabel(host, "Host game (online)"));
+}
+
+TEST(join_screen_finds_a_hosted_game_and_joins_it) {
+    const int port = 47751;
+    App host, joined;
+    InitApp(host, "levels");
+    InitApp(joined, "levels");
+    host.net.port = port;
+    CHECK(ChooseLabel(host, "Host game (online)"));
+    CHECK(host.net.role == NetRole::Host);
+    CHECK(!host.net.address.empty());
+
+    CHECK(ChooseLabel(joined, "Join game (online)"));
+    CHECK(joined.screen == Screen::JoinSetup);
+    // The host announces itself every half second; give it real time.
+    bool found = false;
+    for (int i = 0; i < 300 && !found; i++) {
+        StepApp(host, AppInput{}, 0.02f);
+        StepApp(joined, AppInput{}, 0.02f);
+        for (const NetFoundGame& g : joined.discovery.games) found |= g.port == port;
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    CHECK(found);
+    // Its button is in the join menu, selected; Enter joins it.
+    std::string value = joined.joinMenu.items[joined.joinMenu.selected].value;
+    CHECK(value.rfind("game:", 0) == 0);
+    CHECK(value.find(":" + std::to_string(port)) != std::string::npos);
+    AppInput enter{};
+    enter.confirm = true;
+    StepApp(joined, enter, 0.0f);
+    CHECK(joined.screen == Screen::Joined);
+    for (int i = 0; i < 100 && !(host.net.connected && joined.net.connected); i++) {
+        StepApp(host, AppInput{}, 0.02f);
+        StepApp(joined, AppInput{}, 0.02f);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    CHECK(host.net.connected && joined.net.connected);
+    NetShutdown(joined.net);
+    StopHosting(host);
 }

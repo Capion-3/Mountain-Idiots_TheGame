@@ -3,6 +3,7 @@
 #include "font.h"  // the game's pixel font (Josefine)
 
 #include <cmath>
+#include <vector>
 
 #include "raymath.h"
 
@@ -71,7 +72,7 @@ void SpawnYetiNear(Yetis& yetis, Vector2 pos, int side, const Level& level) {
 static bool Overlaps(const Yeti& y, const Player& p) {
     float half = PlayerSize(p) * 0.5f;
     return fabsf(p.body.pos.x - y.pos.x) < cfg::YETI_W * 0.5f + half - 4.0f &&
-           fabsf(p.body.pos.y - y.pos.y) < cfg::YETI_H * 0.5f + half;
+           fabsf(p.body.pos.y - y.pos.y) < cfg::YETI_H * 0.5f + half && NearInDepth(y.z, p.body.z);
 }
 
 static Vector2 HoldPoint(const Yeti& y) {
@@ -121,7 +122,7 @@ static float DistToSegment(Vector2 p, Vector2 a, Vector2 b) {
     return Vector2Distance(p, Vector2Add(a, Vector2Scale(ab, t)));
 }
 
-static void Stun(Yeti& y, Player* players[2]) {
+static void Stun(Yeti& y, const std::vector<Player*>& players) {
     if (y.held >= 0) {  // drops whoever it held
         players[y.held]->body.invMass = 1.0f / cfg::PLAYER_MASS;
         y.held = -1;
@@ -130,9 +131,9 @@ static void Stun(Yeti& y, Player* players[2]) {
     y.timer = 0.0f;
 }
 
-void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx,
+void UpdateYetis(Yetis& yetis, const PlayerList& ps, Items& items, Effects& fx,
                  const Camera2D& cam, const Level& level, float dt) {
-    Player* players[2] = { &p1, &p2 };
+    std::vector<Player*> players(ps.p, ps.p + ps.count);
     Rectangle view = View(cam);
 
     // Now and then a new one shows up (one at a time).
@@ -141,7 +142,8 @@ void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx
         yetis.timer = 5.0f;  // "@yeti off" in the level file: none here (Josefine)
     } else if (yetis.timer <= 0.0f) {
         Vector2 spot;
-        float nearY = (p1.body.pos.y + p2.body.pos.y) * 0.5f;
+        float nearY = 0.0f;
+        for (int i = 0; i < ps.count; i++) nearY += ps[i].body.pos.y / ps.count;
         if (!yetis.yetis.empty()) {
             yetis.timer = 5.0f;  // still one around: check again later
         } else if (FindSpawn(level, view, nearY, &spot)) {
@@ -157,7 +159,9 @@ void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx
         y.life += dt;
 
         // The nearest player is the target.
-        int target = Vector2Distance(y.pos, p1.body.pos) <= Vector2Distance(y.pos, p2.body.pos) ? 0 : 1;
+        int target = 0;
+        for (int i = 1; i < ps.count; i++)
+            if (Vector2Distance(y.pos, ps[i].body.pos) < Vector2Distance(y.pos, ps[target].body.pos)) target = i;
         Player& t = *players[target];
         float targetVx = 0.0f;
 
@@ -166,11 +170,12 @@ void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx
                 float dx = t.body.pos.x - y.pos.x;
                 if (fabsf(dx) > 6.0f) y.facing = dx > 0.0f ? 1 : -1;
                 targetVx = fabsf(dx) > 6.0f ? y.facing * cfg::YETI_SPEED : 0.0f;
+                y.z = ChaseDepth(y.z, t.body.z, cfg::YETI_SPEED, dt);  // and in depth
                 // A step or wall in the way: hop up.
                 Rectangle ahead = { y.pos.x + y.facing * (cfg::YETI_W * 0.5f) - (y.facing < 0 ? 4.0f : 0.0f),
                                     y.pos.y - 4.0f, 4.0f, cfg::YETI_H * 0.5f };
                 if (y.grounded && RectHitsRock(level, ahead)) y.vel.y = -cfg::YETI_JUMP;
-                for (int i = 0; i < 2; i++) {
+                for (int i = 0; i < ps.count; i++) {
                     if (Overlaps(y, *players[i])) {  // caught one!
                         y.state = YetiState::Hold;
                         y.timer = 0.0f;
@@ -195,6 +200,7 @@ void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx
                     y.jumped = true;
                     y.vel.y = -520.0f;
                     y.vel.x = Clamp((v.body.pos.x - y.pos.x) / 0.55f, -320.0f, 320.0f);
+                    y.z = v.body.z;  // lands right on them, depth too
                 } else if (y.jumped && y.timer >= 0.4f && y.grounded) {  // landed: STOMP
                     bool under = fabsf(v.body.pos.x - y.pos.x) < cfg::YETI_W * 0.5f + 12.0f &&
                                  fabsf(v.body.pos.y - (y.pos.y + cfg::YETI_H * 0.5f)) < cfg::PLAYER_SIZE + 10.0f;
@@ -240,6 +246,7 @@ void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx
         if (y.held >= 0) {
             Player& h = *players[y.held];
             h.body.pos = h.body.prev = HoldPoint(y);
+            h.body.z = h.body.prevZ = y.z;
             h.body.vel = { 0.0f, 0.0f };
             h.body.invMass = 0.0f;
             h.gripping = false;
@@ -253,17 +260,17 @@ void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx
         bool used = false;
         if (!a.stuck) {
             for (Yeti& y : yetis.yetis) {
-                bool hit = fabsf(a.pos.x - y.pos.x) < cfg::YETI_W * 0.5f && fabsf(a.pos.y - y.pos.y) < cfg::YETI_H * 0.5f;
+                bool hit = fabsf(a.pos.x - y.pos.x) < cfg::YETI_W * 0.5f && fabsf(a.pos.y - y.pos.y) < cfg::YETI_H * 0.5f && NearInDepth(a.z, y.z);
                 if (hit) { Stun(y, players); used = true; break; }
             }
         }
         if (used) items.arrows.erase(items.arrows.begin() + (long)i);
         else i++;
     }
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < ps.count; i++) {
         if (items.lash[i].time < 0.15f) continue;
         for (Yeti& y : yetis.yetis) {
-            if (DistToSegment(y.pos, players[i]->body.pos, items.lash[i].tip) < cfg::YETI_W * 0.5f) {
+            if (DistToSegment(y.pos, players[i]->body.pos, items.lash[i].tip) < cfg::YETI_W * 0.5f && NearInDepth(y.z, players[i]->body.z)) {
                 float side = y.pos.x >= players[i]->body.pos.x ? 1.0f : -1.0f;
                 y.vel = { side * 350.0f, -200.0f };
             }

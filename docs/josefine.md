@@ -65,6 +65,9 @@ Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, 
 - [ ] Ruter, hvor man skal kravle, når Bastians kravling er klar
 
 ## Til Bastian
+- **Afsatsernes toppe (`DrawFloorTops`):** som du foreslog, tegnes de nu med pixel art (`tiles/floor_snow|ice|cave`, 20x28 ved 2x = dine 56 px). Din gradient er fallback uden grafik. Hvis du ændrer `DEPTH`, så sig til, så tegner jeg fladerne i den nye højde.
+- **Grottens lys:** `CaveLights` tager nu en liste med alle spillere; `game.cpp` sender alle `view[i]` med.
+- **Lasten** tegnes efter spillerne i din rækkefølge, så den kan ligge foran P1. Hvis du har et bedre sted i din sortering (lige før P1), så flyt gerne `DrawCarriedCargo` dertil.
 - **`game.cpp`:** efter `EndMode2D()` tegnes grottens mørke (`DrawCaveDarkness`), kun når banen har `@theme cave`. Ellers intet ændret hos dig. Testbanen har nu også `c` og `i`.
 - **`game.cpp`:** én ny linje før `DrawPlayer(g.p1)`: `DrawCarriedCargo(...)` tegner jobbets last på P1's ryg (bare grafik, ingen fysik). Rigtig last du kan tabe/ødelægge er stadig din idé til senere, hvis du har lyst.
 - **Dine figurer har fået pixel art** (yeti, ulv, måge, prutbombe, bue, pisk, pil): i `DrawYetis`, `DrawWolves`, `DrawGulls` og `DrawItems` står der nu en `if (Sprites().loaded)`-gren øverst; dine former er fallback. Logikken er urørt.
@@ -92,6 +95,7 @@ Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, 
 
 ## Log
 ### 2026-12-20
+- **Merget Bastians `main` (dybde, 4 spillere, netværks-søgning, faldende klippe) ind i `expeditions`** uden konflikter. Rettet bagefter: afsatsernes toppe i dybde-visningen er nu pixel art (`art/floors.py`: sne, is og grottesten, tre lysbånd, farvet efter skumring/nat), grottens lys følger alle spillere (også 3 og 4), Levels-skærmen har plads til 8 knapper. Alle skærme tjekket. 250 tests.
 - **Job 6: Ulvedalen** (`levels/level6.txt`, laves af `tools/make_level6.py`). Yeti Watch Club vil have billeder af yetispor (last: kamera). Ulveflokke sover i dalen og jager jer, men kan ikke kravle: vægge og afsatser er sikre, og checkpoints ligger deroppe. Ædelstene: på afsatsen over jump pad, på et lille tårn, og midt mellem den sidste flok. Nyt banetegn `f` = yetifodspor (pynt). Dalen ligger så tæt under afsatserne, at man kan se ulvene, før man hopper ned.
 - **Job 5: Grotten** (`levels/level5.txt`, laves af `tools/make_level5.py`). Nyt tema `@theme cave`: mørk sten med mos (ingen sne), grotte-baggrund med drypsten, ingen skyer. **Mørke**: man ser kun ved lys (begge spillere lige langt og ikke for langt, krystaller `c`, filmsettet ved målet) - tegnet i et kvart-opløst lag, så lyset falder i grove pixeltrin. Nye banetegn `c` krystal (lyser) og `i` drypsten (pynt, hænger fra klippen). Sikker rute: smuldrende bro; modig rute: pisken (ædelsten midt over kløften). Last: filmlampe, kunde: instruktør. Grafik: `art/cave.py`. Tests i `tests/cave_test.cpp`.
 - **Intro, dagbog, opslagstavle-Job board, butik-Shop, synlig last:**

@@ -2,6 +2,7 @@
 #include "sprites.h"  // pixel art (Josefine)
 
 #include <cmath>
+#include <vector>
 
 #include "config.h"
 #include "raymath.h"
@@ -48,7 +49,7 @@ static bool WouldHit(const Gull& g, const Player& p) {
     if (dy < 40.0f || dy > 900.0f) return false;
     float t = sqrtf(2.0f * dy / cfg::BOMB_GRAVITY);
     float landX = g.pos.x + g.vel.x * 0.6f * t;
-    return fabsf(landX - p.body.pos.x) < cfg::GULL_AIM_SLACK;
+    return fabsf(landX - p.body.pos.x) < cfg::GULL_AIM_SLACK && NearInDepth(g.z, p.body.z);
 }
 
 static void Shoot(Gull& g, Effects& fx) {
@@ -65,7 +66,7 @@ static float DistToSegment(Vector2 p, Vector2 a, Vector2 b) {
     return Vector2Distance(p, Vector2Add(a, Vector2Scale(ab, t)));
 }
 
-void UpdateGulls(Gulls& gulls, Player& p1, Player& p2, Items& items, Effects& fx,
+void UpdateGulls(Gulls& gulls, const PlayerList& ps, Items& items, Effects& fx,
                  const Camera2D& cam, const Level& level, float dt) {
     Rectangle view = View(cam);
 
@@ -82,7 +83,7 @@ void UpdateGulls(Gulls& gulls, Player& p1, Player& p2, Items& items, Effects& fx
         gulls.spawned++;
     }
 
-    Player* players[2] = { &p1, &p2 };
+    std::vector<Player*> players(ps.p, ps.p + ps.count);
     for (Gull& g : gulls.gulls) {
         g.flap += dt * (g.shot ? 25.0f : 9.0f);
         if (g.shot) {
@@ -90,9 +91,14 @@ void UpdateGulls(Gulls& gulls, Player& p1, Player& p2, Items& items, Effects& fx
         } else {
             g.vel.y = sinf(g.flap * 0.5f) * 20.0f;  // a little bob
             g.dropCooldown = fmaxf(g.dropCooldown - dt, 0.0f);
+            // Drifts in depth towards the nearest player, slowly enough to dodge.
+            const Player* closest = nullptr;
+            for (Player* p : players)
+                if (!closest || fabsf(p->body.pos.x - g.pos.x) < fabsf(closest->body.pos.x - g.pos.x)) closest = p;
+            if (closest) g.z = ChaseDepth(g.z, closest->body.z, 40.0f, dt);
             for (Player* p : players) {
                 if (g.dropCooldown <= 0.0f && WouldHit(g, *p)) {
-                    gulls.bombs.push_back({ { g.pos.x, g.pos.y + 10.0f }, { g.vel.x * 0.6f, 0.0f } });
+                    gulls.bombs.push_back({ { g.pos.x, g.pos.y + 10.0f }, { g.vel.x * 0.6f, 0.0f }, g.z });
                     g.dropCooldown = cfg::GULL_DROP_COOLDOWN;
                 }
             }
@@ -107,7 +113,7 @@ void UpdateGulls(Gulls& gulls, Player& p1, Player& p2, Items& items, Effects& fx
         bool used = false;
         if (!a.stuck) {
             for (Gull& g : gulls.gulls) {
-                if (!g.shot && Vector2Distance(a.pos, g.pos) < cfg::GULL_HIT_RADIUS) {
+                if (!g.shot && Vector2Distance(a.pos, g.pos) < cfg::GULL_HIT_RADIUS && NearInDepth(a.z, g.z)) {
                     Shoot(g, fx);
                     used = true;
                     break;
@@ -117,10 +123,10 @@ void UpdateGulls(Gulls& gulls, Player& p1, Player& p2, Items& items, Effects& fx
         if (used) items.arrows.erase(items.arrows.begin() + (long)i);
         else i++;
     }
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < ps.count; i++) {
         if (items.lash[i].time < 0.15f) continue;  // only right as it cracks
         for (Gull& g : gulls.gulls) {
-            if (!g.shot && DistToSegment(g.pos, players[i]->body.pos, items.lash[i].tip) < cfg::GULL_HIT_RADIUS) Shoot(g, fx);
+            if (!g.shot && DistToSegment(g.pos, players[i]->body.pos, items.lash[i].tip) < cfg::GULL_HIT_RADIUS && NearInDepth(g.z, players[i]->body.z)) Shoot(g, fx);
         }
     }
 
@@ -132,7 +138,7 @@ void UpdateGulls(Gulls& gulls, Player& p1, Player& p2, Items& items, Effects& fx
         bool burst = false;
         for (Player* p : players) {
             float reach = PlayerSize(*p) * 0.5f + 7.0f;  // the player's box plus the bomb
-            if (fabsf(b.pos.x - p->body.pos.x) < reach && fabsf(b.pos.y - p->body.pos.y) < reach) {
+            if (fabsf(b.pos.x - p->body.pos.x) < reach && fabsf(b.pos.y - p->body.pos.y) < reach && NearInDepth(b.z, p->body.z)) {
                 HitPlayer(*p, b.pos, fx);
                 gulls.hits++;
                 burst = true;

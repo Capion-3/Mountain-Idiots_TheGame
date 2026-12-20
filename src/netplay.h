@@ -27,26 +27,63 @@ enum NetMsg : uint8_t {
     MSG_LEVEL = 2,     // host -> client: the level being played ("" = in the menus)
     MSG_INPUT = 3,     // client -> host: the joined player's input
     MSG_SNAPSHOT = 4,  // host -> client: the game to draw
+    MSG_WELCOME = 5,   // host -> client: which player you are (seat 1..3)
+    MSG_FULL = 6,      // host -> client: 4 players already, sorry
 };
 
-constexpr uint32_t NET_PROTOCOL_VERSION = 1;
+constexpr uint32_t NET_PROTOCOL_VERSION = 3;  // 3: depth
 constexpr float NET_SNAPSHOT_INTERVAL = 1.0f / 60.0f;
+
+// A game found on the local network (from the host's announcements).
+struct NetFoundGame {
+    std::string ip;
+    int port = NET_DEFAULT_PORT;
+    std::string name;        // the host computer's name
+    bool sameVersion = true; // false: rebuild before joining
+    int players = 1;         // in the game now
+    float age = 0.0f;        // seconds since it was last heard
+};
+
+// The join screen listens for hosts announcing themselves.
+struct NetDiscovery {
+    NetSocket sock;
+    std::vector<NetFoundGame> games;
+};
+bool NetDiscoveryStart(NetDiscovery& d);
+void NetDiscoveryUpdate(NetDiscovery& d, float frameTime);  // forgets games not heard for 3 s
+void NetDiscoveryStop(NetDiscovery& d);
+
+constexpr float NET_BEACON_INTERVAL = 0.5f;
+
+// Host: one player who joined.
+struct NetPeer {
+    NetSocket sock;
+    std::vector<uint8_t> inbox;
+    int id = 0;                       // stays the same while connected
+    int seat = 1;                     // which player they are (1..3), last told
+    bool levelSent = false;
+    std::string sentLevel;
+};
 
 struct NetPlay {
     NetRole role = NetRole::Off;
     int port = NET_DEFAULT_PORT;
     std::string host = "127.0.0.1";  // client: where to connect
-    NetSocket listener, peer;
-    std::vector<uint8_t> inbox;
-    bool connected = false;
+    NetSocket listener, peer;         // host: listener; client: peer = the host
+    std::vector<uint8_t> inbox;       // client
+    bool connected = false;           // host: someone joined; client: connected to the host
     std::string status;               // a line to show on screen
 
     // Host
-    bool levelSent = false;
-    std::string sentLevel;            // what the client was last told
+    std::vector<NetPeer> peers;       // the players who joined (up to 3), in seat order
+    int nextId = 1;
+    NetSocket beacon;                 // announces the game on the local network
+    float beaconTimer = 0.0f;
+    std::string address;              // this computer's address, shown on screen
     float sendTimer = 0.0f;
 
     // Client
+    int mySeat = 1;                   // which player I am (from the host)
     bool helloOk = false;
     std::string level;                // the level the host is playing ("" = menus)
     bool haveSnapshot = false;
@@ -61,7 +98,7 @@ bool ParseNetArgs(int argc, char** argv, NetPlay& net);
 // --- Host ---
 bool NetHostStart(NetPlay& net);  // false if the port is taken
 // Before UpdateGame: accepts a joining player, reads their input into the game.
-void NetHostPoll(NetPlay& net, Game& g);
+void NetHostPoll(NetPlay& net, Game& g, float frameTime = 1.0f / 60.0f);
 // After UpdateGame: tells the client which level is on and sends snapshots.
 // `levelPath` is "" while the host is in the menus.
 void NetHostSend(NetPlay& net, const Game& g, const std::string& levelPath, float frameTime);

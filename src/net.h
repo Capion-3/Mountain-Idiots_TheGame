@@ -11,6 +11,7 @@
 #include <vector>
 
 constexpr int NET_DEFAULT_PORT = 7777;
+constexpr int NET_DISCOVERY_PORT = 7778;  // hosts announce themselves here (UDP broadcast)
 
 struct NetSocket {
     intptr_t fd = -1;
@@ -32,6 +33,20 @@ bool NetSendMessage(NetSocket& s, uint8_t type, const void* data, uint32_t len);
 bool NetReceive(NetSocket& s, std::vector<uint8_t>& inbox);
 // Takes one complete message out of the inbox, if there is one.
 bool NetNextMessage(std::vector<uint8_t>& inbox, uint8_t& type, std::vector<uint8_t>& payload);
+
+// --- Finding games on the local network (UDP) ---
+// A UDP socket that can broadcast; bindPort > 0 also listens on that port
+// (several windows on one computer can listen on the same port).
+bool NetUdpOpen(NetSocket& s, int bindPort);
+bool NetUdpSendTo(NetSocket& s, const char* ip, int port, const void* data, int len);
+bool NetUdpBroadcast(NetSocket& s, int port, const void* data, int len);  // the whole local network
+// One datagram if there is one (its length), 0 if none, and who sent it.
+int  NetUdpReceive(NetSocket& s, void* buf, int cap, std::string& fromIp);
+
+// This computer's address on the local network (e.g. "192.168.1.20"), or "127.0.0.1".
+std::string NetLocalAddress();
+// This computer's name, short ("Bastians-MacBook").
+std::string NetComputerName();
 
 // "192.168.1.20:7777" -> host and port (port stays as given if there's none).
 void NetSplitAddress(const std::string& address, std::string& host, int& port);

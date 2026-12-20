@@ -68,6 +68,7 @@ struct SpriteSet {
                                  // director, yeti watcher again (the club wants photos too)
     Texture2D crystal = {}, stalactite = {};  // cave decorations
     Texture2D yetiTrack = {};    // a yeti footprint in the snow (decoration 'f')
+    Texture2D floorSnow = {}, floorIce = {}, floorCave = {};  // tops of the ledges in depth view (20 x 28)
 };
 
 enum class YetiArt { WalkA, WalkB, ArmsUp, Stunned };

@@ -1,6 +1,6 @@
 # MountainIdiots
 
-A 2D couch co-op game about two players chained together, climbing a mountain.
+A 2D couch co-op game about two to four players chained together, climbing a mountain.
 
 Built with C++ and [raylib](https://www.raylib.com/).
 
@@ -26,32 +26,49 @@ The first build also compiles raylib, which takes a minute. Later builds are fas
 
 ## Playing over the network
 
-Two windows (or two computers on the same network) can play together. In
+Up to four can play: up to three join over the network, and gamepads 3 and 4
+on any computer that runs the game add players 3 and 4 there. Everyone hangs
+in one long chain, P1-P2-P3-P4. In
 the main menu one picks **Host game (online)** and the other **Join game
-(online)** and types the host's address (`127.0.0.1` on the same computer,
-otherwise its IP, e.g. `192.168.1.20`). Or from the command line:
+(online)**: games on the local network show up there by themselves (the host
+announces itself on UDP port 7778), so just pick one. You can also type an
+address (`127.0.0.1` on the same computer, otherwise its IP, e.g.
+`192.168.1.20`; the host shows its own at the bottom). Or from the command line:
 
 ```sh
 make host        # or: ./mountainidiots --host [port]
 make join        # or: ./mountainidiots --join 127.0.0.1
 ```
 
-The host plays P1 and picks the level in the menus as usual; whoever joins
-plays P2, with WASD, the arrows or a gamepad (on the character screen only
-the host has to get ready). Esc leaves. It doesn't matter who starts
-first. The host runs the whole game and sends the joined player what to draw
-about 60 times a second, so the two can't get out of sync. Both must run the
-same build (the joined window says so if they don't). Default port: 7777.
+The host plays P1 and picks the level in the menus as usual; the first to
+join plays P2, the next P3 and P4, each with WASD, the arrows or a gamepad
+(on the character screen only the host has to get ready). A fifth is told the
+game is full. If someone leaves, the ones after them move up a number and keep
+their own player. Esc leaves. It doesn't matter who starts first. The host
+runs the whole game and sends the joined players what to draw about 60 times
+a second, so nobody gets out of sync. Everyone must run the same build (the
+joined window says so if they don't). Default port: 7777.
+
+Without the network, plug in a third and fourth gamepad: players 3 and 4
+appear next to the last player in the chain (and leave when unplugged).
 
 ## Controls
 
-| Player | Move | Jump | Grip (hold) | Push / grab | Use item |
-|--------|------|------|-------------|-------------|----------|
-| P1 (red)  | A / D | W | Left Shift | S | E |
-| P2 (blue) | ← / → | ↑ | Right Shift | ↓ | Enter |
+| Player | Move | In / out of the screen | Jump | Grip (hold) | Push / grab | Use item |
+|--------|------|------------------------|------|-------------|-------------|----------|
+| P1 (red)  | A / D | W / S | Space | Left Shift | Q | E |
+| P2 (blue) | ← / → | ↑ / ↓ | Right Shift | - | . | Enter |
 
-Gamepads work too: left stick / d-pad to move, A to jump, RB / RT / X to grip,
-B / LB to push or grab, Y to use an item.
+Gamepads work too: left stick / d-pad to move (up/down: in and out of the
+screen), A to jump, RB / RT / X to grip, B / LB to push or grab, Y to use an item.
+
+**Depth:** every ledge is a floor you can walk around on, into the screen and
+back out (W/S, ↑/↓). We look at it from the side and a bit from above:
+further back is drawn higher up, and the shadow under everyone shows how far
+back they are. Players at different depths walk past each other, and you can
+step aside to dodge a wolf, a Kaboomer or a fart bomb (they follow you in and
+out, though). Rock fills the whole depth, so walls, ledges and chasms work as
+before.
 
 **Bow and whip** (`B` / `W` in the level): walk over one to pick it up. You
 carry one at a time; it runs out (5 arrows / 8 lashes) and comes back at its

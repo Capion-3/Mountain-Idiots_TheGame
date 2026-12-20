@@ -73,3 +73,10 @@ TEST(yeti_tracks_are_decorations) {
     CHECK(ParseLevel(l, "f.\nS.\n##"));
     CHECK(l.decorations.size() == 1);
 }
+
+TEST(every_player_has_light_in_the_cave) {
+    Mountain m;
+    CHECK(ParseLevel(m.level, "@theme cave\n........\nS.......\n########"));
+    std::vector<LightSpot> lights = CaveLights(m, std::vector<Vector2>{ { 10, 10 }, { 20, 10 }, { 30, 10 }, { 40, 10 } });
+    CHECK(lights.size() == 4);  // players 3 and 4 aren't left in the dark
+}

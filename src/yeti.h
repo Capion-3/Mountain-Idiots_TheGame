@@ -31,6 +31,7 @@ struct Yeti {
     YetiAttack attack = YetiAttack::Random;  // what it does after a catch (tests can pick one)
     int       stompTarget = -1;   // the player it's about to stomp
     bool      jumped = false;     // Stomp: has it jumped yet
+    float     z = cfg::DEPTH_MID; // depth (Bastian)
 };
 
 struct Yetis {
@@ -43,7 +44,7 @@ Yeti MakeYeti(Vector2 pos);
 
 // Once per gameplay step, AFTER PlayerPreStep (a held player is pinned over
 // the yeti's head for the physics substeps).
-void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx,
+void UpdateYetis(Yetis& yetis, const PlayerList& players, Items& items, Effects& fx,
                  const Camera2D& cam, const Level& level, float dt);
 
 void DrawYetis(const Yetis& yetis);

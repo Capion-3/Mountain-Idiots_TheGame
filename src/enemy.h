@@ -29,15 +29,16 @@ struct Kaboomer {
     int   facing = 1;         // -1 left, +1 right
     Vector2 lookAt = {};      // where the eye looks
     bool  blasted = false;    // exploded (draw the blast) vs fell off
+    float z = cfg::DEPTH_MID; // depth (Bastian)
 };
 
 Kaboomer MakeKaboomer(Vector2 pos);
 
 // Think, move, light the fuse, explode. Calls LaunchPlayer on both players when it goes off.
-void UpdateKaboomer(Kaboomer& k, Player& p1, Player& p2, const Level& level, float dt);
+void UpdateKaboomer(Kaboomer& k, const PlayerList& players, const Level& level, float dt);
 
 // Push one player away from an explosion at blastCenter. (Written by Bastian.)
-void LaunchPlayer(Player& p, Vector2 blastCenter);
+void LaunchPlayer(Player& p, Vector2 blastCenter, float blastZ = cfg::DEPTH_MID);
 
 // Light the fuse right away (hit by an arrow): it blows up a moment later.
 void IgniteKaboomer(Kaboomer& k);

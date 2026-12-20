@@ -40,6 +40,8 @@ PlayerInput ReadPlayerInput(const PlayerControls& c) {
     in.interactHeld    = IsKeyDown(c.interact);
     in.usePressed = c.use != KEY_NULL && IsKeyPressed(c.use);
     in.useHeld    = c.use != KEY_NULL && IsKeyDown(c.use);
+    if (c.back != KEY_NULL && IsKeyDown(c.back))   in.depth += 1.0f;
+    if (c.front != KEY_NULL && IsKeyDown(c.front)) in.depth -= 1.0f;
 
     if (IsGamepadAvailable(c.gamepad)) {
         const int g = c.gamepad;
@@ -47,6 +49,10 @@ PlayerInput ReadPlayerInput(const PlayerControls& c) {
         if (fabsf(stick) > 0.2f) in.move += stick;
         if (IsGamepadButtonDown(g, GAMEPAD_BUTTON_LEFT_FACE_LEFT))  in.move -= 1.0f;
         if (IsGamepadButtonDown(g, GAMEPAD_BUTTON_LEFT_FACE_RIGHT)) in.move += 1.0f;
+        float stickY = GetGamepadAxisMovement(g, GAMEPAD_AXIS_LEFT_Y);  // up = further back
+        if (fabsf(stickY) > 0.2f) in.depth -= stickY;
+        if (IsGamepadButtonDown(g, GAMEPAD_BUTTON_LEFT_FACE_UP))   in.depth += 1.0f;
+        if (IsGamepadButtonDown(g, GAMEPAD_BUTTON_LEFT_FACE_DOWN)) in.depth -= 1.0f;
         in.jumpPressed |= IsGamepadButtonPressed(g, GAMEPAD_BUTTON_RIGHT_FACE_DOWN);
         in.interactPressed |= IsGamepadButtonPressed(g, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT) ||
                               IsGamepadButtonPressed(g, GAMEPAD_BUTTON_LEFT_TRIGGER_1);
@@ -59,11 +65,13 @@ PlayerInput ReadPlayerInput(const PlayerControls& c) {
                           IsGamepadButtonDown(g, GAMEPAD_BUTTON_RIGHT_FACE_LEFT);
     }
     in.move = Clamp(in.move, -1.0f, 1.0f);
+    in.depth = Clamp(in.depth, -1.0f, 1.0f);
     return in;
 }
 
 void ResetPlayer(Player& p, Vector2 pos) {
-    p.body = { pos, pos, { 0.0f, 0.0f }, 1.0f / cfg::PLAYER_MASS };
+    float z = ClampDepth(p.body.z, cfg::DEPTH_PAD);  // keeps its depth (ResetPlayerAt sets one)
+    p.body = { pos, pos, { 0.0f, 0.0f }, 1.0f / cfg::PLAYER_MASS, z, z, 0.0f };
     p.contacts = {};
     p.gripping = false;
     p.jumpBuffer = 0.0f;
@@ -88,6 +96,7 @@ void ResetPlayer(Player& p, Vector2 pos) {
 
 void SetPlayerInput(Player& p, const PlayerInput& in) {
     p.input.move = in.move;
+    p.input.depth = in.depth;
     if (in.move < -0.1f) p.facing = -1;
     if (in.move > 0.1f) p.facing = 1;
     p.input.gripHeld = in.gripHeld;
@@ -209,6 +218,15 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
 
     // --- Walking / air steering. Acceleration-based, so the chain can still
     // drag you around and swings keep their momentum.
+    // --- In and out of the screen: walk on the ground, a little steering in the air.
+    float targetZ = in.depth * cfg::DEPTH_SPEED;
+    if (p.contacts.ground) {
+        float base = p.contacts.onPartner ? p.contacts.platformVz : 0.0f;
+        p.body.vz = Approach(p.body.vz, base + targetZ, cfg::DEPTH_ACCEL * dt);
+    } else if (in.depth != 0.0f) {
+        p.body.vz = Approach(p.body.vz, targetZ, cfg::DEPTH_AIR_ACCEL * dt);
+    }
+
     float& vx = p.body.vel.x;
     if (p.contacts.ground) {
         // On your partner's head you walk relative to them.
@@ -247,6 +265,7 @@ void CollidePlayer(Player& p, const Level& level) {
     p.contacts.ceiling   |= c.ceiling;
     p.contacts.wallLeft  |= c.wallLeft;
     p.contacts.wallRight |= c.wallRight;
+    p.body.z = ClampDepth(p.body.z, cfg::DEPTH_PAD);  // the front and back edge of the floor
 }
 
 void DrawPlayer(const Player& p) {

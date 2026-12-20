@@ -7,9 +7,24 @@
 
 void IntegrateBody(Body& b, float h) {
     b.prev = b.pos;
+    b.prevZ = b.z;
     if (b.invMass <= 0.0f) return;
     b.vel.y += cfg::GRAVITY * h;
     b.pos = Vector2Add(b.pos, Vector2Scale(b.vel, h));
+    b.z += b.vz * h;
+}
+
+float BodyDistance(const Body& a, const Body& b) {
+    float dx = b.pos.x - a.pos.x, dy = b.pos.y - a.pos.y, dz = b.z - a.z;
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
+
+float ClampDepth(float z, float pad) { return fminf(fmaxf(z, pad), cfg::DEPTH - pad); }
+
+float ChaseDepth(float z, float targetZ, float speed, float dt) {
+    float step = speed * dt;
+    float next = z < targetZ ? fminf(z + step, targetZ) : fmaxf(z - step, targetZ);
+    return ClampDepth(next, cfg::DEPTH_PAD);
 }
 
 void LimitPushOutSpeed(Body& b, Vector2 before, Vector2 stepVel, float maxSpeed) {
@@ -25,9 +40,11 @@ void LimitPushOutSpeed(Body& b, Vector2 before, Vector2 stepVel, float maxSpeed)
 void UpdateBodyVelocity(Body& b, float h) {
     if (b.invMass <= 0.0f) {
         b.vel = { 0.0f, 0.0f };
+        b.vz = 0.0f;
         return;
     }
     b.vel = Vector2Scale(Vector2Subtract(b.pos, b.prev), 1.0f / h);
+    b.vz = (b.z - b.prevZ) / h;
 }
 
 static bool RectHitsTile(const Level& level, Rectangle r, bool (*test)(const Level&, int, int)) {

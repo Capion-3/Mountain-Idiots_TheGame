@@ -15,7 +15,7 @@ struct Chain {
     float length = cfg::CHAIN_LENGTH; // current rest length: shorter while someone hauls it in
 };
 
-void ResetChain(Chain& c, Vector2 a, Vector2 b);
+void ResetChain(Chain& c, Vector2 a, Vector2 b, float za = cfg::DEPTH_MID, float zb = cfg::DEPTH_MID);
 
 // All of these run once per substep.
 void IntegrateChain(Chain& c, float h);

@@ -1,6 +1,7 @@
 #pragma once
 // Shared physics building blocks (position-based dynamics).
 
+#include "config.h"
 #include "level.h"
 #include "raylib.h"
 
@@ -10,7 +11,21 @@ struct Body {
     Vector2 prev;  // position at the start of the substep
     Vector2 vel;
     float   invMass;
+    float   z = cfg::DEPTH_MID;     // depth: 0 = front edge of the floor, cfg::DEPTH = back
+    float   prevZ = cfg::DEPTH_MID;
+    float   vz = 0.0f;
 };
+
+// Distance between two bodies, depth included.
+float BodyDistance(const Body& a, const Body& b);
+// Keep a depth on the floor (pad = how far the middle stays from the edges).
+float ClampDepth(float z, float pad);
+// Move a depth towards another one, at most `speed` px/s (monsters following you in and out).
+float ChaseDepth(float z, float targetZ, float speed, float dt);
+// Close enough in depth to hit / touch each other?
+inline bool NearInDepth(float a, float b) { return a - b < cfg::DEPTH_HIT && b - a < cfg::DEPTH_HIT; }
+// Where something at depth z is drawn: further back is higher up.
+inline Vector2 Projected(Vector2 p, float z) { return { p.x, p.y - z * cfg::DEPTH_VIEW }; }
 
 // Which sides of a box touched rock during a gameplay step (OR-ed over substeps).
 struct Contacts {
@@ -21,6 +36,7 @@ struct Contacts {
     bool onPartner = false;  // standing on the other player's head
     bool carrying  = false;  // the other player is standing on my head
     float platformVx = 0.0f; // when onPartner: how fast the partner below moves sideways
+    float platformVz = 0.0f; // ... and in depth
 };
 
 void IntegrateBody(Body& b, float h);       // gravity + move; stores prev

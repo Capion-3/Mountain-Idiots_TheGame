@@ -41,15 +41,14 @@ static int PadUnder(const Pads& pads, const Player& p) {
     return -1;
 }
 
-void UpdatePads(Pads& pads, Player& p1, Player& p2, Effects& fx, float dt) {
+void UpdatePads(Pads& pads, const PlayerList& ps, Effects& fx, float dt) {
     for (JumpPad& pad : pads.pads) {
         pad.occupied = false;
         pad.launch = fmaxf(pad.launch - dt, 0.0f);
     }
 
-    Player* players[2] = { &p1, &p2 };
-    for (int i = 0; i < 2; i++) {
-        Player& p = *players[i];
+    for (int i = 0; i < ps.count; i++) {
+        Player& p = ps[i];
         bool grounded = p.contacts.ground;
         int pad = PadUnder(pads, p);
         if (pad >= 0) pads.pads[pad].occupied = true;

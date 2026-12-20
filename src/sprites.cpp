@@ -159,6 +159,7 @@ void LoadSprites() {
     const char* clients[6] = { "hiker", "influencer", "boss", "watcher", "director", "watcher" };
     for (int i = 0; i < 6; i++) s.clients[i] = LoadArt((std::string("characters/clients/") + clients[i]).c_str(), ok);
     s.yetiTrack = LoadArt("decor/yeti_track", ok);
+    s.floorSnow = LoadArt("tiles/floor_snow", ok); s.floorIce = LoadArt("tiles/floor_ice", ok); s.floorCave = LoadArt("tiles/floor_cave", ok);
     s.crystal = LoadArt("decor/crystal", ok);   s.stalactite = LoadArt("decor/stalactite", ok);
     s.tiles[(int)TileArt::CaveTop]         = LoadArt("tiles/cave_top", ok);
     s.tiles[(int)TileArt::CaveCornerLeft]  = LoadArt("tiles/cave_corner_left", ok);
@@ -194,6 +195,7 @@ void UnloadSprites() {
     for (Texture2D& t : s.cargo) unload(t);
     for (Texture2D& t : s.clients) unload(t);
     unload(s.crystal); unload(s.stalactite); unload(s.yetiTrack);
+    unload(s.floorSnow); unload(s.floorIce); unload(s.floorCave);
     for (Texture2D* t : { &s.corkBoard, &s.note, &s.noteLocked, &s.wallWood, &s.shelf, &s.tag }) unload(*t);
     s.crumble[0] = {};  // was unloaded as tiles[Crumble]
     for (auto& kv : g_backgrounds)
