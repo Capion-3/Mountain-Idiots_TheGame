@@ -116,6 +116,30 @@ static bool Holds(const Player& p, const Arrow& a) {
     return p.swinging && !p.swingFromWhip && Vector2Distance(p.swingAnchor, a.pos) < 0.5f;
 }
 
+// The x range of the platform an arrow stuck in a wall makes.
+static void PlatformSpan(const Arrow& a, float* x0, float* x1) {
+    *x0 = a.wallSide > 0 ? a.pos.x - ARROW_PLATFORM_LENGTH : a.pos.x;
+    *x1 = a.wallSide > 0 ? a.pos.x : a.pos.x + ARROW_PLATFORM_LENGTH;
+}
+
+void CollideArrowPlatforms(Player& p, const Items& items) {
+    if (p.body.invMass <= 0.0f) return;
+    const float half = cfg::PLAYER_SIZE * 0.5f;
+    float feet = p.body.pos.y + half;
+    float prevFeet = p.body.prev.y + half;
+    for (const Arrow& a : items.arrows) {
+        if (a.where != ArrowStuck::Wall) continue;
+        float x0, x1;
+        PlatformSpan(a, &x0, &x1);
+        bool over = p.body.pos.x + half > x0 && p.body.pos.x - half < x1;
+        // One-way: only when coming down onto it from above.
+        if (over && prevFeet <= a.pos.y + 0.5f && feet > a.pos.y) {
+            p.body.pos.y = a.pos.y - half;
+            p.contacts.ground = true;
+        }
+    }
+}
+
 static void UpdateArrows(Items& items, Player& p1, Player& p2, std::vector<Kaboomer>& kaboomers,
                          const Level& level, float dt) {
     const float bottom = level.height * TILE + 400.0f;
@@ -132,7 +156,20 @@ static void UpdateArrows(Items& items, Player& p1, Player& p2, std::vector<Kaboo
             for (float d = 0.0f; d < len && !a.stuck && !remove; d += 4.0f) {
                 Vector2 next = Vector2Add(a.pos, Vector2Scale(dir, fminf(4.0f, len - d)));
                 if (IsSolidAt(level, next)) {
-                    a.stuck = true;  // stays at the last open point: the rope hangs from here
+                    a.stuck = true;  // stays at the last open point
+                    // What did it hit? A wall to the side becomes a platform,
+                    // a ceiling gets a rope, the floor is just an arrow.
+                    Vector2 side = { a.pos.x + (dir.x > 0.0f ? 5.0f : -5.0f), a.pos.y };
+                    Vector2 vert = { a.pos.x, a.pos.y + (dir.y > 0.0f ? 5.0f : -5.0f) };
+                    if (fabsf(dir.x) > 0.2f && IsSolidAt(level, side)) {
+                        a.where = ArrowStuck::Wall;
+                        a.wallSide = dir.x > 0.0f ? 1 : -1;
+                        a.angle = dir.x > 0.0f ? 0.0f : PI;  // sticks straight out
+                    } else if (IsSolidAt(level, vert) && dir.y > 0.0f) {
+                        a.where = ArrowStuck::Floor;
+                    } else {
+                        a.where = ArrowStuck::Ceiling;
+                    }
                     break;
                 }
                 a.pos = next;
@@ -205,7 +242,7 @@ void UpdateItems(Items& items, Player& p1, Player& p2, std::vector<Kaboomer>& ka
         // Grab a rope hanging from a stuck arrow.
         if (me.input.gripHeld && !me.gripping && !me.swinging && me.regripCooldown <= 0.0f) {
             for (const Arrow& a : items.arrows) {
-                if (!a.stuck) continue;
+                if (a.where != ArrowStuck::Ceiling) continue;
                 Vector2 ropeEnd = { a.pos.x, a.pos.y + cfg::ROPE_LENGTH };
                 if (DistToSegment(me.body.pos, a.pos, ropeEnd) < cfg::ROPE_GRAB_REACH) {
                     StartSwing(me, a.pos, false);
@@ -326,7 +363,17 @@ void DrawItems(const Items& items, const Player& p1, const Player& p2) {
             DrawArrowShape(a.pos, a.angle);
             continue;
         }
+        if (a.where == ArrowStuck::Wall) {  // a longer shaft sticking straight out: stand on it
+            float x0, x1;
+            PlatformSpan(a, &x0, &x1);
+            DrawLineEx({ x0, a.pos.y + 1.5f }, { x1, a.pos.y + 1.5f }, 4.0f, WOOD);
+            float tail = a.wallSide > 0 ? x0 : x1;
+            DrawLineEx({ tail, a.pos.y + 1.5f }, { tail - a.wallSide * 5.0f, a.pos.y - 3.0f }, 2.0f, RED);
+            DrawLineEx({ tail, a.pos.y + 1.5f }, { tail - a.wallSide * 5.0f, a.pos.y + 6.0f }, 2.0f, RED);
+            continue;
+        }
         DrawArrowShape(a.pos, a.angle);
+        if (a.where != ArrowStuck::Ceiling) continue;
         // The rope: to whoever hangs on it, otherwise hanging and swaying a little.
         const Player* holder = Holds(p1, a) ? &p1 : (Holds(p2, a) ? &p2 : nullptr);
         if (holder) {

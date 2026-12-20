@@ -93,6 +93,8 @@ void StepGame(Game& g) {
         touch = CollidePlayers(g.p1, g.p2);
         CollidePlayer(g.p1, level);
         CollidePlayer(g.p2, level);
+        CollideArrowPlatforms(g.p1, g.items);
+        CollideArrowPlatforms(g.p2, g.items);
         CollideChain(g.chain, level);
 
         UpdateBodyVelocity(g.p1.body, h);

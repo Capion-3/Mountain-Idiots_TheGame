@@ -1,6 +1,7 @@
 // Player/chain/Kaboomer physics, run headless on small text levels (Bastian).
 
 #include <cmath>
+#include <cstdio>
 #include <string>
 
 #include "check.h"
@@ -810,6 +811,7 @@ TEST(arrow_sticks_in_the_ceiling_and_you_can_swing_on_its_rope) {
     CHECK(g.items.arrows.size() == 1);
     CHECK(g.items.arrows[0].stuck);
     CHECK(g.items.arrows[0].pos.y < 210.0f);  // in the ceiling
+    CHECK(g.items.arrows[0].where == ArrowStuck::Ceiling);  // so it has a rope
     CHECK(g.p1.itemUses == cfg::BOW_ARROWS - 1);
 
     // Put P1 next to the rope, grab it with the grip button, and pump.
@@ -972,4 +974,56 @@ TEST(level_lane_sends_gulls_past) {
     // left where InitGame put it, around the start, which shows the lane.
     Run(g, cfg::GULL_MAX_INTERVAL * 2.0f);
     CHECK(g.gulls.spawned >= 1);
+}
+
+static Arrow WallArrow(Vector2 pos, int wallSide) {
+    Arrow a;
+    a.pos = pos;
+    a.stuck = true;
+    a.where = ArrowStuck::Wall;
+    a.wallSide = wallSide;
+    return a;
+}
+
+TEST(arrow_shot_into_a_wall_is_a_platform_to_stand_and_jump_on) {
+    Game g = ClimbGame();  // wall face at x = 480, floor top at y = 720
+    Place(g, { 300, 700 }, { 260, 700 });
+    Give(g.p1, ItemKind::Bow);
+    SetPlayerInput(g.p1, UseDown(1.0f));
+    StepGame(g);
+    SetPlayerInput(g.p1, UseHeld());
+    Run(g, 0.25f);  // aim a bit up
+    SetPlayerInput(g.p1, {});
+    Run(g, 0.5f);
+    CHECK(g.items.arrows.size() == 1);
+    const Arrow a = g.items.arrows[0];
+    CHECK(a.where == ArrowStuck::Wall);
+    CHECK(a.wallSide == 1);
+    CHECK(a.pos.y < 680.0f && a.pos.x > 470.0f);
+
+    // Drop onto it: you stand on it.
+    Place(g, { 459, a.pos.y - 80.0f }, { 400, 700 });  // just clear of the wall
+    Run(g, 0.8f);
+    CHECK(Finite(g));
+    CHECK(fabsf(g.p1.body.pos.y - (a.pos.y - cfg::PLAYER_SIZE * 0.5f)) < 1.0f);
+    CHECK(g.p1.contacts.ground);
+
+    SetPlayerInput(g.p1, { 0.0f, true, false });  // and jump off it
+    StepGame(g);
+    CHECK(g.p1.body.vel.y < -500.0f);
+}
+
+TEST(jump_up_through_an_arrow_platform_and_land_on_it) {
+    Game g = ClimbGame();
+    g.items.arrows.push_back(WallArrow({ 479, 650 }, 1));  // 70 px above the floor
+    Place(g, { 462, 700 }, { 400, 700 });
+    Run(g, 0.3f);
+    SetPlayerInput(g.p1, { 0.0f, true, false });
+    StepGame(g);
+    SetPlayerInput(g.p1, {});
+    float highest = 1e9f;
+    for (int i = 0; i < 120; i++) { StepGame(g); highest = fminf(highest, g.p1.body.pos.y); }
+    CHECK(highest < 650.0f - 20.0f);  // went up through it...
+    CHECK(fabsf(g.p1.body.pos.y - 630.0f) < 1.0f);  // ...and landed on top
+    CHECK(g.p1.contacts.ground);
 }

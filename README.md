@@ -38,8 +38,10 @@ B / LB to push or grab, Y to use an item.
 carry one at a time; it runs out (5 arrows / 8 lashes) and comes back at its
 spot after 10 s.
 - *Bow:* hold use to aim (the longer you hold, the higher), release to shoot.
-  The arrow sticks in rock with a rope hanging from it: grab the rope with grip
-  and swing on it (both players can). Arrows blow up Kaboomers.
+  An arrow stuck in a wall sticks straight out: a little platform to land and
+  jump on (jump up through it from below). Shoot a staircase up a wall. An
+  arrow stuck in a ceiling has a rope hanging from it: grab it with grip and
+  swing on it (both players can). Arrows blow up Kaboomers.
 - *Whip:* press use and it hooks the nearest rock up ahead; swing on it while
   you hold use. It also knocks Kaboomers away and yanks an airborne partner in
   front of you to you.
