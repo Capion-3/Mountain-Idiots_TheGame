@@ -263,6 +263,13 @@ void UpdateGame(Game& g, float frameTime) {
         if (IsKeyPressed(KEY_U)) SpawnWolfNear(g.wolves, mid, side, g.mountain.level);
     }
 
+    // The van drops you off: until you're out, everything waits.
+    UpdateVan(g.van, frameTime);
+    if (VanHoldsPlayers(g.van)) {
+        UpdateEffects(g.effects, frameTime);
+        return;
+    }
+
     // Who plays (gamepads 3 and 4 add players 3 and 4), then everyone's input.
     bool pads[MAX_PLAYERS];
     for (int i = 0; i < MAX_PLAYERS; i++) pads[i] = IsGamepadAvailable(i);
@@ -289,6 +296,29 @@ void UpdateGame(Game& g, float frameTime) {
     }
     if (UpdateMountainN(g.mountain, views, g.playerCount, frameTime)) {
         ResetGame(g);
+    }
+}
+
+// Tutorial hints: a note above the spot while someone is near it.
+static void DrawHints(const Game& g) {
+    for (const Level::Hint& h : g.mountain.level.hints) {
+        float nearest = 1e9f;
+        for (int i = 0; i < g.playerCount; i++) {
+            const Vector2 p = PlayerAt(g, i).body.pos;
+            if (fabsf(p.y - h.pos.y) < 6 * TILE) nearest = fminf(nearest, fabsf(p.x - h.pos.x));
+        }
+        if (nearest > 5 * TILE || VanHidesPlayers(g.van)) continue;
+        const int size = 18;
+        int w = MeasureUI(h.text.c_str(), size) + 28;
+        // Above the spot, but kept on screen.
+        Vector2 a = GetScreenToWorld2D({ 0, 0 }, PixelCamera(g.mountain));
+        Vector2 b = GetScreenToWorld2D({ (float)cfg::SCREEN_W, (float)cfg::SCREEN_H }, PixelCamera(g.mountain));
+        float x = fminf(fmaxf(h.pos.x - w * 0.5f, a.x + 12.0f), b.x - w - 12.0f);
+        float y = fmaxf(h.pos.y - 4.6f * TILE, a.y + 130.0f);  // below the key help at the top
+        Rectangle r = { x, y, (float)w, 46.0f };
+        if (Sprites().loaded) DrawPaperPanel(r);
+        else DrawRectangleRec(r, Fade(RAYWHITE, 0.9f));
+        DrawUI(h.text.c_str(), (int)(r.x + 14), (int)(r.y + 14), size, { 60, 45, 35, 255 });
     }
 }
 
@@ -326,7 +356,8 @@ void DrawGame(const Game& g) {
     }
 
     // Shadows first, on the floors.
-    for (int i = 0; i < ps.count; i++) DrawDepthShadow(level, Vector2Add(ps[i].body.pos, { 0, PlayerSize(ps[i]) * 0.5f }), ps[i].body.z, PlayerSize(ps[i]) * 1.1f);
+    const bool hidden = VanHidesPlayers(g.van);  // still in the van
+    for (int i = 0; i < ps.count && !hidden; i++) DrawDepthShadow(level, Vector2Add(ps[i].body.pos, { 0, PlayerSize(ps[i]) * 0.5f }), ps[i].body.z, PlayerSize(ps[i]) * 1.1f);
     for (const Kaboomer& k : g.kaboomers) if (k.state != KaboomerState::Exploded) DrawDepthShadow(level, Vector2Add(k.pos, { 0, cfg::KABOOMER_SIZE * 0.5f }), k.z, cfg::KABOOMER_SIZE);
     for (const Wolf& w : g.wolves.wolves) DrawDepthShadow(level, Vector2Add(w.pos, { 0, cfg::WOLF_H * 0.5f }), w.z, cfg::WOLF_W);
     for (const Yeti& y : g.yetis.yetis) DrawDepthShadow(level, Vector2Add(y.pos, { 0, cfg::YETI_H * 0.5f }), y.z, cfg::YETI_W);
@@ -338,8 +369,8 @@ void DrawGame(const Game& g) {
     enum Kind { PLAYER, CHAIN, KABOOMER, WOLF, YETI, GULL };
     struct Drawn { float z; Kind kind; int index; };
     std::vector<Drawn> order;
-    for (int i = 0; i < ps.count; i++) order.push_back({ ps[i].body.z, PLAYER, i });
-    for (int k = 0; k + 1 < ps.count; k++) order.push_back({ (ps[k].body.z + ps[k + 1].body.z) * 0.5f + 0.01f, CHAIN, k });  // just behind the players
+    for (int i = 0; i < ps.count && !hidden; i++) order.push_back({ ps[i].body.z, PLAYER, i });
+    for (int k = 0; k + 1 < ps.count && !hidden; k++) order.push_back({ (ps[k].body.z + ps[k + 1].body.z) * 0.5f + 0.01f, CHAIN, k });  // just behind the players
     for (int i = 0; i < (int)g.kaboomers.size(); i++) order.push_back({ g.kaboomers[i].z, KABOOMER, i });
     for (int i = 0; i < (int)g.wolves.wolves.size(); i++) order.push_back({ g.wolves.wolves[i].z, WOLF, i });
     for (int i = 0; i < (int)g.yetis.yetis.size(); i++) order.push_back({ g.yetis.yetis[i].z, YETI, i });
@@ -393,10 +424,12 @@ void DrawGame(const Game& g) {
     for (int i = 0; i < ps.count; i++) items.lash[i].tip = Projected(items.lash[i].tip, ps[i].body.z);
     DrawItems(items, pv);
     DrawEffects(g.effects);
-    DrawCarriedCargo(g.mountain, view[0].body.pos, view[0].facing);  // the delivery on P1's back (Josefine)
+    if (!hidden) DrawCarriedCargo(g.mountain, view[0].body.pos, view[0].facing);  // the delivery on P1's back (Josefine)
 
     // The rock's front faces last: they're in front of everything (Josefine's tiles).
     DrawMountainWorld(g.mountain);
+    DrawHints(g);
+    DrawVan(g.van);  // on the road in front of the mountain
     EndMode2D();
     DrawStormSnow(g.mountain);  // only in a storm (Josefine)
     if (IsDarkTheme(g.mountain.level.theme))  // the cave: only near the lights (Josefine)

@@ -1457,3 +1457,41 @@ TEST(stepping_aside_dodges_a_gull_bomb) {
     Run(g, 1.0f);
     CHECK(g.gulls.hits == 0);
 }
+
+// ---------------------------------------------------------------------------
+// The van drop-off and the tutorial
+// ---------------------------------------------------------------------------
+TEST(the_van_drops_you_off_then_you_can_play) {
+    Game g;
+    InitGame(g, "levels/level1.txt");
+    CHECK(g.van.state == VanState::Gone);  // tests and respawns: no van
+    StartVan(g.van, g.mountain.level.start);
+    Vector2 start = g.p1.body.pos;
+    float t = 0.0f;
+    while (VanHoldsPlayers(g.van) && t < 10.0f) {
+        UpdateGame(g, 1.0f / 60);
+        t += 1.0f / 60;
+        CHECK(g.p1.body.pos.x == start.x && g.p1.body.pos.y == start.y);  // waiting in the van
+    }
+    CHECK(fabsf(t - (VAN_ARRIVE_TIME + VAN_DROP_TIME)) < 0.1f);
+    CHECK(g.van.state == VanState::Leaving);
+    CHECK(fabsf(g.van.x - g.mountain.level.start.x) < 1.0f);  // stopped right at the start
+    for (int i = 0; i < 60 * 3; i++) UpdateGame(g, 1.0f / 60);
+    CHECK(g.van.state == VanState::Gone);  // drove off
+    CHECK(g.mountain.time > 2.0f);         // the clock started when you got out
+}
+
+TEST(tutorial_level_has_a_note_at_every_station) {
+    Level level;
+    CHECK(LoadLevel(level, "levels/tutorial.txt"));
+    CHECK(level.hints.size() >= 8);
+    CHECK(level.yetiOff);
+    CHECK(level.hasGoal && level.padSpawns.size() == 3 && level.plantSpawns.size() == 1 && level.bowSpawns.size() == 1);
+    for (const Level::Hint& h : level.hints) {
+        CHECK(!h.text.empty());
+        CHECK(h.pos.x > 0 && h.pos.x < level.width * TILE && h.pos.y > 0 && h.pos.y < level.height * TILE);
+        // Each note sits over open air with ground right below it.
+        int col = (int)(h.pos.x / TILE), row = (int)(h.pos.y / TILE);
+        CHECK(!IsSolidTile(level, col, row) && IsSolidTile(level, col, row + 1));
+    }
+}

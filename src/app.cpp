@@ -264,6 +264,7 @@ static void StartLevel(App& app, const std::string& path) {
         app.game.p1.gear = app.game.p2.gear = GearFor(app.career);
         ResetGame(app.game);
     }
+    StartVan(app.game.van, app.game.mountain.level.start);  // dropped off at the start (Bastian)
     app.screen = Screen::Playing;
 }
 

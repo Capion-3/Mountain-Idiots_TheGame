@@ -49,6 +49,10 @@ struct Level {
     std::string review[3];                // @review1/2/3   - the client's review on Payday (0-1, 2, 3 stars)
     bool yetiOff = false;                 // @yeti off      - no random yetis here (e.g. the first jobs)
     std::string cargo;                    // @cargo pizza   - what you deliver (pizza, selfie, flag, cocoa)
+    // Hints (Bastian, for the tutorial): "@hint <col> <row> <text>" shows the text
+    // above that tile while a player is near it. col/row as in the map, from 0.
+    struct Hint { Vector2 pos; std::string text; };
+    std::vector<Hint> hints;
 };
 
 // Parses level text. Returns false (level unchanged) unless there is exactly one 'S'.

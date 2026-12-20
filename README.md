@@ -52,6 +52,10 @@ joined window says so if they don't). Default port: 7777.
 Without the network, plug in a third and fourth gamepad: players 3 and 4
 appear next to the last player in the chain (and leave when unplugged).
 
+New to the game? Play **Test: tutorial** in Free play: one thing at a time,
+with a note above each station. Every level starts with the expedition van
+dropping you off.
+
 ## Controls
 
 | Player | Move | In / out of the screen | Jump | Grip (hold) | Push / grab | Use item |

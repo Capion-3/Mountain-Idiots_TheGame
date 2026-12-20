@@ -100,7 +100,8 @@ template <typename IO, typename G> void Fields(IO& io, G& g) {
     io.Pod(g.yetis.timer);
     io.Pod(g.yetis.yeets);
     io.Pod(g.yetis.stomps);
-    io.Pod(g.rock);  // so the joined players see the rock fall too
+    io.Pod(g.rock);
+    io.Pod(g.van);  // so the joined players see the rock fall too
     io.Vec(g.effects.puffs);
 }
 
@@ -124,7 +125,7 @@ uint32_t SnapshotLayoutId() {
     const uint32_t sizes[] = {
         sizeof(Camera2D), sizeof(Crumble), sizeof(Player), sizeof(Body), sizeof(Kaboomer), sizeof(Plant),
         sizeof(JumpPad), sizeof(ItemSpawn), sizeof(Arrow), sizeof(WhipLash), sizeof(GullLane), sizeof(Gull),
-        sizeof(FartBomb), sizeof(Wolf), sizeof(Yeti), sizeof(Rock), sizeof(Puff), sizeof(void*),
+        sizeof(FartBomb), sizeof(Wolf), sizeof(Yeti), sizeof(Rock), sizeof(Van), sizeof(Puff), sizeof(void*),
     };
     uint32_t h = 2166136261u;  // FNV-1a
     for (uint32_t s : sizes) { h ^= s; h *= 16777619u; }
