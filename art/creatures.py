@@ -418,6 +418,41 @@ def lamp():
     return grid(rows, {"k": rgb("2f2a3a"), "G": rgb("5b6b8a"), "y": rgb("f6c453"), "Y": rgb("fff0a0")})
 
 
+def camera():
+    """A chunky old camera (job 6: photograph the yeti tracks)."""
+    rows = [
+        "..............",
+        "..............",
+        "...kkk........",
+        "..kGGGk.kkkk..",
+        "kkkkkkkkkrrkk.",
+        "kGGGGkkkkGGGGk",
+        "kGGGkwwwkGGGGk",
+        "kGGkwbbbwkGGGk",
+        "kGGkwbLbwkGGGk",
+        "kGGkwbbbwkGGGk",
+        "kGGGkwwwkGGGGk",
+        "kDDDDkkkDDDDDk",
+        ".kkkkkkkkkkkk.",
+        "..............",
+    ]
+    return grid(rows, {"k": rgb("2f2a3a"), "G": rgb("6b7080"), "D": rgb("4a4e5c"), "w": rgb("c3cad6"),
+                       "b": rgb("3a5a8a"), "L": rgb("a8d8f0"), "r": rgb("e0473c")})
+
+
+def yeti_track():
+    """10 x 6 big yeti footprint pressed into the snow (decoration on the ground)."""
+    rows = [
+        ".d.d.d....",
+        "..........",
+        ".ddddd....",
+        "dDDDDDd...",
+        "dDDDDDDd..",
+        ".dddddd...",
+    ]
+    return grid(rows, {"d": rgb("a9bfd6"), "D": rgb("8aa3bf")})
+
+
 # ---------------------------------------------------------------------------
 # Clients waiting at the summit (16 x 24, like small players; face right, flipped in game)
 # ---------------------------------------------------------------------------
@@ -477,7 +512,8 @@ OUT = {
     "items/bow": bow(), "items/whip": whip(), "items/arrow": arrow(),
     "decor/helicopter": helicopter(),
     "items/cargo/pizza": pizza(), "items/cargo/selfie": selfie(), "items/cargo/flag": company_flag(),
-    "items/cargo/cocoa": cocoa(), "items/cargo/lamp": lamp(),
+    "items/cargo/cocoa": cocoa(), "items/cargo/lamp": lamp(), "items/cargo/camera": camera(),
+    "decor/yeti_track": yeti_track(),
     "characters/clients/hiker": client("hiker"), "characters/clients/influencer": client("influencer"),
     "characters/clients/boss": client("boss"), "characters/clients/watcher": client("watcher"),
     "characters/clients/director": client("director"),

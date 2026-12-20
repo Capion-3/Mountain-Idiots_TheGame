@@ -154,10 +154,11 @@ void LoadSprites() {
     s.helicopter = LoadArt("decor/helicopter", ok);
     s.corkBoard = LoadArt("ui/cork_board", ok); s.note = LoadArt("ui/note", ok); s.noteLocked = LoadArt("ui/note_locked", ok);
     s.wallWood = LoadArt("ui/wall_wood", ok);   s.shelf = LoadArt("ui/shelf", ok); s.tag = LoadArt("ui/tag", ok);
-    const char* cargo[5] = { "pizza", "selfie", "flag", "cocoa", "lamp" };
-    for (int i = 0; i < 5; i++) s.cargo[i] = LoadArt((std::string("items/cargo/") + cargo[i]).c_str(), ok);
-    const char* clients[5] = { "hiker", "influencer", "boss", "watcher", "director" };
-    for (int i = 0; i < 5; i++) s.clients[i] = LoadArt((std::string("characters/clients/") + clients[i]).c_str(), ok);
+    const char* cargo[6] = { "pizza", "selfie", "flag", "cocoa", "lamp", "camera" };
+    for (int i = 0; i < 6; i++) s.cargo[i] = LoadArt((std::string("items/cargo/") + cargo[i]).c_str(), ok);
+    const char* clients[6] = { "hiker", "influencer", "boss", "watcher", "director", "watcher" };
+    for (int i = 0; i < 6; i++) s.clients[i] = LoadArt((std::string("characters/clients/") + clients[i]).c_str(), ok);
+    s.yetiTrack = LoadArt("decor/yeti_track", ok);
     s.crystal = LoadArt("decor/crystal", ok);   s.stalactite = LoadArt("decor/stalactite", ok);
     s.tiles[(int)TileArt::CaveTop]         = LoadArt("tiles/cave_top", ok);
     s.tiles[(int)TileArt::CaveCornerLeft]  = LoadArt("tiles/cave_corner_left", ok);
@@ -192,7 +193,7 @@ void UnloadSprites() {
     unload(s.fartBomb); unload(s.bow); unload(s.whip); unload(s.arrow); unload(s.helicopter);
     for (Texture2D& t : s.cargo) unload(t);
     for (Texture2D& t : s.clients) unload(t);
-    unload(s.crystal); unload(s.stalactite);
+    unload(s.crystal); unload(s.stalactite); unload(s.yetiTrack);
     for (Texture2D* t : { &s.corkBoard, &s.note, &s.noteLocked, &s.wallWood, &s.shelf, &s.tag }) unload(*t);
     s.crumble[0] = {};  // was unloaded as tiles[Crumble]
     for (auto& kv : g_backgrounds)
@@ -265,6 +266,7 @@ Texture2D DecorationArt(char kind) {
         case 'g': return s.goat;
         case 'c': return s.crystal;
         case 'i': return s.stalactite;
+        case 'f': return s.yetiTrack;
         default:  return {};
     }
 }

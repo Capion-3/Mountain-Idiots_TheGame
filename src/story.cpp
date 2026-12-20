@@ -45,6 +45,7 @@ Cargo CargoKind(const std::string& name) {
     if (name == "flag") return Cargo::Flag;
     if (name == "cocoa") return Cargo::Cocoa;
     if (name == "lamp") return Cargo::Lamp;
+    if (name == "camera") return Cargo::Camera;
     return Cargo::None;
 }
 

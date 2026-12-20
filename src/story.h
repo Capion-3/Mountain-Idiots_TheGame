@@ -22,7 +22,7 @@ int ActsFinished(const Career& c, const std::vector<std::string>& jobFiles);
 const char* StoryNote(int actsFinished, int summits);
 
 // What a job has you carry to the top (@cargo in the level file).
-enum class Cargo { None, Pizza, Selfie, Flag, Cocoa, Lamp, Count };
+enum class Cargo { None, Pizza, Selfie, Flag, Cocoa, Lamp, Camera, Count };
 Cargo CargoKind(const std::string& name);
 
 // The intro before the first mission: who you are and what you do.

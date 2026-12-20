@@ -18,7 +18,7 @@
 
 namespace fs = std::filesystem;
 
-static const std::string KNOWN = "#.SCGKPJTbo>mg^v%~*BWMwci";  // + Bastian: bow, whip, seagull lane, wolf; + cave: crystal c, stalactite i
+static const std::string KNOWN = "#.SCGKPJTbo>mg^v%~*BWMwcif";  // + Bastian: bow, whip, seagull lane, wolf; + cave: crystal c, stalactite i; yeti tracks f
 
 static std::vector<fs::path> LevelFiles() {
     std::vector<fs::path> out;
@@ -135,7 +135,7 @@ TEST(playground_has_every_thing_and_is_not_a_job) {
     CHECK(LoadLevel(l, "levels/playground.txt"));
     std::ifstream f("levels/playground.txt");
     std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-    for (char c : std::string("SCGKPJ^v%~*BWMwc")) {
+    for (char c : std::string("SCGKPJ^v%~*BWMwcf")) {
         bool found = false;
         std::istringstream in(text);
         std::string line;
