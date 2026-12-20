@@ -1,5 +1,7 @@
 // MountainIdiots: two players chained together, climbing a mountain.
 
+#include <string>
+
 #include "app.h"
 #include "config.h"
 #include "netplay.h"
@@ -20,31 +22,19 @@ int main(int argc, char** argv) {
     HideCursor();          // the app draws a pixel cursor on menu screens
     LoadSprites();         // pixel art from assets/ (falls back to shapes if missing)
 
-    if (net.role == NetRole::Client) {  // the joined player only draws what the host sends
-        int code = RunJoined(net);
-        UnloadSprites();
-        CloseWindow();
-        return code;
-    }
-
     App app;
     InitApp(app, "levels");
-    if (net.role == NetRole::Host) NetHostStart(net);
+    app.net.port = net.port;
+    if (net.role == NetRole::Host) StartHosting(app);  // then pick a level as usual
+    if (net.role == NetRole::Client) StartJoining(app, net.host + ":" + std::to_string(net.port));
 
     while (!WindowShouldClose() && !app.quit) {
-        float dt = GetFrameTime();
-        if (net.role == NetRole::Host) NetHostPoll(net, app.game);  // P2's input from the network
-        StepApp(app, ReadAppInput(), dt);
-        if (net.role == NetRole::Host) {
-            bool inLevel = app.screen == Screen::Playing || app.screen == Screen::Paused || app.screen == Screen::Won;
-            NetHostSend(net, app.game, inLevel ? app.levelPath : std::string(), dt);
-        }
+        StepApp(app, ReadAppInput(), GetFrameTime());
         BeginDrawing();
         DrawApp(app);
-        DrawNetStatus(net);
         EndDrawing();
     }
-    NetShutdown(net);
+    NetShutdown(app.net);
 
     UnloadSprites();
     CloseWindow();

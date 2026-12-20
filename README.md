@@ -26,15 +26,19 @@ The first build also compiles raylib, which takes a minute. Later builds are fas
 
 ## Playing over the network
 
-Two windows (or two computers on the same network) can play together:
+Two windows (or two computers on the same network) can play together. In
+the main menu one picks **Host game (online)** and the other **Join game
+(online)** and types the host's address (`127.0.0.1` on the same computer,
+otherwise its IP, e.g. `192.168.1.20`). Or from the command line:
 
 ```sh
 make host        # or: ./mountainidiots --host [port]
-make join        # or: ./mountainidiots --join 127.0.0.1   (another computer: its IP, e.g. 192.168.1.20)
+make join        # or: ./mountainidiots --join 127.0.0.1
 ```
 
 The host plays P1 and picks the level in the menus as usual; whoever joins
-plays P2, with WASD, the arrows or a gamepad. It doesn't matter who starts
+plays P2, with WASD, the arrows or a gamepad (on the character screen only
+the host has to get ready). Esc leaves. It doesn't matter who starts
 first. The host runs the whole game and sends the joined player what to draw
 about 60 times a second, so the two can't get out of sync. Both must run the
 same build (the joined window says so if they don't). Default port: 7777.

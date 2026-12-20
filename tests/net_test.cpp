@@ -1,7 +1,9 @@
 // Network co-op: snapshots, the socket wrapper, and a whole host + joined
 // game talking over localhost inside one test.
+#include <chrono>
 #include <cmath>
 #include <string>
+#include <thread>
 
 #include "check.h"
 #include "../src/game.h"
@@ -75,7 +77,10 @@ TEST(messages_get_through_a_localhost_connection) {
     }
     NetClose(client);  // the server notices the other side is gone
     bool closed = false;
-    for (int i = 0; i < 200 && !closed; i++) closed = !NetReceive(server, inbox);
+    for (int i = 0; i < 500 && !closed; i++) {
+        closed = !NetReceive(server, inbox);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
     CHECK(closed);
     NetClose(server);
     NetClose(listener);
@@ -117,7 +122,10 @@ TEST(joined_player_controls_p2_and_sees_the_hosts_game) {
     CHECK(sawJump);
 
     NetShutdown(client);  // the joined player leaves: P2 back on the host's keyboard
-    for (int i = 0; i < 50 && hostGame.remoteP2; i++) NetHostPoll(host, hostGame);
+    for (int i = 0; i < 500 && hostGame.remoteP2; i++) {
+        NetHostPoll(host, hostGame);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
     CHECK(!hostGame.remoteP2);
     NetShutdown(host);
 }

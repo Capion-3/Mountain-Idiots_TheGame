@@ -1,6 +1,7 @@
 #pragma once
 // Network co-op (localhost or the local network), Bastian.
 //
+//   Main menu: "Host game" / "Join game", or from the command line:
 //   ./mountainidiots --host            host: the normal game; P2 is whoever joins
 //   ./mountainidiots --join 127.0.0.1  join: you play P2 on the host's game
 //
@@ -74,8 +75,8 @@ bool NetClientCanDraw(const NetPlay& net);
 // The joined player's keys: either key set or the first gamepad.
 PlayerInput ReadJoinedInput(const Game& g);
 
-// The joined player's whole game: its own window loop until closed.
-int RunJoined(NetPlay& net);
+// Gets a game ready to read the joined player's keys before the first level arrives.
+void PrepareJoinedGame(Game& g);
 
 // Small status line in the corner (host and client).
 void DrawNetStatus(const NetPlay& net);

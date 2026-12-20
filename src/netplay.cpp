@@ -205,29 +205,11 @@ PlayerInput ReadJoinedInput(const Game& g) {
     return in;
 }
 
-int RunJoined(NetPlay& net) {
-    Game g;
-    // Controls to read keys with until the first level arrives.
+void PrepareJoinedGame(Game& g) {
+    g = Game{};
+    // Controls to read keys with until the first level arrives (then InitGame sets the same).
     g.p1.controls = { KEY_A, KEY_D, KEY_W, KEY_LEFT_SHIFT, KEY_S, 0, KEY_E };
     g.p2.controls = { KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_RIGHT_SHIFT, KEY_DOWN, 1, KEY_ENTER };
-    while (!WindowShouldClose() && !IsKeyPressed(KEY_ESCAPE)) {
-        NetClientUpdate(net, g, ReadJoinedInput(g), GetFrameTime());
-        BeginDrawing();
-        if (NetClientCanDraw(net)) {
-            DrawGame(g);
-        } else {
-            ClearBackground({ 200, 220, 240, 255 });
-            const char* title = "MountainIdiots - joining";
-            DrawText(title, (cfg::SCREEN_W - MeasureText(title, 40)) / 2, 260, 40, DARKGRAY);
-            DrawText(net.status.c_str(), (cfg::SCREEN_W - MeasureText(net.status.c_str(), 24)) / 2, 330, 24, DARKGRAY);
-            const char* hint = "You are player 2. Move with WASD or the arrows. Esc quits.";
-            DrawText(hint, (cfg::SCREEN_W - MeasureText(hint, 20)) / 2, 380, 20, GRAY);
-        }
-        DrawNetStatus(net);
-        EndDrawing();
-    }
-    NetShutdown(net);
-    return 0;
 }
 
 void DrawNetStatus(const NetPlay& net) {
