@@ -1212,9 +1212,9 @@ TEST(w_in_the_level_is_a_wolf_on_the_ground) {
 
 TEST(yeti_finds_ground_even_past_a_chasm_at_the_screen_edge) {
     // At the start of level 1 there's a chasm right past the right screen edge.
-    // (sandbox.txt = level 1's ground with yetis on; level 1 itself has "@yeti off" now - Josefine)
+    // (playground.txt = the test level, yetis on; level 1 has "@yeti off" now - Josefine)
     Game g;
-    InitGame(g, "levels/sandbox.txt");
+    InitGame(g, "levels/playground.txt");
     g.yetis.timer = 0.05f;
     Run(g, 0.5f);
     CHECK(g.yetis.yetis.size() == 1);
