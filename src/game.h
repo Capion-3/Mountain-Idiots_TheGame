@@ -9,6 +9,7 @@
 #include "gull.h"
 #include "items.h"
 #include "pad.h"
+#include "yeti.h"
 #include "plant.h"
 #include "player.h"
 
@@ -21,6 +22,7 @@ struct Game {
     Pads     pads;      // jump pads: land on one to get launched
     Items    items;     // bow and whip pickups, arrows
     Gulls    gulls;     // seagulls flying past, dropping fart bombs
+    Yetis    yetis;     // a yeti shows up now and then and yeets you
     Effects  effects;   // fart clouds (visual only)
     float    accumulator = 0.0f;
     bool     debug = false;

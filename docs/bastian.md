@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Bue, pisk og måger med prutbomber er færdige og merget ind i `main`.
+Bue, pisk og måger er i `main`. Pile i vægge som platforme og yetien er på `dev`.
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
@@ -15,10 +15,11 @@ Bue, pisk og måger med prutbomber er færdige og merget ind i `main`.
 - **Jump pads:** fjederplader, der skyder en højt op, når man lander på dem
 - **Bue og pisk:** ting man samler op og kan svinge sig i
 - **Måger:** flyver forbi og kaster prutbomber
+- **Yeti:** dukker op tilfældigt, går langsomt efter en og yeeter en
 - **Samarbejde mellem spillerne:** kollision, stå på (og blive båret på) hinandens hoveder, skub, grib og hal makkeren op
 
 ## Filer jeg arbejder i
-- `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/coop.*`, `src/plant.*`, `src/pad.*`, `src/items.*`, `src/gull.*`, `src/effects.*`, `src/physics.*`, `src/config.h`
+- `src/player.*`, `src/chain.*`, `src/enemy.*`, `src/coop.*`, `src/plant.*`, `src/pad.*`, `src/items.*`, `src/gull.*`, `src/yeti.*`, `src/effects.*`, `src/physics.*`, `src/config.h`
 - `src/game.*` (binder det hele sammen: kalder Josefines `Mountain` til bane, kamera, checkpoints og mål), `src/main.cpp`
 - `tests/physics_test.cpp`
 - `Makefile`, `vendor/raylib` (opsætning)
@@ -29,6 +30,7 @@ Bue, pisk og måger med prutbomber er færdige og merget ind i `main`.
 - [ ] Leddet lige under hver spiller dirrer ~2 px (skjult bag firkanten): finde årsagen
 
 ## Til Josefine
+- **Yetien kommer i alle baner**, uden banetegn: første gang efter ca. 25 sekunder, så hvert 25.-45. sekund, én ad gangen, på jorden lige uden for skærmen. Hvis der er baner eller steder, hvor den ikke skal komme (fx en tutorial), så sig til, så laver jeg en måde at slå den fra på (fx en linje `@yeti off`). Den tegnes med simple former i `DrawYetis` (`src/yeti.cpp`).
 - **Nyt banetegn `M` = måge-rute.** Et `M` betyder, at der med jævne mellemrum (6-11 sekunder) flyver en måge forbi i den højde, når den højde er på skærmen. Den kommer ind fra en af siderne. Hvor i rækken `M` står, er ligegyldigt. Jeg har sat to i `level1.txt` (over starten og længere oppe). Mågen tegnes med simple former i `DrawGulls` (`src/gull.cpp`), og prutbomben også, klar til pixel art.
 - **Bue, pisk og måger er i `main` nu** (2026-12-20). Hent `main`, før du bygger videre. Jeg har tilføjet `B`, `W`, `M` til `KNOWN` i din `tests/levels_test.cpp`.
 - **Spørgsmål:** du skriver, at is ikke kan gribes. Skal pisken heller ikke kunne hage sig fast i is, og pilene ikke sidde fast i is? Lige nu kan de begge.
@@ -52,6 +54,7 @@ Bue, pisk og måger med prutbomber er færdige og merget ind i `main`.
 
 ## Log
 ### 2026-12-20
+- **Yeti** (`src/yeti.*`): dukker op på tilfældige tidspunkter (første gang efter ca. 25 sekunder, derefter hvert 25.-45. sekund, én ad gangen) på jorden lige uden for skærmen i nærheden af spillerne. Den går langsomt mod den nærmeste spiller og hopper op over trin. Fanger den en, løfter den spilleren over hovedet i 0,6 sekunder og yeeter så spilleren 1100 px/s i en tilfældig retning opad, og brøler bagefter i 2 sekunder. En pil gør den svimmel (stjerner om hovedet) i 2,5 sekunder, pisken skubber den tilbage. Efter 45 sekunder går den sin vej, når den er ude af syne. 4 nye tests (160). Fuzzet med 469 yeets uden vilde fartspring.
 - **Pile i en væg er nu platforme:** de stikker lige ud, og man kan lande og hoppe på dem (kun oppefra, man hopper op gennem dem nedefra). Så kan man skyde sig en trappe op ad en væg. Pile i et loft har stadig et reb at svinge i, og pile i gulvet ligger bare. 2 nye tests (156).
 - Mergede `dev` ind i `main` (bue, pisk, måger). Josefine havde lige pushet level 2-4 med pigge, istapper, smuldrende klippe, is og ædelsten, så jeg hentede `main` ind først. Konflikter kun i styringsteksten og README's liste over banetegn (begge dele samlet). Tilføjede `B`, `W`, `M` til de kendte tegn i `tests/levels_test.cpp`. 154 tests.
 - **Måger** (`src/gull.*`, banetegn `M` = rute): flyver forbi langs ruten (når den er på skærmen) og kaster prutbomber, timet til at lande på en spiller. Bliver man ramt, får man et skub og slipper greb, reb eller pisk. Pile og piskeslag skyder mågerne ned (fjer flyver, og den falder med krydsede øjne). 4 nye tests (139 i alt).

@@ -78,6 +78,21 @@ constexpr float GULL_HIT_RADIUS     = 22.0f;   // arrows / whip hit it this clos
 constexpr float BOMB_GRAVITY        = 900.0f;
 constexpr float BOMB_KNOCKBACK      = 320.0f;  // getting hit: shoved sideways and down, and you let go
 
+// Yeti (yeti.cpp): shows up now and then, plods after you, yeets you
+constexpr float YETI_FIRST_SPAWN  = 25.0f;   // seconds into a level before the first one
+constexpr float YETI_MIN_INTERVAL = 25.0f;   // then a new one every...
+constexpr float YETI_MAX_INTERVAL = 45.0f;   // ...this many seconds (random), one at a time
+constexpr float YETI_W            = 52.0f;
+constexpr float YETI_H            = 64.0f;
+constexpr float YETI_SPEED        = 70.0f;   // slow: you can outrun it
+constexpr float YETI_ACCEL        = 400.0f;
+constexpr float YETI_JUMP         = 560.0f;  // hops up a step when a wall is in the way
+constexpr float YETI_HOLD_TIME    = 0.6f;    // holds you over its head this long...
+constexpr float YETI_YEET_SPEED   = 1100.0f; // ...then throws you this fast in a random direction (upward half)
+constexpr float YETI_ROAR_TIME    = 2.0f;    // pause after a throw
+constexpr float YETI_STUN_TIME    = 2.5f;    // hit by an arrow
+constexpr float YETI_LIFETIME     = 45.0f;   // then it wanders off (disappears when off screen)
+
 // Cabbage plants and fart double jumps (plant.cpp, player.cpp)
 constexpr int   CABBAGE_FARTS      = 3;      // farts you get from eating one plant
 constexpr int   MAX_FARTS          = 6;

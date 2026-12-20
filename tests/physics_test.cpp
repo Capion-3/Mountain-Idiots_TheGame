@@ -1027,3 +1027,73 @@ TEST(jump_up_through_an_arrow_platform_and_land_on_it) {
     CHECK(fabsf(g.p1.body.pos.y - 630.0f) < 1.0f);  // ...and landed on top
     CHECK(g.p1.contacts.ground);
 }
+
+// ---------------------------------------------------------------------------
+// The Yeti
+// ---------------------------------------------------------------------------
+static const float YETI_GROUND_Y = 480.0f - cfg::YETI_H * 0.5f;  // standing on FlatGame's floor
+
+TEST(yeti_plods_slowly_toward_the_nearest_player) {
+    Game g = FlatGame();
+    Place(g, { 900, 460 }, { 940, 460 });
+    g.yetis.timer = 1000.0f;  // no random ones
+    g.yetis.yetis.push_back(MakeYeti({ 300, YETI_GROUND_Y }));
+    Run(g, 2.0f);
+    float moved = g.yetis.yetis[0].pos.x - 300.0f;
+    CHECK(moved > 80.0f && moved < 160.0f);  // toward the players, slowly (~70 px/s)
+    CHECK(g.yetis.yetis[0].grounded);
+}
+
+TEST(yeti_catches_you_and_yeets_you) {
+    Game g = FlatGame();
+    Place(g, { 600, 460 }, { 640, 460 });
+    g.yetis.timer = 1000.0f;
+    g.yetis.yetis.push_back(MakeYeti({ 540, YETI_GROUND_Y }));
+    bool held = false;
+    float fastest = 0.0f;
+    for (int i = 0; i < 120 * 3 && g.yetis.yeets == 0; i++) {
+        StepGame(g);
+        const Yeti& y = g.yetis.yetis[0];
+        if (y.state == YetiState::Hold) {
+            held = true;
+            Player& h = y.held == 0 ? g.p1 : g.p2;
+            CHECK(h.body.pos.y < y.pos.y - cfg::YETI_H * 0.5f);  // up over its head
+        }
+    }
+    CHECK(held);
+    CHECK(g.yetis.yeets == 1);
+    for (int i = 0; i < 3; i++) {
+        StepGame(g);
+        fastest = fmaxf(fastest, fmaxf(Vector2Length(g.p1.body.vel), Vector2Length(g.p2.body.vel)));
+    }
+    CHECK(fastest > 700.0f);  // YEET
+    CHECK(g.yetis.yetis[0].state == YetiState::Roar);
+    CHECK(Finite(g));
+}
+
+TEST(arrow_stuns_the_yeti) {
+    Game g = FlatGame();
+    Place(g, { 900, 460 }, { 940, 460 });
+    g.yetis.timer = 1000.0f;
+    g.yetis.yetis.push_back(MakeYeti({ 600, YETI_GROUND_Y }));
+    Arrow a;
+    a.pos = { 800, 450 };
+    a.vel = { -1000, 0 };
+    g.items.arrows.push_back(a);
+    Run(g, 0.4f);
+    CHECK(g.yetis.yetis[0].state == YetiState::Stunned);
+    float x = g.yetis.yetis[0].pos.x;
+    Run(g, 1.0f);
+    CHECK(fabsf(g.yetis.yetis[0].pos.x - x) < 10.0f);  // sits there dizzy
+}
+
+TEST(yetis_show_up_by_themselves_on_the_ground) {
+    Game g = FlatGame();
+    Place(g, { 2000, 460 }, { 2040, 460 });
+    CHECK(g.yetis.yetis.empty());
+    g.yetis.timer = 0.05f;
+    Run(g, 1.0f);
+    CHECK(g.yetis.yetis.size() == 1);
+    CHECK(g.yetis.yetis[0].grounded);
+    CHECK(fabsf(g.yetis.yetis[0].pos.y - YETI_GROUND_Y) < 2.0f);
+}
