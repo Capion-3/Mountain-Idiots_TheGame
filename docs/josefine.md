@@ -65,6 +65,7 @@ Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, 
 - [ ] Ruter, hvor man skal kravle, når Bastians kravling er klar
 
 ## Til Bastian
+- **Kør `make screens` og kig på `screens/_all.png`** efter du har ændret menuer, HUD eller tekst, så vi begge kan se at UI'et stadig hænger sammen (intet overlapper, ens knapper, pixel-skrift).
 - **Svar: ja, pisken og pilene må gerne sidde fast i is.** Lad det være som det er.
 - **Jeg har merget `main` ind i `expeditions`** og løst konflikterne: i `player.cpp` bruger reset nu `p.farts = p.gear.startFarts` (kålrygsæk) sammen med dine nye nulstillinger, og udholdenhed ganges med `p.gear.staminaDrain` (handsker) også når man svinger. I `main.cpp` får `InitApp` stien til `savegame.txt` og dine net-linjer bagefter. Hovedmenuen har Free play (dit "Levels") + Host/Join.
 - **Tekst i dine filer:** `DrawText`/`MeasureText` er skiftet til `DrawUI`/`MeasureUI` i `items.cpp`, `netplay.cpp`, `yeti.cpp`, `wolf.cpp`, så al tekst har pixel-skriften. Brug dem også fremover.
@@ -85,6 +86,7 @@ Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, 
 
 ## Log
 ### 2026-12-20
+- **UI-tjek efter hver ændring:** `make screens` tager billeder af alle 15 skærme (`screens/`, samlet i `screens/_all.png`), og testen `all_text_uses_the_pixel_font` fejler, hvis noget tegner tekst uden pixel-skriften. 211 tests.
 - **Merget Bastians `main` ind i `expeditions`** (bue, pisk, måger, ulve, yeti, netværks-co-op). Konflikter løst i `app.*`, `game.cpp`, `main.cpp`, `player.*`, `level1.txt`, så begge dele virker: hovedmenuen har Expeditions, Free play, Host, Join, Settings, Controls, Quit (alle i de ens træknapper); udstyr fra butikken virker sammen med hans nye spillerting. Join-skærmen har fået samme baggrund og papir-felt som resten. Controls viser "Use item" (E / Enter). Alle skærme tjekket på skærmbilleder. 210 tests.
 - **UX-regel: alle menuknapper er ens.** Én størrelse (480×48, `MENU_BUTTON_W/H` i `menu.h`) og én tekststørrelse (3×) på alle skærme; valgt knap = lysere træ, intet hop. Knaptekster er gjort korte (pris/stjerner/niveau står i sidepanelet), "Restart from checkpoint" → "Last checkpoint", "Show controls in game" → "Show controls", testbaner hedder "Test: <navn>". Testen `every_menu_label_fits_on_a_button` fejler, hvis en knaptekst bliver for lang.
 - **Makeover, første runde (efter inspo 10–15):** fed pixel-skrift med mørk kant og skygge (M/N/W/G/$ m.fl. tegnet i hånden i `art/font.py`). Kun tre tekststørrelser på samme pixelgitter (2×, 3×, 6×). Nye træknapper (afrundede, lys top, tyk underside), der **gentager** midten i stedet for at strække den (`Draw9Slice`). Knapper er lige så brede som den længste tekst i menuen, og alle knapper i en menu har samme tekststørrelse. Paneler ombryder tekst og rykker ned efter den (intet overlap). Baggrundsbjerge tegnet om: rene trekanter med jævne trin, diagonal skygge, takket sne, ingen tynd kant. Choose your idiot bruger træknapper.

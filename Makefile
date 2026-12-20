@@ -23,7 +23,7 @@ endif
 TEST_TARGET := mountainidiots_tests
 TEST_SRC    := $(wildcard tests/*.cpp) $(filter-out src/main.cpp,$(SRC))
 
-.PHONY: all run host join test clean distclean
+.PHONY: all run host join test screens clean distclean
 
 all: $(TARGET)
 
@@ -49,6 +49,16 @@ join: $(TARGET)
 test: $(RAYLIB_LIB)
 	$(CXX) $(CXXFLAGS) $(TEST_SRC) -o $(TEST_TARGET) $(RAYLIB_LIB) $(LDLIBS)
 	./$(TEST_TARGET)
+
+# Screenshots of every screen in screens/ (+ screens/_all.png on one sheet): check the UI
+# after every change. Runs in a hidden window.
+screens: $(RAYLIB_LIB)
+	@mkdir -p screens
+	$(CXX) $(CXXFLAGS) $(filter-out src/main.cpp,$(SRC)) -Isrc tools/screens.cpp -o screens/screens $(RAYLIB_LIB) $(LDLIBS)
+	./screens/screens
+	@mv [0-9][0-9]_*.png screens/   # raylib saves screenshots in the current folder
+	python3 tools/contact_sheet.py screens/_all.png 4 4 $$(ls screens/[0-9]*.png)
+	@echo "screens/_all.png"
 
 clean:
 	rm -rf $(TARGET) $(TEST_TARGET) build
