@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Bue, pisk, måger, pile som platforme og yetien er i `main`. Ulve er på `dev`. **Netværks-co-op** (spil i to vinduer eller på to computere) er på branchen `networking`.
+Alt er merget ind i `main` (2026-12-20): ulve, rettelserne til yetien og **netværks-co-op** med Host og Join i hovedmenuen. Josefine: hent `main` og prøv det sammen med mig (se "Til Josefine").
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
@@ -60,6 +60,7 @@ Bue, pisk, måger, pile som platforme og yetien er i `main`. Ulve er på `dev`. 
 
 ## Log
 ### 2026-12-20
+- Mergede `networking` ind i `dev` og `main` (ulve, yeti-rettelser, netværks-co-op med Host/Join i menuen), så Josefine og jeg kan teste det sammen.
 - **Host og Join i hovedmenuen** (branch `networking`): "Host game (online)" starter værten og går til baneudvalget; "Join game (online)" viser et felt til værtens adresse (`127.0.0.1` er forvalgt), Enter forbinder, og så spiller man P2. Esc forlader spillet. Mens man er vært, står der "Stop hosting" i stedet. På karaktervalget er P2 automatisk klar, når nogen har joinet. `--host`/`--join` går nu gennem de samme funktioner (`StartHosting`, `StartJoining`), og klientens separate vindue-løkke er væk. 3 nye tests (180), blandt andet hele forløbet gennem menuerne med to apps over localhost.
 - **Netværks-co-op** (branch `networking`): `./mountainidiots --host` og `./mountainidiots --join 127.0.0.1` (eller `make host` / `make join`). Værten kører hele spillet (menuer, bane, fysik) og spiller P1; den der joiner sender kun sine taster (WASD, pile eller gamepad) og tegner det, værten sender tilbage, ca. 60 gange i sekundet. Så kan de to aldrig komme ud af takt, og spillet behøver ikke være deterministisk (det er det ikke: tilfældige tal mange steder). Lige meget hvem der starter først, og forsvinder den ene, venter den anden og forbinder igen. Tryk (hop, greb, brug) samles op, så de ikke går tabt mellem frames.
   - `src/net.*`: lille TCP-lag (virker på Mac/Linux, og skrevet til Windows med winsock, men ikke testet der). Ingen raylib i den fil, fordi Windows' headere støder sammen med raylib.
