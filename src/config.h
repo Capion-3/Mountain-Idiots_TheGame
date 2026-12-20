@@ -79,7 +79,7 @@ constexpr float BOMB_GRAVITY        = 900.0f;
 constexpr float BOMB_KNOCKBACK      = 320.0f;  // getting hit: shoved sideways and down, and you let go
 
 // Yeti (yeti.cpp): shows up now and then, plods after you, yeets you
-constexpr float YETI_FIRST_SPAWN  = 25.0f;   // seconds into a level before the first one
+constexpr float YETI_FIRST_SPAWN  = 15.0f;   // seconds into a level before the first one
 constexpr float YETI_MIN_INTERVAL = 25.0f;   // then a new one every...
 constexpr float YETI_MAX_INTERVAL = 45.0f;   // ...this many seconds (random), one at a time
 constexpr float YETI_W            = 52.0f;

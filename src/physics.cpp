@@ -97,3 +97,39 @@ bool ResolvePointVsRock(const Level& level, Vector2& p, float radius, Vector2* n
     }
     return hit;
 }
+
+bool GroundAheadOf(const Level& level, Vector2 feet, float halfW, int dir) {
+    return IsSolidAt(level, { feet.x + dir * (halfW + 6.0f), feet.y + 6.0f });
+}
+
+bool FindLanding(const Level& level, Vector2 feet, int dir, int maxTiles, float* landX, float* landY) {
+    int col = (int)floorf(feet.x / TILE);
+    int floorRow = (int)floorf((feet.y + 4.0f) / TILE);
+    for (int d = 1; d <= maxTiles; d++) {
+        int c = col + dir * d;
+        for (int row = floorRow - 1; row <= floorRow + 6; row++) {  // a step up, or down to 6 tiles
+            if (IsSolidTile(level, c, row) && !IsSolidTile(level, c, row - 1) && !IsSolidTile(level, c, row - 2)) {
+                // Land a tile in, not on the very edge.
+                int landCol = IsSolidTile(level, c + dir, row) ? c + dir : c;
+                *landX = landCol * TILE + TILE * 0.5f;
+                *landY = row * TILE;  // floor top
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool LeapOrStop(const Level& level, Vector2 pos, float halfH, float halfW, int dir, float jumpSpeed, int maxTiles, Vector2& vel) {
+    Vector2 feet = { pos.x, pos.y + halfH };
+    if (GroundAheadOf(level, feet, halfW, dir)) return true;  // no ledge: walk on
+    float landX, landY;
+    if (!FindLanding(level, feet, dir, maxTiles, &landX, &landY)) return false;
+    // Time until it comes back down to the landing height (lower = longer flight).
+    float drop = landY - feet.y;
+    float disc = jumpSpeed * jumpSpeed + 2.0f * cfg::GRAVITY * drop;
+    if (disc < 0.0f) return false;  // too high up to reach
+    float flight = (jumpSpeed + sqrtf(disc)) / cfg::GRAVITY;
+    vel = { (landX - pos.x) / flight, -jumpSpeed };
+    return true;
+}

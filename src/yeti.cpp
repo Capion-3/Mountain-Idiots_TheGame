@@ -24,26 +24,46 @@ static Rectangle View(const Camera2D& cam) {
              cfg::SCREEN_W / zoom, cfg::SCREEN_H / zoom };
 }
 
-// A spot on the ground just off one side of the screen, near the players'
-// height. False if there's no ground there (a cliff, outside the level).
-static bool FindSpawn(const Level& level, Rectangle view, float nearY, Vector2* out) {
-    int first = GetRandomValue(0, 1);
-    for (int k = 0; k < 2; k++) {
-        bool right = (first + k) % 2 == 1;
-        float x = right ? view.x + view.width + 80.0f : view.x - 80.0f;
-        int col = (int)floorf(x / TILE);
-        int baseRow = (int)floorf(nearY / TILE);
-        for (int i = 0; i <= 20; i++) {
-            int row = baseRow + ((i % 2) ? (i + 1) / 2 : -(i / 2));  // 0, +1, -1, +2, -2...
-            bool room = !IsSolidTile(level, col, row) && !IsSolidTile(level, col, row - 1);
-            bool floor = IsSolidTile(level, col, row + 1);
-            if (room && floor && row >= 0 && row < level.height) {
-                *out = { col * TILE + TILE * 0.5f, (row + 1) * TILE - cfg::YETI_H * 0.5f - 1.0f };
-                return true;
-            }
+// Ground to stand on at this column, near row baseRow? (Searching up and down.)
+static bool GroundAt(const Level& level, int col, int baseRow, Vector2* out) {
+    for (int i = 0; i <= 20; i++) {
+        int row = baseRow + ((i % 2) ? (i + 1) / 2 : -(i / 2));  // 0, +1, -1, +2, -2...
+        bool room = !IsSolidTile(level, col, row) && !IsSolidTile(level, col, row - 1);
+        bool floor = IsSolidTile(level, col, row + 1);
+        if (room && floor && row >= 0 && row < level.height) {
+            *out = { col * TILE + TILE * 0.5f, (row + 1) * TILE - cfg::YETI_H * 0.5f - 1.0f };
+            return true;
         }
     }
     return false;
+}
+
+// A spot on the ground off one side of the screen, near the players' height:
+// the first column with ground, going outward from just past the edge.
+static bool FindSpawn(const Level& level, Rectangle view, float nearY, Vector2* out) {
+    int first = GetRandomValue(0, 1);
+    int baseRow = (int)floorf(nearY / TILE);
+    for (int k = 0; k < 2; k++) {
+        bool right = (first + k) % 2 == 1;
+        int edge = (int)floorf((right ? view.x + view.width + 40.0f : view.x - 40.0f) / TILE);
+        for (int d = 0; d < 16; d++) {
+            int col = right ? edge + d : edge - d;
+            if (col < 0 || col >= level.width) break;
+            if (GroundAt(level, col, baseRow, out)) return true;
+        }
+    }
+    return false;
+}
+
+void SpawnYetiNear(Yetis& yetis, Vector2 pos, int side, const Level& level) {
+    int col = (int)floorf(pos.x / TILE) + side * 4;
+    Vector2 spot;
+    for (int d = 0; d < 8; d++) {
+        if (GroundAt(level, col + side * d, (int)floorf(pos.y / TILE), &spot)) {
+            yetis.yetis.push_back(MakeYeti(spot));
+            return;
+        }
+    }
 }
 
 static bool Overlaps(const Yeti& y, const Player& p) {
@@ -194,8 +214,16 @@ void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx
                 break;
         }
 
-        // Walking physics: slow to speed up and to stop (mid-stomp it flies freely).
-        if (y.state == YetiState::Stomp && y.jumped) targetVx = y.vel.x;
+        // At a ledge: a big leap if it can make it across, else it waits at the edge.
+        bool leaping = false;
+        if (y.grounded && fabsf(targetVx) > 1.0f && y.vel.y >= 0.0f) {
+            int dir = targetVx > 0.0f ? 1 : -1;
+            float vyBefore = y.vel.y;
+            if (!LeapOrStop(level, y.pos, cfg::YETI_H * 0.5f, cfg::YETI_W * 0.5f, dir, cfg::YETI_JUMP, 6, y.vel)) targetVx = 0.0f;
+            leaping = y.vel.y < vyBefore;
+        }
+        // Walking physics: slow to speed up and to stop (mid-stomp or mid-leap it flies freely).
+        if ((y.state == YetiState::Stomp && y.jumped) || leaping || !y.grounded) targetVx = y.vel.x;
         if (targetVx > y.vel.x) y.vel.x = fminf(y.vel.x + cfg::YETI_ACCEL * dt, targetVx);
         else y.vel.x = fmaxf(y.vel.x - cfg::YETI_ACCEL * dt, targetVx);
         y.vel.y += cfg::GRAVITY * dt;

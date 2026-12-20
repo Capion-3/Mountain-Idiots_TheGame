@@ -41,10 +41,6 @@ static bool Overlaps(const Wolf& w, const Player& p) {
            fabsf(p.body.pos.y - w.pos.y) < cfg::WOLF_H * 0.5f + half;
 }
 
-static bool GroundAhead(const Level& level, const Wolf& w) {
-    return IsSolidAt(level, { w.pos.x + w.facing * (cfg::WOLF_W * 0.5f + 6.0f), w.pos.y + cfg::WOLF_H * 0.5f + 6.0f });
-}
-
 static bool WallAhead(const Level& level, const Wolf& w) {
     Rectangle ahead = { w.pos.x + w.facing * (cfg::WOLF_W * 0.5f) - (w.facing < 0 ? 4.0f : 0.0f),
                         w.pos.y - cfg::WOLF_H * 0.5f, 4.0f, cfg::WOLF_H - 4.0f };
@@ -134,8 +130,6 @@ void UpdateWolves(Wolves& wolves, Player& p1, Player& p2, Items& items, const Le
                         w.vel.y = -cfg::WOLF_JUMP;  // jumping up at you
                     } else if (WallAhead(level, w)) {
                         w.vel.y = -cfg::WOLF_JUMP;  // up the step
-                    } else if (!GroundAhead(level, w) && dy < 40.0f) {
-                        w.vel.y = -cfg::WOLF_JUMP;  // leap the gap
                     }
                 }
                 if (Overlaps(w, t)) Bite(w, t, wolves);
@@ -158,8 +152,16 @@ void UpdateWolves(Wolves& wolves, Player& p1, Player& p2, Items& items, const Le
             }
         }
 
+        // At a ledge: leap the gap if it can make it, else wait at the edge.
+        if (w.grounded && fabsf(targetVx) > 1.0f && w.vel.y >= 0.0f) {
+            int dir = targetVx > 0.0f ? 1 : -1;
+            if (!LeapOrStop(level, w.pos, cfg::WOLF_H * 0.5f, cfg::WOLF_W * 0.5f, dir, cfg::WOLF_JUMP, 6, w.vel)) {
+                targetVx = 0.0f;
+                w.vel.x = 0.0f;
+            }
+        }
         // Running physics. In the air (a pounce, a leap) it keeps its speed.
-        if (w.grounded) {
+        if (w.grounded && w.vel.y >= 0.0f) {
             if (targetVx > w.vel.x) w.vel.x = fminf(w.vel.x + cfg::WOLF_ACCEL * dt, targetVx);
             else w.vel.x = fmaxf(w.vel.x - cfg::WOLF_ACCEL * dt, targetVx);
         }
@@ -201,9 +203,10 @@ void UpdateWolves(Wolves& wolves, Player& p1, Player& p2, Items& items, const Le
 }
 
 void DrawWolves(const Wolves& wolves) {
-    const Color fur = { 125, 130, 142, 255 };
-    const Color dark = { 85, 88, 100, 255 };
-    const Color belly = { 190, 192, 200, 255 };
+    const Color fur = { 96, 100, 116, 255 };
+    const Color dark = { 50, 52, 64, 255 };
+    const Color belly = { 175, 178, 190, 255 };
+    const Color outline = { 25, 25, 35, 255 };
     for (const Wolf& w : wolves.wolves) {
         int f = w.facing;
         Vector2 c = w.pos;
@@ -224,12 +227,14 @@ void DrawWolves(const Wolves& wolves) {
         Vector2 tailTip = tailUp ? Vector2{ tailBase.x - 12.0f * f, tailBase.y - 12.0f + step * 0.5f }
                                  : Vector2{ tailBase.x - 10.0f * f, tailBase.y + 12.0f };
         DrawLineEx(tailBase, tailTip, 6.0f, fur);
-        // Body.
+        // Body, with a dark outline so it stands out from rock and sky.
+        DrawEllipse((int)c.x, (int)c.y, 24, 13, outline);
         DrawEllipse((int)c.x, (int)c.y, 22, 11, fur);
         DrawEllipse((int)c.x, (int)(c.y + 4), 15, 5, belly);
         // Head: up for a howl, forward otherwise.
         bool howling = w.state == WolfState::Howl;
         Vector2 head = howling ? Vector2{ c.x + 18.0f * f, c.y - 16.0f } : Vector2{ c.x + 22.0f * f, c.y - 8.0f };
+        DrawCircleV(head, 11.0f, outline);
         DrawCircleV(head, 9.0f, fur);
         // Ears: pointy, flat back when scared.
         bool scared = w.state == WolfState::Scared;
@@ -251,7 +256,31 @@ void DrawWolves(const Wolves& wolves) {
         if (w.state == WolfState::Chase) {
             DrawLineEx({ eye.x - 4.0f * f, eye.y - 5.0f }, { eye.x + 3.0f * f, eye.y - 3.0f }, 2.0f, dark);
         }
+        if (w.state == WolfState::Rest) {  // asleep at the den
+            float t = (float)GetTime();
+            for (int i = 0; i < 3; i++) {
+                float k = fmodf(t * 0.6f + i / 3.0f, 1.0f);
+                DrawText("z", (int)(head.x + 6 + k * 14), (int)(head.y - 16 - k * 26), 12 + i * 3, Fade(dark, 1.0f - k));
+            }
+        }
         if (howling) DrawText("Awoo!", (int)(head.x - 18), (int)(head.y - 34), 14, dark);
         if (scared && w.timer < 0.8f) DrawText("Yip!", (int)(head.x - 12), (int)(head.y - 30), 14, dark);
+    }
+}
+
+void SpawnWolfNear(Wolves& wolves, Vector2 pos, int side, const Level& level) {
+    int baseCol = (int)floorf(pos.x / TILE) + side * 5;
+    int baseRow = (int)floorf(pos.y / TILE);
+    for (int d = 0; d < 8; d++) {
+        int col = baseCol + side * d;
+        for (int i = 0; i <= 12; i++) {
+            int row = baseRow + ((i % 2) ? (i + 1) / 2 : -(i / 2));
+            if (!IsSolidTile(level, col, row) && IsSolidTile(level, col, row + 1)) {
+                Wolf wolf = MakeWolf({ col * TILE + TILE * 0.5f, (row + 1) * TILE - cfg::WOLF_H * 0.5f - 1.0f });
+                wolf.state = WolfState::Howl;
+                wolves.wolves.push_back(wolf);
+                return;
+            }
+        }
     }
 }

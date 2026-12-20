@@ -31,6 +31,7 @@ Bue, pisk, måger, pile som platforme og yetien er i `main`. Ulve er på `dev`.
 - [ ] Leddet lige under hver spiller dirrer ~2 px (skjult bag firkanten): finde årsagen
 
 ## Til Josefine
+- **Test-taster i debug-tilstand (F1):** Y henter en yeti, U henter en ulv lige ved siden af jer. Står også i hjælpeteksten. Hvis du laver en Controls-skærm, behøver de ikke være med der.
 - **Nyt banetegn `w` = ulv.** Sæt den på jorden (et felt med klippe under). Flere `w` tæt på hinanden er en flok: hyler én, kommer de andre også. De ser 420 px (ca. 10 felter), og de kan ikke kravle, så en væg er et godt sted at flygte op ad. Jeg har sat to ind i `level1.txt` (linje 39, på det første plateau), flyt dem gerne. Ulvene tegnes med simple former i `DrawWolves` (`src/wolf.cpp`), klar til pixel art.
 - **Pile som platforme og yetien er i `main` nu** (2026-12-20). Hent `main`, før du bygger videre. Spillerne har nu en størrelse (`PlayerSize(p)`), fordi yetien kan mase en til en tredjedel. Hvis du tegner noget, der skal passe til spilleren, så brug den i stedet for `cfg::PLAYER_SIZE`.
 - **Yetien kommer i alle baner**, uden banetegn: første gang efter ca. 25 sekunder, så hvert 25.-45. sekund, én ad gangen, på jorden lige uden for skærmen. Hvis der er baner eller steder, hvor den ikke skal komme (fx en tutorial), så sig til, så laver jeg en måde at slå den fra på (fx en linje `@yeti off`). Den tegnes med simple former i `DrawYetis` (`src/yeti.cpp`).
@@ -57,6 +58,11 @@ Bue, pisk, måger, pile som platforme og yetien er i `main`. Ulve er på `dev`.
 
 ## Log
 ### 2026-12-20
+- **Rettet: yetien dukkede aldrig op i bane 1.** Den ledte kun efter jord i én kolonne lige uden for skærmen, og ved starten er der en kløft lige der. Nu leder den udad op til 16 felter. Første yeti kommer nu efter 15 sekunder (før 25).
+- **Monstre ved kanter:** ulve og yetien springer over kløfter (op til 6 felter, også ned til et lavere plateau op til 6 rækker nede) og venter ved kanten, hvis det er en bundløs afgrund. Før gik yetien lige ud i den første kløft og forsvandt. Fælles hjælpefunktioner i `physics.*`: `GroundAheadOf`, `FindLanding`, `LeapOrStop`.
+- **Ulve er tydeligere:** mørkere pels, sort kant og "z z z", mens de sover ved hulen.
+- **Test-taster:** F1 (debug) og så Y = en yeti lige ved siden af jer, U = en jagende ulv.
+- 5 nye tests (172).
 - **Ulve** (`src/wolf.*`, banetegn `w`): hviler ved hulen, til de ser en spiller (420 px, ikke gennem klippe). Så hyler de (og flokken i nærheden vågner), og jager: 290 px/s (spillerne løber 320, så man kan lige akkurat løbe fra dem), hopper op ad trin og over kløfter, og springer på en tæt på. Et bid skubber en og får en til at slippe grebet, og ulven trækker sig tilbage et sekund. De kan ikke kravle, så de venter nedenfor og hopper. De giver op efter 3 sekunder uden at se nogen og går hjem. En pil eller pisken skræmmer dem hjem i 5 sekunder. To ulve i `level1.txt`. 6 nye tests (167).
 - Mergede `dev` ind i `main` (pile som platforme, yetien med kast og stamp, spillerstørrelse).
 - **Yetien har to angreb** (tilfældigt hvilket): enten *kaster* den en sky-højt (2600 px/s næsten lige op, ca. 10 felter, og makkeren bliver revet med op ad kæden), eller den smider en ned og *stamper* på en, så man bliver mast til en tredjedel af sin størrelse i 15 sekunder. Man vokser langsomt tilbage bagefter, med fødderne på jorden.

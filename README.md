@@ -58,6 +58,9 @@ makes you let go. Wolves can't climb, so high up on a wall you're safe. They
 give up after a few seconds without seeing you; an arrow or the whip scares
 them home.
 
+Debug mode (F1) has test keys: **Y** spawns a yeti and **U** a hunting wolf
+right next to you.
+
 **The Yeti** shows up now and then (first after ~25 s, then every 25-45 s, one
 at a time), just off screen on the ground near you, and plods slowly toward
 the nearest player. If it catches you, it lifts you over its head and then

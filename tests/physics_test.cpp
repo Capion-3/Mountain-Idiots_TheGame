@@ -1209,3 +1209,68 @@ TEST(w_in_the_level_is_a_wolf_on_the_ground) {
     CHECK(g.wolves.wolves[0].grounded);
     CHECK(fabsf(g.wolves.wolves[0].pos.y - WOLF_GROUND_Y) < 2.0f);
 }
+
+TEST(yeti_finds_ground_even_past_a_chasm_at_the_screen_edge) {
+    // At the start of level 1 there's a chasm right past the right screen edge.
+    Game g;
+    InitGame(g, "levels/level1.txt");
+    g.yetis.timer = 0.05f;
+    Run(g, 0.5f);
+    CHECK(g.yetis.yetis.size() == 1);
+}
+
+TEST(debug_spawns_put_a_yeti_and_a_hunting_wolf_next_to_you) {
+    Game g = WolfGame({ 600, 460 }, { 640, 460 }, 2000);
+    g.wolves.wolves.clear();
+    SpawnYetiNear(g.yetis, g.p1.body.pos, 1, g.mountain.level);
+    SpawnWolfNear(g.wolves, g.p1.body.pos, -1, g.mountain.level);
+    CHECK(g.yetis.yetis.size() == 1);
+    CHECK(g.wolves.wolves.size() == 1);
+    CHECK(g.yetis.yetis[0].pos.x > 600.0f);
+    CHECK(g.wolves.wolves[0].pos.x < 600.0f);
+    Run(g, 0.5f);
+    CHECK(g.yetis.yetis[0].grounded && g.wolves.wolves[0].grounded);
+}
+
+// 30 tiles wide, floor top at y = 480, with a bottomless gap at columns [gapFrom, gapTo].
+static Game GapGame(int gapFrom, int gapTo) {
+    std::string t;
+    for (int r = 0; r < 11; r++) t += Row(30, '.');
+    t += std::string("..S...........................") + "\n";
+    std::string floor(30, '#');
+    for (int c = gapFrom; c <= gapTo; c++) floor[c] = '.';
+    t += floor + "\n" + floor + "\n";
+    Game g = GameFor(t);
+    g.yetis.timer = 1000.0f;
+    g.wolves.wolves.clear();
+    return g;
+}
+
+TEST(wolf_leaps_a_gap_to_get_you) {
+    Game g = GapGame(12, 14);  // 3 tiles
+    Place(g, { 720, 460 }, { 760, 460 });
+    g.wolves.wolves.push_back(MakeWolf({ 340, WOLF_GROUND_Y }));
+    Run(g, 3.0f);
+    CHECK(g.wolves.wolves[0].pos.x > 600.0f);
+    CHECK(g.wolves.wolves[0].pos.y < 480.0f);  // landed on the far side, didn't fall
+}
+
+TEST(wolf_waits_at_a_chasm_too_wide_to_jump) {
+    Game g = GapGame(10, 17);  // 8 tiles, bottomless
+    Place(g, { 780, 460 }, { 820, 460 });
+    g.wolves.wolves.push_back(MakeWolf({ 380, WOLF_GROUND_Y }));
+    Run(g, 3.0f);
+    CHECK(g.wolves.wolves[0].state == WolfState::Chase);
+    CHECK(g.wolves.wolves[0].pos.x < 400.0f);  // at the edge...
+    CHECK(fabsf(g.wolves.wolves[0].pos.y - WOLF_GROUND_Y) < 2.0f);  // ...not down the hole
+}
+
+TEST(yeti_leaps_a_gap_instead_of_falling_in) {
+    Game g = GapGame(12, 15);  // 4 tiles
+    Place(g, { 860, 460 }, { 900, 460 });
+    g.yetis.yetis.push_back(MakeYeti({ 380, YETI_GROUND_Y }));
+    Run(g, 6.0f);
+    CHECK(g.yetis.yetis.size() == 1);
+    CHECK(g.yetis.yetis[0].pos.x > 640.0f);
+    CHECK(g.yetis.yetis[0].pos.y < 480.0f);
+}

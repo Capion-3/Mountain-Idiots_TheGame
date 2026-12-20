@@ -112,6 +112,12 @@ void StepGame(Game& g) {
 
 void UpdateGame(Game& g, float frameTime) {
     if (IsKeyPressed(KEY_F1)) g.debug = !g.debug;
+    if (g.debug) {  // test helpers: Y = a yeti now, U = a wolf now, next to the players
+        Vector2 mid = Vector2Lerp(g.p1.body.pos, g.p2.body.pos, 0.5f);
+        int side = GetRandomValue(0, 1) ? 1 : -1;
+        if (IsKeyPressed(KEY_Y)) SpawnYetiNear(g.yetis, mid, side, g.mountain.level);
+        if (IsKeyPressed(KEY_U)) SpawnWolfNear(g.wolves, mid, side, g.mountain.level);
+    }
 
     SetPlayerInput(g.p1, ReadPlayerInput(g.p1.controls));
     SetPlayerInput(g.p2, ReadPlayerInput(g.p2.controls));
@@ -154,7 +160,7 @@ void DrawGame(const Game& g) {
 
     DrawMountainHud(g.mountain, cfg::SCREEN_W, cfg::SCREEN_H);
     if (g.showControls)
-        DrawText("P1: A/D W, LShift grip/climb, S push/grab, E use   P2: arrows, RShift grip/climb, Down push/grab, Enter use   R checkpoint  L reload  Esc pause  M levels  F1 debug",
+        DrawText("P1: A/D W, LShift grip/climb, S push/grab, E use   P2: arrows, RShift grip/climb, Down push/grab, Enter use   R checkpoint  L reload  Esc pause  M levels  F1 debug (then Y yeti, U wolf)",
                  20, 20, 18, g.mountain.level.theme == "night" ? LIGHTGRAY : DARKGRAY);
     if (g.debug) {
         DrawText(TextFormat("chain stretch: %3.0f%%", (ChainStretch(g.chain, g.p1.body, g.p2.body) - 1.0f) * 100.0f),

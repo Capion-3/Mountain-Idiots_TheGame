@@ -47,3 +47,6 @@ void UpdateYetis(Yetis& yetis, Player& p1, Player& p2, Items& items, Effects& fx
                  const Camera2D& cam, const Level& level, float dt);
 
 void DrawYetis(const Yetis& yetis);
+
+// Debug (F1 + Y): a yeti on the ground a few tiles to one side (-1 left, +1 right) of pos.
+void SpawnYetiNear(Yetis& yetis, Vector2 pos, int side, const Level& level);

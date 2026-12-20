@@ -42,3 +42,7 @@ Wolf   MakeWolf(Vector2 pos);
 void UpdateWolves(Wolves& wolves, Player& p1, Player& p2, Items& items, const Level& level, float dt);
 
 void DrawWolves(const Wolves& wolves);
+
+// Debug (F1 + U): a wolf a few tiles to one side (-1 left, +1 right) of pos,
+// already hunting. It stays (its den is where it appeared).
+void SpawnWolfNear(Wolves& wolves, Vector2 pos, int side, const Level& level);
