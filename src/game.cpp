@@ -122,6 +122,7 @@ void ResetGame(Game& g) {
     g.items = MakeItems(g.mountain.level);
     g.gulls = MakeGulls(g.mountain.level);
     g.yetis = Yetis{};
+    g.rock = MakeRock({g.mountain.level.start.x + 150, g.mountain.level.start.y -200});
     g.wolves = MakeWolves(g.mountain.level);
     g.accumulator = 0.0f;
 }
@@ -153,6 +154,7 @@ void StepGame(Game& g) {
     UpdateYetis(g.yetis, ps, g.items, g.effects, g.mountain.cam, level, dt);  // after PreStep: pins a held player
 
     UpdatePads(g.pads, ps, g.effects, dt);
+    UpdateRock(g.rock, level, dt); 
 
     // A fart double jump: a cloud blasts out opposite to the jump.
     for (int i = 0; i < n; i++) {
@@ -382,6 +384,7 @@ void DrawGame(const Game& g) {
     bombs.gulls.clear();
     for (FartBomb& b : bombs.bombs) b.pos = Projected(b.pos, b.z);
     DrawGulls(bombs);
+    DrawRock(g.rock); 
     DrawCoop(pv, chains);
 
     Items items = g.items;  // arrows where they're seen, pickups on the floor

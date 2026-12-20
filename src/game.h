@@ -12,6 +12,7 @@
 #include "wolf.h"
 #include "yeti.h"
 #include "plant.h"
+#include "rocks.h"
 #include "player.h"
 
 // Seat owners: who controls a player.
@@ -35,6 +36,7 @@ struct Game {
     Gulls    gulls;     // seagulls flying past, dropping fart bombs
     Wolves   wolves;    // wolves ('w') that hunt you when they see you
     Yetis    yetis;     // a yeti shows up now and then and yeets you
+	Rock rock; 
     Effects  effects;   // fart clouds (visual only)
     float    accumulator = 0.0f;
     bool     debug = false;
