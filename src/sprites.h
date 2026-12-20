@@ -8,6 +8,7 @@
 #include "raylib.h"
 
 #include <string>
+#include <vector>
 
 constexpr float ART_SCALE = 2.0f;
 
@@ -66,6 +67,12 @@ const SpriteSet& Sprites();
 Color ThemeSkyTop(const std::string& theme);
 Color ThemeSkyBottom(const std::string& theme);
 Color ThemeRidge(const std::string& theme, int layer);  // 0 far, 1 near
+
+// Parallax background layers from assets/<folder>/N.png (ours) or assets/packs/<folder>/N.png
+// (downloaded), back (highest N) to front (1).
+// 0.png (a ready-made preview of all layers) is skipped. Loaded once and kept. Empty if missing.
+const std::vector<Texture2D>& BackgroundLayers(const std::string& folder);
+Color BackgroundSkyColor(const std::string& folder);  // top colour of the back layer
 
 // The decoration picture for a level character ('T', 'b', ...), or an empty texture.
 Texture2D DecorationArt(char kind);

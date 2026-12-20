@@ -12,6 +12,9 @@
 // Deeper than the chain, so hanging under a partner on the lowest ledge is safe.
 constexpr float FALL_OUT_DEPTH = 8 * TILE;
 
+// Our own background layers (art/backgrounds.py), used by every level unless it sets @background.
+inline const char* DEFAULT_BACKGROUND = "backgrounds/mountains";
+
 struct PlayerView { Vector2 pos; bool grounded; };
 
 constexpr float CRUMBLE_SHAKE_TIME  = 0.7f;  // standing on '%': it shakes this long, then falls

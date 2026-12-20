@@ -30,6 +30,8 @@ struct Level {
     std::vector<Decoration> decorations;
     std::vector<Vector2> gems;            // centers of * tiles (collectibles)
     std::string theme = "day";            // from an "@theme day|dusk|night" line
+    std::string background;               // "@background <folder in assets/packs> [layer numbers]": parallax layers
+    std::vector<int> backgroundLayers;    // which N.png to use (empty = all); drawn over our own themed sky
     // Idiot Expeditions job info (Josefine), from "@" lines in the level file:
     int pay = 100;                        // @pay 150       - paid for reaching the summit
     float parTime = 120.0f;               // @par 90        - gold time in seconds (silver = 1.5x)

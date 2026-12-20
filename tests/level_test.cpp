@@ -140,3 +140,13 @@ TEST(theme_defaults_to_day) {
     CHECK(ParseLevel(l, "S\n#"));
     CHECK(l.theme == "day");
 }
+
+TEST(parse_background_directive) {
+    Level l;
+    CHECK(ParseLevel(l, "@background Parallax_Backgrounds_SnowyMountains 4 3\nS\n#"));
+    CHECK(l.background == "Parallax_Backgrounds_SnowyMountains");
+    CHECK(l.backgroundLayers.size() == 2 && l.backgroundLayers[0] == 4 && l.backgroundLayers[1] == 3);
+    Level d;
+    CHECK(ParseLevel(d, "S\n#"));
+    CHECK(d.background.empty());
+}

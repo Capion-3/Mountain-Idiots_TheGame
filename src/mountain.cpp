@@ -322,6 +322,33 @@ static void DrawRidge(const Mountain& m, float parallax, float baseY, float heig
     }
 }
 
+// Parallax layers from a downloaded pack, on top of our own themed sky. Only the layers
+// the level file lists are used, drawn 2x like all our art and tinted to the level's
+// theme so they match our palette. Back layers scroll slower than front ones.
+static void DrawParallaxLayers(const Mountain& m) {
+    const std::string& folder = m.level.background.empty() ? std::string(DEFAULT_BACKGROUND) : m.level.background;
+    const std::vector<Texture2D>& all = BackgroundLayers(folder);
+    if (all.empty()) return;
+    std::vector<int> pick = m.level.backgroundLayers;
+    if (pick.empty()) for (int n = (int)all.size(); n >= 1; n--) pick.push_back(n);
+    const float scale = ART_SCALE;
+    for (int k = 0; k < (int)pick.size(); k++) {
+        int n = pick[k];
+        if (n < 1 || n > (int)all.size()) continue;
+        const Texture2D& t = all[all.size() - n];               // all[] is back (highest N) to front (1)
+        float depth = pick.size() == 1 ? 0.5f : (float)k / (pick.size() - 1);  // 0 far .. 1 near
+        Color tint = ColorLerp(ThemeRidge(m.level.theme, 0), ThemeRidge(m.level.theme, 1), depth);
+        tint = ColorLerp(tint, WHITE, 0.25f);                    // keep a little of the art's own shading
+        float parallax = 0.12f + 0.25f * depth;
+        float w = t.width * scale, h = t.height * scale;
+        float y = m.screenH - h - 10.0f - (m.cam.target.y - m.level.height * TILE) * 0.03f * (0.5f + depth);
+        float x0 = -fmodf(m.cam.target.x * parallax, w);
+        if (x0 > 0) x0 -= w;
+        for (float x = x0; x < m.screenW; x += w)
+            DrawTexturePro(t, { 0, 0, (float)t.width, (float)t.height }, { roundf(x), roundf(y), w, h }, { 0, 0 }, 0, tint);
+    }
+}
+
 void DrawMountainBackground(const Mountain& m) {
     const std::string& th = m.level.theme;
     DrawRectangleGradientV(0, 0, m.screenW, m.screenH, ThemeSkyTop(th), ThemeSkyBottom(th));
@@ -335,8 +362,13 @@ void DrawMountainBackground(const Mountain& m) {
             DrawRectangle((int)sx, (int)sy, 2, 2, bright ? Color{ 255, 250, 220, 255 } : Color{ 150, 150, 190, 255 });
         }
     }
-    DrawRidge(m, 0.15f, m.screenH * 0.70f, 190.0f, 520.0f, ThemeRidge(th, 0));
-    DrawRidge(m, 0.30f, m.screenH * 0.92f, 150.0f, 380.0f, ThemeRidge(th, 1));
+    const std::string folder = m.level.background.empty() ? std::string(DEFAULT_BACKGROUND) : m.level.background;
+    if (Sprites().loaded && !BackgroundLayers(folder).empty()) {
+        DrawParallaxLayers(m);   // pack mountains instead of our flat ridges
+    } else {
+        DrawRidge(m, 0.15f, m.screenH * 0.70f, 190.0f, 520.0f, ThemeRidge(th, 0));
+        DrawRidge(m, 0.30f, m.screenH * 0.92f, 150.0f, 380.0f, ThemeRidge(th, 1));
+    }
     if (!Sprites().loaded) return;
     const float t = (float)GetTime();
 

@@ -1,6 +1,7 @@
 #include "sprites.h"
 
 #include <cmath>
+#include <map>
 #include <string>
 
 // Scrambled per-tile choice so it looks random but is the same every frame.
@@ -68,6 +69,8 @@ const char* SkinName(int skin) {
 }
 
 static SpriteSet g_sprites;
+static std::map<std::string, std::vector<Texture2D>> g_backgrounds;
+static std::map<std::string, Color> g_backgroundSky;
 
 const SpriteSet& Sprites() { return g_sprites; }
 
@@ -150,6 +153,9 @@ void UnloadSprites() {
                           &s.gearIcon[2], &s.gearIcon[3], &s.gearIcon[4], &s.button, &s.buttonHi, &s.panel })
         unload(*t);
     s.crumble[0] = {};  // was unloaded as tiles[Crumble]
+    for (auto& kv : g_backgrounds)
+        for (Texture2D& t : kv.second) UnloadTexture(t);
+    g_backgrounds.clear();
     s.loaded = false;
 }
 
@@ -167,6 +173,39 @@ Color ThemeRidge(const std::string& theme, int layer) {
     if (theme == "dusk")  return layer == 0 ? Color{ 182, 140, 168, 255 } : Color{ 140, 108, 148, 255 };
     if (theme == "night") return layer == 0 ? Color{ 48, 54, 96, 255 } : Color{ 34, 38, 72, 255 };
     return layer == 0 ? Color{ 201, 220, 236, 255 } : Color{ 180, 203, 224, 255 };
+}
+
+const std::vector<Texture2D>& BackgroundLayers(const std::string& folder) {
+    auto it = g_backgrounds.find(folder);
+    if (it != g_backgrounds.end()) return it->second;
+    std::vector<Texture2D> layers;
+    if (g_sprites.loaded && !folder.empty()) {
+        // Our own backgrounds live in assets/<folder>, downloaded packs in assets/packs/<folder>.
+        std::string dir;
+        for (const std::string& base : { std::string("assets/"), std::string("assets/packs/") }) {
+            for (const std::string& root : { std::string(""), std::string(GetApplicationDirectory()) })
+                if (dir.empty() && DirectoryExists((root + base + folder).c_str())) dir = root + base + folder + "/";
+        }
+        int top = 0;
+        while (FileExists((dir + std::to_string(top + 1) + ".png").c_str())) top++;
+        if (top > 0) {  // colour at the top of the back layer, read once from the file
+            Image img = LoadImage((dir + std::to_string(top) + ".png").c_str());
+            g_backgroundSky[folder] = GetImageColor(img, 0, 0);
+            UnloadImage(img);
+        }
+        for (int n = top; n >= 1; n--) {
+            Texture2D t = LoadTexture((dir + std::to_string(n) + ".png").c_str());
+            SetTextureFilter(t, TEXTURE_FILTER_POINT);
+            layers.push_back(t);
+        }
+        if (layers.empty()) TraceLog(LOG_WARNING, "ART: no background layers in %s", dir.c_str());
+    }
+    return g_backgrounds[folder] = layers;
+}
+
+Color BackgroundSkyColor(const std::string& folder) {
+    auto it = g_backgroundSky.find(folder);
+    return it == g_backgroundSky.end() ? Color{ 166, 206, 236, 255 } : it->second;
 }
 
 Texture2D DecorationArt(char kind) {

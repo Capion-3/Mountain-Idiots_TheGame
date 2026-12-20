@@ -31,6 +31,8 @@ static const char* CAMP       = "camp";
 
 static std::string fs_filename(const std::string& path) { return std::filesystem::path(path).filename().string(); }
 
+static void DrawMenuBackdrop();  // defined with the expedition screens
+
 static bool IsNumberedLevel(const MenuItem& it) { return it.label.rfind("Level ", 0) == 0; }
 
 static void ShowMenu(App& app, Menu& m, Screen screen, std::vector<MenuItem> items) {
@@ -497,7 +499,7 @@ static void DrawCharacterSelect(const App& app) {
     const Color pc[2] = { { 220, 70, 60, 255 }, { 60, 120, 220, 255 } };
     const char* who[2] = { "Player 1", "Player 2" };
     const char* keys[2] = { "A / D: choose   W: ready", "Left / Right: choose   Up: ready" };
-    ClearBackground({ 180, 215, 240, 255 });
+    DrawMenuBackdrop();
     DrawCentered("CHOOSE YOUR IDIOT", 60, 56, ink);
     Vector2 mouse = GetMousePosition();
     for (int p = 0; p < 2; p++) {
@@ -544,6 +546,23 @@ static void DrawCharacterSelect(const App& app) {
 
 // ------------------------------------------------------------ Idiot Expeditions screens
 static const Color INK = { 50, 50, 60, 255 };
+
+// Menu backdrop: the same sky, mountains, clouds and birds as the levels (day theme),
+// slowly scrolling, so menus and levels look like one game.
+static void DrawMenuBackdrop() {
+    static Mountain scenery;
+    static bool ready = false;
+    if (!ready) {
+        Level l;
+        ParseLevel(l, std::string(32, '.') + "\n" + std::string(15, '.') + "S" + std::string(16, '.') + "\n" + std::string(32, '#'));
+        l.height = 18;  // pretend it's a bit taller so the mountains sit low like in a level
+        l.tiles.assign((size_t)l.width * l.height, '.');
+        InitMountainFromLevel(scenery, l, cfg::SCREEN_W, cfg::SCREEN_H);
+        ready = true;
+    }
+    scenery.cam.target = { (float)GetTime() * 25.0f, scenery.level.height * TILE - cfg::SCREEN_H * 0.4f };
+    DrawMountainBackground(scenery);
+}
 static const Color PANEL = { 255, 255, 255, 150 };
 
 // Scaled pixel art without going through ART_SCALE (UI icons are drawn bigger).
@@ -594,7 +613,7 @@ static void DrawWrapped(const std::string& text, int x, int y, int width, int si
 static const Rectangle SIDE_PANEL = { 880, 170, 370, 430 };
 
 static void DrawBaseCamp(const App& app) {
-    ClearBackground({ 180, 215, 240, 255 });
+    DrawMenuBackdrop();
     DrawWallet(app);
     DrawCentered("IDIOT EXPEDITIONS", 80, 60, INK);
     DrawCentered("Base Camp - the world's worst mountain guides", 150, 24, DARKGRAY);
@@ -607,7 +626,7 @@ static void DrawBaseCamp(const App& app) {
 }
 
 static void DrawJobs(const App& app) {
-    ClearBackground({ 180, 215, 240, 255 });
+    DrawMenuBackdrop();
     DrawWallet(app);
     DrawText("JOB BOARD", 40, 60, 56, INK);
     DrawMenuItems(app.jobsMenu, cfg::SCREEN_W);
@@ -657,7 +676,7 @@ static std::string GearEffect(const Career& c, int item) {
 }
 
 static void DrawShop(const App& app) {
-    ClearBackground({ 180, 215, 240, 255 });
+    DrawMenuBackdrop();
     DrawWallet(app);
     DrawText("SHOP", 40, 60, 56, INK);
     DrawText("Company gear: both idiots get it", 40, 124, 22, DARKGRAY);
@@ -687,7 +706,7 @@ static void DrawShop(const App& app) {
 }
 
 static void DrawCrew(const App& app) {
-    ClearBackground({ 180, 215, 240, 255 });
+    DrawMenuBackdrop();
     DrawWallet(app);
     DrawText("CREW", 40, 60, 56, INK);
     DrawText("Hire more idiots (looks only)", 40, 124, 22, DARKGRAY);
@@ -808,14 +827,14 @@ void DrawApp(const App& app) {
     const Color sky = { 180, 215, 240, 255 };
     switch (app.screen) {
         case Screen::MainMenu:
-            ClearBackground(sky);
+            DrawMenuBackdrop();
             DrawCentered("MOUNTAIN IDIOTS", 90, 72, ink);
             DrawCentered("a co-op climbing game for two idiots on a chain", 175, 24, DARKGRAY);
             DrawMenuItems(app.mainMenu, W);
             DrawHelp("Click or Enter: choose     Up/down, W/S or scroll: move");
             break;
         case Screen::LevelSelect:
-            ClearBackground(sky);
+            DrawMenuBackdrop();
             DrawCentered("LEVELS", 90, 64, ink);
             DrawCentered("Choose a level", 170, 28, DARKGRAY);
             if (app.levelSelect.items.size() <= 1) DrawCentered("No levels found in levels/", 200, 22, MAROON);
@@ -826,7 +845,7 @@ void DrawApp(const App& app) {
             DrawCharacterSelect(app);
             break;
         case Screen::Settings:
-            ClearBackground(sky);
+            DrawMenuBackdrop();
             DrawCentered("SETTINGS", 90, 64, ink);
             DrawCentered("Click a setting to turn it on or off", 170, 24, DARKGRAY);
             DrawMenuItems(app.settingsMenu, W);
@@ -837,7 +856,7 @@ void DrawApp(const App& app) {
                 DrawGame(app.game);
                 DrawRectangle(0, 0, W, H, Fade(sky, 0.92f));
             } else {
-                ClearBackground(sky);
+                DrawMenuBackdrop();
             }
             DrawControlsTable();
             DrawMenuItems(app.controls, W);

@@ -61,6 +61,12 @@ bool ParseLevel(Level& level, const std::string& text) {
         std::getline(ds >> std::ws, value);  // the rest of the line
         if (value.empty()) continue;
         if (key == "theme") out.theme = value;
+        else if (key == "background") {
+            std::istringstream vs(value);
+            vs >> out.background;
+            int n;
+            while (vs >> n) out.backgroundLayers.push_back(n);
+        }
         else if (key == "pay") out.pay = std::atoi(value.c_str());
         else if (key == "par") out.parTime = (float)std::atof(value.c_str());
         else if (key == "stars") out.starsNeeded = std::atoi(value.c_str());
