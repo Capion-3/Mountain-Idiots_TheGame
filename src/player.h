@@ -1,5 +1,7 @@
 #pragma once
 
+#include "gear.h"
+
 #include "level.h"
 #include "physics.h"
 #include "raylib.h"
@@ -43,6 +45,7 @@ struct Player {
     Color    color;
     int      skin = 0;     // which character it looks like (Skin in sprites.h)
     int      facing = 1;   // -1 left, +1 right (last direction walked)
+    Gear     gear;         // Idiot Expeditions upgrades (Josefine), default = none
 };
 
 PlayerInput ReadPlayerInput(const PlayerControls& controls);

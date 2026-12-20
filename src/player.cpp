@@ -66,7 +66,7 @@ void ResetPlayer(Player& p, Vector2 pos) {
     p.stamina = 1.0f;
     p.climbing = false;
     p.needGripRelease = false;
-    p.farts = 0;
+    p.farts = p.gear.startFarts;  // cabbage backpack (Josefine)
     p.airJumpUsed = false;
     p.justFarted = false;
     p.interactPending = false;
@@ -134,7 +134,7 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
     // --- Stamina: hanging and climbing off the ground wear you out, more so
     // with your partner hanging on the chain. Standing on the ground recovers it.
     if (p.gripping && !onGround) {
-        float drain = p.climbing ? cfg::STAMINA_CLIMB_DRAIN : cfg::STAMINA_HANG_DRAIN;
+        float drain = (p.climbing ? cfg::STAMINA_CLIMB_DRAIN : cfg::STAMINA_HANG_DRAIN) * p.gear.staminaDrain;
         if (chainTaut) drain *= cfg::STAMINA_LOAD_FACTOR;
         p.stamina = fmaxf(p.stamina - drain * dt, 0.0f);
         if (p.stamina <= 0.0f) {  // arms give out
@@ -155,7 +155,7 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
             p.body.vel.x = -wall * cfg::WALL_JUMP_PUSH;
         }
         // Carrying your partner on your head makes the jump lower.
-        float jump = (p.contacts.carrying && !p.gripping) ? cfg::JUMP_SPEED * cfg::CARRY_JUMP_FACTOR : cfg::JUMP_SPEED;
+        float jump = ((p.contacts.carrying && !p.gripping) ? cfg::JUMP_SPEED * cfg::CARRY_JUMP_FACTOR : cfg::JUMP_SPEED) * p.gear.jump;
         p.body.vel.y = -jump;
         p.jumpBuffer = 0.0f;
         p.contacts.ground = false;
@@ -187,7 +187,10 @@ void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt) {
         float accel = (in.move != 0.0f) ? cfg::GROUND_ACCEL : cfg::GROUND_FRICTION;
         // Ice (Josefine): hard to get going and even harder to stop.
         if (!p.contacts.onPartner && RectHitsIce(level, { p.body.pos.x - HALF.x + 2.0f, p.body.pos.y + HALF.y, 2.0f * HALF.x - 4.0f, cfg::GRIP_REACH }))
-            accel *= (in.move != 0.0f) ? cfg::ICE_ACCEL_FACTOR : cfg::ICE_FRICTION_FACTOR;
+        {
+            float slip = (in.move != 0.0f) ? cfg::ICE_ACCEL_FACTOR : cfg::ICE_FRICTION_FACTOR;
+            accel *= slip + (1.0f - slip) * p.gear.iceGrip;  // spiked boots pull it back towards normal
+        }
         vx = Approach(vx, target, accel * dt);
     } else if (in.move != 0.0f) {
         // Hanging on a taut chain you can pump a swing much harder than you

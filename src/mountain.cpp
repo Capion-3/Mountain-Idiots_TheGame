@@ -51,6 +51,7 @@ void InitMountainFromLevel(Mountain& m, const Level& level, int screenW, int scr
     m.gemTaken.assign(level.gems.size(), false);
     m.gemsCollected = 0;
     m.gemsTotal = (int)level.gems.size();
+    m.respawns = 0;
 }
 
 void InitMountain(Mountain& m, const char* path, int screenW, int screenH) {
@@ -171,7 +172,7 @@ bool StepMountain(Mountain& m, PlayerView p1, PlayerView p2, float frameTime,
         return false;
     }
 
-    if (resetPressed) { RestoreCrumbles(m); return true; }
+    if (resetPressed) { RestoreCrumbles(m); m.respawns++; return true; }
 
     UpdateCrumbles(m, players, frameTime);
 
@@ -189,13 +190,13 @@ bool StepMountain(Mountain& m, PlayerView p1, PlayerView p2, float frameTime,
 
     // Spikes and icicles send you back to the checkpoint.
     for (const PlayerView& p : players)
-        if (TouchesHazard(m.level, p.pos)) { RestoreCrumbles(m); return true; }
+        if (TouchesHazard(m.level, p.pos)) { RestoreCrumbles(m); m.respawns++; return true; }
 
     // Falling inside the level just lands you lower. Only falling out of the
     // bottom of the level (into a chasm or off the edge) sends you back.
     const float outY = m.level.height * TILE + FALL_OUT_DEPTH;
     for (const PlayerView& p : players)
-        if (p.pos.y > outY) { RestoreCrumbles(m); return true; }
+        if (p.pos.y > outY) { RestoreCrumbles(m); m.respawns++; return true; }
     return false;
 }
 

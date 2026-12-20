@@ -36,6 +36,7 @@ struct Mountain {
     std::vector<Crumble> crumbles;   // every '%' tile
     std::vector<bool> gemTaken;      // per level.gems
     int gemsCollected = 0, gemsTotal = 0;
+    int respawns = 0;                // times sent back this run (safety bonus)
 };
 
 void InitMountain(Mountain& m, const char* path, int screenW, int screenH);

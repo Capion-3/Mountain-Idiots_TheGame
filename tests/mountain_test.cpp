@@ -218,3 +218,14 @@ TEST(hazards_only_hurt_where_they_are_drawn) {
     CHECK(!StepMountain(m, At(100, 110), At(20, 140), 0.01f, false, false)); // feet in the empty top of the spike tile
     CHECK(StepMountain(m, At(100, 140), At(20, 140), 0.01f, false, false));  // standing in them
 }
+
+TEST(respawns_are_counted_for_the_safety_bonus) {
+    Mountain m = MakeHaz();
+    CHECK(m.respawns == 0);
+    StepMountain(m, At(60, 180), At(220, 180), 0.01f, false, false);   // spikes
+    CHECK(m.respawns == 1);
+    StepMountain(m, At(60, 180), At(100, 180), 0.01f, true, false);    // R
+    CHECK(m.respawns == 2);
+    StepMountain(m, At(60, 180), At(100, 180), 0.01f, false, false);   // nothing
+    CHECK(m.respawns == 2);
+}

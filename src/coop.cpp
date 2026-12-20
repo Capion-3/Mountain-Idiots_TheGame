@@ -83,7 +83,7 @@ void UpdateHaul(Chain& chain, Player& p1, Player& p2, float dt) {
     // Hauling while hanging on a wall is hard work.
     for (Player* p : { &p1, &p2 }) {
         if (p->hauling && p->gripping && !p->contacts.ground) {
-            p->stamina = fmaxf(p->stamina - cfg::STAMINA_HAUL_DRAIN * dt, 0.0f);
+            p->stamina = fmaxf(p->stamina - cfg::STAMINA_HAUL_DRAIN * p->gear.staminaDrain * dt, 0.0f);
         }
     }
 }
