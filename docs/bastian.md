@@ -4,7 +4,7 @@
 > Det nyeste står øverst i loggen.
 
 ## Lige nu
-Bue, pisk og måger er i `main`. Pile i vægge som platforme og yetien er på `dev`.
+Alt er merget ind i `main`: bue, pisk, måger, pile som platforme og yetien (kast eller stamp).
 
 ## Mit ansvar
 - **Spillerne:** bevægelse, hop, greb, styring (tastatur + gamepad)
@@ -30,6 +30,7 @@ Bue, pisk og måger er i `main`. Pile i vægge som platforme og yetien er på `d
 - [ ] Leddet lige under hver spiller dirrer ~2 px (skjult bag firkanten): finde årsagen
 
 ## Til Josefine
+- **Pile som platforme og yetien er i `main` nu** (2026-12-20). Hent `main`, før du bygger videre. Spillerne har nu en størrelse (`PlayerSize(p)`), fordi yetien kan mase en til en tredjedel. Hvis du tegner noget, der skal passe til spilleren, så brug den i stedet for `cfg::PLAYER_SIZE`.
 - **Yetien kommer i alle baner**, uden banetegn: første gang efter ca. 25 sekunder, så hvert 25.-45. sekund, én ad gangen, på jorden lige uden for skærmen. Hvis der er baner eller steder, hvor den ikke skal komme (fx en tutorial), så sig til, så laver jeg en måde at slå den fra på (fx en linje `@yeti off`). Den tegnes med simple former i `DrawYetis` (`src/yeti.cpp`).
 - **Nyt banetegn `M` = måge-rute.** Et `M` betyder, at der med jævne mellemrum (6-11 sekunder) flyver en måge forbi i den højde, når den højde er på skærmen. Den kommer ind fra en af siderne. Hvor i rækken `M` står, er ligegyldigt. Jeg har sat to i `level1.txt` (over starten og længere oppe). Mågen tegnes med simple former i `DrawGulls` (`src/gull.cpp`), og prutbomben også, klar til pixel art.
 - **Bue, pisk og måger er i `main` nu** (2026-12-20). Hent `main`, før du bygger videre. Jeg har tilføjet `B`, `W`, `M` til `KNOWN` i din `tests/levels_test.cpp`.
@@ -54,6 +55,7 @@ Bue, pisk og måger er i `main`. Pile i vægge som platforme og yetien er på `d
 
 ## Log
 ### 2026-12-20
+- Mergede `dev` ind i `main` (pile som platforme, yetien med kast og stamp, spillerstørrelse).
 - **Yetien har to angreb** (tilfældigt hvilket): enten *kaster* den en sky-højt (2600 px/s næsten lige op, ca. 10 felter, og makkeren bliver revet med op ad kæden), eller den smider en ned og *stamper* på en, så man bliver mast til en tredjedel af sin størrelse i 15 sekunder. Man vokser langsomt tilbage bagefter, med fødderne på jorden.
 - Spillerne har nu en størrelse (`Player::scale`, `PlayerSize(p)`) i stedet for en fast konstant: kollision med klippe, hinanden, Kaboomere, planter, bomber, platforme og yetien bruger den. Tegningen skaleres også.
 - 1 ny test (161).
