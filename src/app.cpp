@@ -250,7 +250,7 @@ Rectangle CharSelectArrowRect(int player, int dir) {
 }
 
 Rectangle CharSelectReadyRect(int player) {
-    return { PanelCenterX(player) - 110.0f, 480.0f, 220.0f, 52.0f };
+    return { PanelCenterX(player) - 111.0f, 500.0f, 222.0f, 48.0f };  // inside the paper, under the key help
 }
 
 static void ShowLevelSelect(App& app) {
@@ -548,7 +548,7 @@ static void DrawCharacterSelect(const App& app) {
             DrawUI(label, (int)(r.x + r.width / 2 - MeasureUI(label, 30) / 2), (int)r.y + 11, 30, app.ready[p] ? WHITE : ink);
         }
         for (int l = 0; l < 2; l++)
-            DrawUI(keys[p][l], (int)(cx - MeasureUI(keys[p][l], 18) / 2), 530 + l * UILineHeight(18), 18, DARKGRAY);
+            DrawUI(keys[p][l], (int)(cx - MeasureUI(keys[p][l], 18) / 2), 436 + l * UILineHeight(18), 18, DARKGRAY);
     }
     DrawHelp("Both ready (or Enter): start     Esc: back to levels");
 }
