@@ -63,9 +63,10 @@ struct SpriteSet {
     Texture2D fartBomb = {}, bow = {}, whip = {}, arrow = {};
     Texture2D helicopter = {};   // Summit Solutions (the rival), for the story postcard
     Texture2D corkBoard = {}, note = {}, noteLocked = {}, wallWood = {}, shelf = {}, tag = {};  // Job board + Shop
-    Texture2D cargo[6] = {};     // Cargo order - 1: pizza, selfie stick, company flag, cocoa, film lamp, camera
-    Texture2D clients[6] = {};   // who waits at the summit, by cargo: hiker, influencer, boss, yeti watcher,
-                                 // director, yeti watcher again (the club wants photos too)
+    Texture2D cargo[8] = {};     // Cargo order - 1: pizza, selfie stick, company flag, cocoa, film lamp, camera,
+                                 // wedding cake, yeti tooth
+    Texture2D clients[8] = {};   // who waits at the summit, by cargo: hiker, influencer, boss, yeti watcher,
+                                 // director, yeti watcher again (the club wants photos too), bride, museum curator
     Texture2D crystal = {}, stalactite = {};  // cave decorations
     Texture2D yetiTrack = {};    // a yeti footprint in the snow (decoration 'f')
     Texture2D floorSnow = {}, floorIce = {}, floorCave = {};  // tops of the ledges in depth view (20 x 28)

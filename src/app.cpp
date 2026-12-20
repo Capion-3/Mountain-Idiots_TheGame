@@ -1250,8 +1250,14 @@ static void DrawPostcard(const App& app) {
     DrawRectangleLinesEx(pic, 6, { 107, 64, 39, 255 });
     if (art.loaded) {
         float bob = roundf(sinf((float)GetTime() * 3.0f) * 3.0f) * 3.0f;
-        DrawIcon(art.summitFlag, pic.x + 110, pic.y + pic.height - 54 - art.summitFlag.height * 6.0f + 12, 6.0f);
-        DrawIcon(art.helicopter, pic.x + 230, pic.y + 30 + bob, 6.0f);
+        if (app.postcardAct == 2) {  // the letter: Mount Impossible's yeti, and the rival already flying there
+            Texture2D y = art.yeti[(int)YetiArt::ArmsUp];
+            DrawIcon(y, pic.x + 60, pic.y + pic.height - 54 - y.height * 4.0f + 12, 4.0f);
+            DrawIcon(art.helicopter, pic.x + 260, pic.y + 30 + bob, 6.0f);
+        } else {
+            DrawIcon(art.summitFlag, pic.x + 110, pic.y + pic.height - 54 - art.summitFlag.height * 6.0f + 12, 6.0f);
+            DrawIcon(art.helicopter, pic.x + 230, pic.y + 30 + bob, 6.0f);
+        }
     }
     DrawWrapped(pc.text, 372, 400, 536, 20, INK);
     DrawMenuItems(app.postcardMenu, cfg::SCREEN_W);

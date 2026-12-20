@@ -80,3 +80,56 @@ TEST(every_player_has_light_in_the_cave) {
     std::vector<LightSpot> lights = CaveLights(m, std::vector<Vector2>{ { 10, 10 }, { 20, 10 }, { 30, 10 }, { 40, 10 } });
     CHECK(lights.size() == 4);  // players 3 and 4 aren't left in the dark
 }
+
+static int Count(const char* path, char ch) {
+    std::ifstream f(path);
+    std::string line;
+    int n = 0;
+    while (std::getline(f, line))
+        if (!line.empty() && line[0] != '@' && line[0] != ';')
+            for (char c : line) n += c == ch;
+    return n;
+}
+
+// Job 7 (Josefine): the wedding cliff - tall walls where arrows become steps.
+TEST(job_seven_is_the_wedding_cliff) {
+    Level l, six;
+    CHECK(LoadLevel(l, "levels/level7.txt"));
+    CHECK(LoadLevel(six, "levels/level6.txt"));
+    CHECK(CargoKind(l.cargo) == Cargo::Cake);
+    CHECK(l.yetiOff);
+    CHECK(Count("levels/level7.txt", 'B') >= 1);   // the bow
+    CHECK(l.gems.size() == 3);
+    CHECK(l.starsNeeded > six.starsNeeded && l.pay > six.pay);
+}
+
+// Job 8 (Josefine): the storm peak - the end of act 2, everything at once.
+TEST(job_eight_is_the_storm_peak) {
+    Level l, seven;
+    CHECK(LoadLevel(l, "levels/level8.txt"));
+    CHECK(LoadLevel(seven, "levels/level7.txt"));
+    CHECK(CargoKind(l.cargo) == Cargo::Tooth);
+    CHECK(l.theme == "storm");
+    CHECK(!l.yetiOff);                             // the yeti, for real
+    CHECK(Count("levels/level8.txt", 'M') >= 2);   // seagull lanes
+    CHECK(Count("levels/level8.txt", '%') >= 1 && Count("levels/level8.txt", '~') >= 1);
+    CHECK(l.gems.size() == 3);
+    CHECK(l.starsNeeded > seven.starsNeeded && l.pay > seven.pay);
+}
+
+TEST(act_two_has_its_postcard_and_note) {
+    std::string p1 = PostcardFor(1).text, p2 = PostcardFor(2).text;
+    CHECK(p1 != p2);
+    CHECK(p2.find("Mount Impossible") != std::string::npos);
+    CHECK(std::string(StoryNote(2, 8)).find("Mount Impossible") != std::string::npos);
+    Career c;
+    c.postcardsSeen = 2;
+    bool letter = false;
+    for (const DiaryEntry& e : Diary(c, 2, 8)) letter |= std::string(e.text).find("Mount Impossible") != std::string::npos;
+    CHECK(letter);
+}
+
+TEST(text_is_light_on_dark_skies) {
+    CHECK(HasDarkSky("night") && HasDarkSky("cave") && HasDarkSky("storm"));
+    CHECK(!HasDarkSky("day") && !HasDarkSky("dusk"));
+}

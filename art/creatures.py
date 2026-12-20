@@ -453,6 +453,49 @@ def yeti_track():
     return grid(rows, {"d": rgb("a9bfd6"), "D": rgb("8aa3bf")})
 
 
+def cake():
+    """A three-tier wedding cake (job 7)."""
+    rows = [
+        "......kk......",
+        ".....kpk......",
+        ".....kkk......",
+        "....kWWWk.....",
+        "....kpppk.....",
+        "...kWWWWWk....",
+        "...kWWWWWk....",
+        "...kpppppk....",
+        "..kWWWWWWWk...",
+        "..kWWWWWWWk...",
+        "..kSSSSSSSk...",
+        "..kpppppppk...",
+        ".kkkkkkkkkkk..",
+        "..............",
+    ]
+    return grid(rows, {"k": rgb("8a6a5a"), "W": rgb("fffaf0"), "S": rgb("ead9c6"), "p": rgb("f5a3c0")})
+
+
+def tooth():
+    """A 'genuine' yeti tooth on a little cushion (job 8)."""
+    rows = [
+        "..............",
+        "....kkkkk.....",
+        "...kWWWWLk....",
+        "...kWWWWLk....",
+        "...kWWWWLk....",
+        "....kWWLk.....",
+        "....kWWLk.....",
+        ".....kWk......",
+        ".....kWk......",
+        "......k.......",
+        "..kkkkkkkkk...",
+        ".kRRRRRRRRRk..",
+        ".kDDDDDDDDDk..",
+        "..kkkkkkkkk...",
+    ]
+    return grid(rows, {"k": rgb("3a2c36"), "W": rgb("fffaf0"), "L": rgb("d8cfc0"), "R": rgb("c0392b"),
+                       "D": rgb("8a2a20")})
+
+
 # ---------------------------------------------------------------------------
 # Clients waiting at the summit (16 x 24, like small players; face right, flipped in game)
 # ---------------------------------------------------------------------------
@@ -462,7 +505,8 @@ SKIN, SKIN_D, EYES = rgb("f6cfae"), rgb("d9a58a"), rgb("2a2230")
 def client(kind):
     jackets = {"hiker": ("5fa55a", "3f7a3e"), "influencer": ("e86fa3", "b44a7c"),
                "boss": ("6b7080", "4a4e5c"), "watcher": ("b9a46a", "8a7748"),
-               "director": ("2f2a3a", "1f1a28")}
+               "director": ("2f2a3a", "1f1a28"), "bride": ("fffaf0", "e4dccf"),
+               "curator": ("7a4a2c", "5a3420")}
     jl, jd = (rgb(c) for c in jackets[kind])
     img = blank(16, 24)
     if kind == "hiker":                                  # big backpack behind
@@ -493,6 +537,15 @@ def client(kind):
         rect(img, 3, 2, 10, 2, rgb("c0392b")); put(img, 12, 1, rgb("c0392b")); put(img, 13, 2, rgb("c0392b"))
         rect(img, 9, 6, 5, 2, EYES)
         rect(img, 12, 12, 3, 3, rgb("f6c453")); put(img, 15, 11, rgb("f6c453")); put(img, 15, 15, rgb("f6c453"))
+    elif kind == "bride":                                # veil, flowers, nervous sweat drop
+        rect(img, 3, 2, 11, 3, rgb("c98b4a")); put(img, 3, 5, rgb("c98b4a"))
+        rect(img, 2, 1, 3, 12, rgb("eef3f8")); put(img, 5, 1, rgb("eef3f8"))
+        rect(img, 12, 13, 3, 3, rgb("e86fa3")); put(img, 13, 12, rgb("5fa55a"))
+        put(img, 13, 4, rgb("a8d8f0"))
+    elif kind == "curator":                              # bald top, monocle, bow tie
+        rect(img, 4, 3, 2, 3, rgb("d8d8d8")); rect(img, 12, 4, 2, 2, rgb("d8d8d8"))
+        rect(img, 11, 6, 3, 3, rgb("f6c453")); put(img, 12, 7, rgb("a8d8f0"))
+        rect(img, 7, 12, 3, 1, rgb("c0392b")); put(img, 8, 13, rgb("c0392b"))
     elif kind == "watcher":                              # bucket hat, binoculars
         rect(img, 2, 3, 13, 1, rgb("7f8f4a")); rect(img, 4, 1, 9, 2, rgb("9aab5c"))
         rect(img, 10, 6, 2, 2, EYES); rect(img, 13, 6, 2, 2, EYES); put(img, 12, 6, EYES)
@@ -513,10 +566,12 @@ OUT = {
     "decor/helicopter": helicopter(),
     "items/cargo/pizza": pizza(), "items/cargo/selfie": selfie(), "items/cargo/flag": company_flag(),
     "items/cargo/cocoa": cocoa(), "items/cargo/lamp": lamp(), "items/cargo/camera": camera(),
+    "items/cargo/cake": cake(), "items/cargo/tooth": tooth(),
     "decor/yeti_track": yeti_track(),
     "characters/clients/hiker": client("hiker"), "characters/clients/influencer": client("influencer"),
     "characters/clients/boss": client("boss"), "characters/clients/watcher": client("watcher"),
     "characters/clients/director": client("director"),
+    "characters/clients/bride": client("bride"), "characters/clients/curator": client("curator"),
 }
 
 if __name__ == "__main__":

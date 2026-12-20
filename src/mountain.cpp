@@ -417,7 +417,9 @@ void DrawMountainBackground(const Mountain& m) {
         float x = fmodf(i * 347.0f + t * (6.0f + i * 2.0f) - m.cam.target.x * 0.08f, span);
         if (x < 0) x += span;
         float y = 110.0f + fmodf(i * 97.0f, 170.0f);  // below the controls text
-        Color tint = th == "night" ? Color{ 90, 96, 140, 200 } : (th == "dusk" ? Color{ 255, 200, 190, 255 } : WHITE);
+        Color tint = th == "night" ? Color{ 90, 96, 140, 200 }
+                   : th == "dusk" ? Color{ 255, 200, 190, 255 }
+                   : th == "storm" ? Color{ 120, 126, 140, 255 } : WHITE;
         DrawArt(cloud, { x - 100.0f, roundf(y) }, i % 2 == 1, tint);
     }
 
@@ -445,7 +447,7 @@ Camera2D PixelCamera(const Mountain& m) {
 
 void DrawMountainHud(const Mountain& m, int screenW, int screenH) {
     const char* time = FormatTime(m.time);
-    const Color hud = m.level.theme == "night" ? Color{ 230, 230, 245, 255 } : DARKGRAY;
+    const Color hud = HasDarkSky(m.level.theme) ? Color{ 230, 230, 245, 255 } : DARKGRAY;
     if (m.showTimer) DrawUI(time, screenW - MeasureUI(time, 30) - 20, 48, 30, hud);  // under the controls line
     if (m.gemsTotal > 0) {
         const char* gems = TextFormat("%d/%d", m.gemsCollected, m.gemsTotal);
@@ -473,6 +475,7 @@ void DrawCarriedCargo(const Mountain& m, Vector2 carrierPos, int facing) {
 
 // ------------------------------------------------------------ the cave (Josefine)
 bool IsDarkTheme(const std::string& theme) { return theme == "cave"; }
+bool HasDarkSky(const std::string& theme) { return theme == "night" || theme == "cave" || theme == "storm"; }
 
 std::vector<LightSpot> CaveLights(const Mountain& m, Vector2 p1, Vector2 p2) {
     return CaveLights(m, std::vector<Vector2>{ p1, p2 });
@@ -517,4 +520,21 @@ void DrawCaveDarkness(const Mountain& m, const std::vector<LightSpot>& lights) {
     EndTextureMode();
     DrawTexturePro(dark.texture, { 0, 0, (float)w, -(float)h }, { 0, 0, (float)m.screenW, (float)m.screenH },
                    { 0, 0 }, 0, WHITE);
+}
+
+// ------------------------------------------------------------ the storm (Josefine)
+void DrawStormSnow(const Mountain& m) {
+    if (m.level.theme != "storm") return;
+    // Square pixel flakes blowing to the left and down, in three sizes (2, 4, 6 px = 1-3 art
+    // pixels), each layer moving at its own speed. Fixed spots, so it costs nothing to keep.
+    const float t = (float)GetTime();
+    for (int i = 0; i < 160; i++) {
+        int size = 2 * (1 + i % 3);
+        float speed = 120.0f + 90.0f * (i % 3);
+        float x = fmodf(i * 173.0f - t * speed * 1.6f - m.cam.target.x * 0.2f * (1 + i % 3), (float)m.screenW + 40);
+        float y = fmodf(i * 97.0f + t * speed - m.cam.target.y * 0.2f, (float)m.screenH + 40);
+        if (x < 0) x += m.screenW + 40;
+        if (y < 0) y += m.screenH + 40;
+        DrawRectangle((int)x - 20, (int)y - 20, size, size, Fade(RAYWHITE, 0.55f + 0.15f * (i % 3)));
+    }
 }

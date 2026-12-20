@@ -398,6 +398,7 @@ void DrawGame(const Game& g) {
     // The rock's front faces last: they're in front of everything (Josefine's tiles).
     DrawMountainWorld(g.mountain);
     EndMode2D();
+    DrawStormSnow(g.mountain);  // only in a storm (Josefine)
     if (IsDarkTheme(g.mountain.level.theme))  // the cave: only near the lights (Josefine)
     {
         std::vector<Vector2> lit;  // every player, where they're drawn (also players 3 and 4)
@@ -409,7 +410,7 @@ void DrawGame(const Game& g) {
     if (g.showControls)
     {
         // Short lines so the help fits on screen with the chunky pixel font (Josefine).
-        Color c = g.mountain.level.theme == "night" ? LIGHTGRAY : DARKGRAY;
+        Color c = HasDarkSky(g.mountain.level.theme) ? LIGHTGRAY : DARKGRAY;  // readable on every sky
         const int lh = UILineHeight(18);
         DrawUI("P1: WASD walk (W/S in and out)   Space jump   LShift grip   Q push/grab   E use", 20, 16, 18, c);
         DrawUI("P2: arrows walk   RShift jump   - grip   . push/grab   Enter use", 20, 16 + lh, 18, c);

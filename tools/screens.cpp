@@ -79,6 +79,8 @@ int main() {
     app.postcardMenu.top = 610;
     app.screen = Screen::Postcard;
     Shot(app, "16_postcard");
+    app.postcardAct = 2;
+    Shot(app, "16b_postcard2");
 
     App free;
     InitApp(free, "levels", save);

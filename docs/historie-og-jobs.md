@@ -104,8 +104,8 @@ Samme baner, kun nye tekster (passer i panelerne):
 |---|---|---|---|---|
 | 5 | Akt 2, **grotte (bygget)** | A film crew | Carry the big lamp to the cave film set | **Mørke + lys** og **pisken** |
 | 6 | Akt 2, dag, **ulvedalen (bygget)** | Yeti Watch Club | Photograph the yeti tracks before they melt | **Ulve** (flygt op ad væggen) |
-| 7 | Akt 2, skumring | A nervous bride | Get the wedding cake to the chapel. Intact-ish. | **Buen** (pile som platforme) |
-| 8 | Akt 2, nat | Museum of Dubious History | Recover a "genuine" yeti tooth | **Yetien** for alvor + **måger** |
+| 7 | Akt 2, skumring, **bryllupsklippen (bygget)** | A nervous bride | Get the wedding cake to the chapel. Intact-ish. | **Buen** (pile som platforme) |
+| 8 | Akt 2, **storm (bygget)** | Dubious History Museum | Fetch a 'genuine' yeti tooth from the storm peak | **Yetien** for alvor + **måger** + alt det andet |
 | 9 | Akt 3, storm | Mount Impossible Tourist Board | Put up the first trail sign | Alt sammen, kortere checkpoints |
 | 10 | Akt 3, is | Summit Solutions™ (!) | Rescue their stuck helicopter pilot | Is + smuldrende klippe |
 | 11 | Akt 3, nat | Nobody. You're on your own. | Overtake Summit Solutions™ | Kapløb (konkurrenten som "spøgelse") |

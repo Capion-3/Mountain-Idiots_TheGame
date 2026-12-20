@@ -22,7 +22,8 @@ void DrawFloorTops(const Level& level, Camera2D cam, int screenW, int screenH) {
         bool cave = level.theme == "cave";
         Color tint = cave ? Color{ 150, 128, 120, 255 }            // like the cave's rock
                    : night ? Color{ 150, 160, 205, 255 }
-                   : level.theme == "dusk" ? Color{ 255, 214, 208, 255 } : WHITE;
+                   : level.theme == "dusk" ? Color{ 255, 214, 208, 255 }
+                   : level.theme == "storm" ? Color{ 196, 202, 214, 255 } : WHITE;
         for (int r = r0; r <= r1; r++)
             for (int c = c0; c <= c1; c++) {
                 if (!IsSolidTile(level, c, r) || IsSolidTile(level, c, r - 1)) continue;

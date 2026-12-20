@@ -65,6 +65,8 @@ const char* FormatTime(float seconds);     // "01:04" (minutes:seconds)
 Camera2D PixelCamera(const Mountain& m);
 // The cave (Josefine): "@theme cave" is dark - you only see near lights.
 bool IsDarkTheme(const std::string& theme);
+// Night, cave and storm have a dark sky: text on top of the level is light there.
+bool HasDarkSky(const std::string& theme);
 struct LightSpot { Vector2 pos; float radius; };
 // Lights in a dark level: the two players (both the same, small), every
 // glowing crystal 'c', and the goal (the film set's lights).
@@ -72,6 +74,9 @@ std::vector<LightSpot> CaveLights(const Mountain& m, const std::vector<Vector2>&
 std::vector<LightSpot> CaveLights(const Mountain& m, Vector2 p1, Vector2 p2);  // two players
 // Darkness over the whole screen with holes around the lights, in chunky pixel steps.
 void DrawCaveDarkness(const Mountain& m, const std::vector<LightSpot>& lights);
+
+// The storm (@theme storm): snow blowing across the screen, in front of everything.
+void DrawStormSnow(const Mountain& m);
 
 // The job's cargo (@cargo) on the carrier's back, until it is delivered at the summit.
 void DrawCarriedCargo(const Mountain& m, Vector2 carrierPos, int facing);

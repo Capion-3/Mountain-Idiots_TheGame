@@ -154,10 +154,10 @@ void LoadSprites() {
     s.helicopter = LoadArt("decor/helicopter", ok);
     s.corkBoard = LoadArt("ui/cork_board", ok); s.note = LoadArt("ui/note", ok); s.noteLocked = LoadArt("ui/note_locked", ok);
     s.wallWood = LoadArt("ui/wall_wood", ok);   s.shelf = LoadArt("ui/shelf", ok); s.tag = LoadArt("ui/tag", ok);
-    const char* cargo[6] = { "pizza", "selfie", "flag", "cocoa", "lamp", "camera" };
-    for (int i = 0; i < 6; i++) s.cargo[i] = LoadArt((std::string("items/cargo/") + cargo[i]).c_str(), ok);
-    const char* clients[6] = { "hiker", "influencer", "boss", "watcher", "director", "watcher" };
-    for (int i = 0; i < 6; i++) s.clients[i] = LoadArt((std::string("characters/clients/") + clients[i]).c_str(), ok);
+    const char* cargo[8] = { "pizza", "selfie", "flag", "cocoa", "lamp", "camera", "cake", "tooth" };
+    for (int i = 0; i < 8; i++) s.cargo[i] = LoadArt((std::string("items/cargo/") + cargo[i]).c_str(), ok);
+    const char* clients[8] = { "hiker", "influencer", "boss", "watcher", "director", "watcher", "bride", "curator" };
+    for (int i = 0; i < 8; i++) s.clients[i] = LoadArt((std::string("characters/clients/") + clients[i]).c_str(), ok);
     s.yetiTrack = LoadArt("decor/yeti_track", ok);
     s.floorSnow = LoadArt("tiles/floor_snow", ok); s.floorIce = LoadArt("tiles/floor_ice", ok); s.floorCave = LoadArt("tiles/floor_cave", ok);
     s.crystal = LoadArt("decor/crystal", ok);   s.stalactite = LoadArt("decor/stalactite", ok);
@@ -208,18 +208,21 @@ Color ThemeSkyTop(const std::string& theme) {
     if (theme == "dusk")  return { 118, 104, 170, 255 };
     if (theme == "night") return { 18, 22, 52, 255 };
     if (theme == "cave")  return { 30, 24, 28, 255 };
+    if (theme == "storm") return { 72, 80, 98, 255 };
     return { 166, 206, 236, 255 };
 }
 Color ThemeSkyBottom(const std::string& theme) {
     if (theme == "dusk")  return { 246, 176, 138, 255 };
     if (theme == "night") return { 56, 60, 104, 255 };
     if (theme == "cave")  return { 58, 46, 44, 255 };
+    if (theme == "storm") return { 150, 158, 172, 255 };
     return { 218, 234, 246, 255 };
 }
 Color ThemeRidge(const std::string& theme, int layer) {
     if (theme == "dusk")  return layer == 0 ? Color{ 182, 140, 168, 255 } : Color{ 140, 108, 148, 255 };
     if (theme == "night") return layer == 0 ? Color{ 48, 54, 96, 255 } : Color{ 34, 38, 72, 255 };
     if (theme == "cave")  return layer == 0 ? Color{ 120, 104, 100, 255 } : Color{ 150, 132, 124, 255 };
+    if (theme == "storm") return layer == 0 ? Color{ 140, 148, 164, 255 } : Color{ 116, 124, 142, 255 };
     return layer == 0 ? Color{ 201, 220, 236, 255 } : Color{ 180, 203, 224, 255 };
 }
 
