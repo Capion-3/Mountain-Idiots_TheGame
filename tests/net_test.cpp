@@ -1,6 +1,7 @@
 // Network co-op: snapshots, the socket wrapper, and a whole host + joined
 // game talking over localhost inside one test.
 #include <chrono>
+#include <cstdio>
 #include <cmath>
 #include <string>
 #include <thread>
@@ -230,6 +231,40 @@ TEST(the_joined_player_walks_into_the_screen_too) {
     CHECK(hostGame.p2.body.z > z0 + 20.0f);
     PumpBoth(host, hostGame, client, clientGame, level, PlayerInput{}, 3);
     CHECK(fabsf(clientGame.p2.body.z - hostGame.p2.body.z) < 10.0f);  // and the others see it
+    NetShutdown(client);
+    NetShutdown(host);
+}
+
+TEST(the_joined_player_gets_the_level_even_without_the_file) {
+    // A level only the host has (Josefine's new job, not pulled yet on the other computer).
+    const char* path = "net_test_only_on_host.txt";
+    std::string text;
+    for (int r = 0; r < 9; r++) text += std::string(40, '.') + "\n";
+    text += std::string(5, '.') + "S" + std::string(34, '.') + "\n";
+    text += std::string(40, '#') + "\n";
+    { FILE* f = std::fopen(path, "w"); std::fputs(text.c_str(), f); std::fclose(f); }
+
+    NetPlay host, client;
+    host.port = client.port = TEST_PORT + 7;
+    CHECK(NetHostStart(host));
+    Game hostGame, clientGame;
+    InitGame(hostGame, path);
+    for (int i = 0; i < 200 && !(client.connected && host.connected); i++) {  // connect, still in the menus
+        NetHostPoll(host, hostGame);
+        NetHostSend(host, hostGame, "", cfg::FIXED_DT);
+        NetClientUpdate(client, clientGame, PlayerInput{}, 0.02f);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    NetHostPoll(host, hostGame);
+    NetHostSend(host, hostGame, path, cfg::FIXED_DT);  // the host starts the level...
+    std::remove(path);                                 // ...which the other computer doesn't have
+    for (int i = 0; i < 200 && client.level != path; i++) {
+        NetClientUpdate(client, clientGame, PlayerInput{}, 0.02f);
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    CHECK(client.level == path);
+    CHECK(clientGame.mountain.level.width == 40);  // the host's level, not the little fallback one
+    CHECK(clientGame.mountain.level.height == 11);
     NetShutdown(client);
     NetShutdown(host);
 }

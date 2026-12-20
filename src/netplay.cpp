@@ -5,6 +5,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
+#include <sstream>
 
 #include "config.h"
 #include "raylib.h"
@@ -48,6 +50,16 @@ static void Disconnect(NetPlay& net, const char* why) {
 static void Send(NetPlay& net, NetMsg type, const void* data, size_t len) {
     if (!net.connected) return;
     if (!NetSendMessage(net.peer, type, data, (uint32_t)len)) Disconnect(net, "Lost the host - trying again...");
+}
+
+// The level file's text, found the same way LoadLevel finds it ("" if not found).
+static std::string LevelFileText(const std::string& path) {
+    std::ifstream file(path);
+    if (!file && !path.empty() && path[0] != '/') file.open(std::string(GetApplicationDirectory()) + path);
+    if (!file) return "";
+    std::stringstream buffer;
+    buffer << file.rdbuf();
+    return buffer.str();
 }
 
 // Host: to one joined player. False if they're gone.
@@ -237,7 +249,11 @@ void NetHostSend(NetPlay& net, const Game& g, const std::string& levelPath, floa
         NetPeer& p = net.peers[i];
         bool ok = true;
         if (!p.levelSent || levelPath != p.sentLevel) {
-            ok = SendTo(p, MSG_LEVEL, levelPath.data(), levelPath.size());
+            // The path, then the whole level file: the joined player may not have
+            // that file (yet), or have an older version of it.
+            std::string msg = levelPath;
+            if (!levelPath.empty()) { msg += '\0'; msg += LevelFileText(levelPath); }
+            ok = SendTo(p, MSG_LEVEL, msg.data(), msg.size());
             p.sentLevel = levelPath;
             p.levelSent = true;
             snapshotDue = !levelPath.empty();  // a snapshot right after a new level
@@ -292,10 +308,15 @@ void NetClientUpdate(NetPlay& net, Game& g, const PlayerInput& input, float fram
             Disconnect(net, "That game is full (4 players)");
             net.retryTimer = 5.0f;
         } else if (type == MSG_LEVEL && net.helloOk) {
-            net.level.assign(payload.begin(), payload.end());
+            std::string msg(payload.begin(), payload.end());
+            size_t split = msg.find('\0');
+            net.level = msg.substr(0, split);
+            std::string text = split == std::string::npos ? "" : msg.substr(split + 1);
             net.haveSnapshot = false;
             if (!net.level.empty()) {
-                InitGame(g, net.level.c_str());  // same level file as the host
+                Level level;
+                if (!text.empty() && ParseLevel(level, text)) InitGameFromLevel(g, level);  // the host's level, as sent
+                else InitGame(g, net.level.c_str());  // (couldn't send it: our own copy of the file)
                 g.showControls = false;          // the key hint is the host's two key sets
                 net.status = "Playing";
             } else {
