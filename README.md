@@ -24,15 +24,69 @@ make run
 
 The first build also compiles raylib, which takes a minute. Later builds are fast.
 
+## Playing over the network
+
+Two windows (or two computers on the same network) can play together. In
+the main menu one picks **Host game (online)** and the other **Join game
+(online)** and types the host's address (`127.0.0.1` on the same computer,
+otherwise its IP, e.g. `192.168.1.20`). Or from the command line:
+
+```sh
+make host        # or: ./mountainidiots --host [port]
+make join        # or: ./mountainidiots --join 127.0.0.1
+```
+
+The host plays P1 and picks the level in the menus as usual; whoever joins
+plays P2, with WASD, the arrows or a gamepad (on the character screen only
+the host has to get ready). Esc leaves. It doesn't matter who starts
+first. The host runs the whole game and sends the joined player what to draw
+about 60 times a second, so the two can't get out of sync. Both must run the
+same build (the joined window says so if they don't). Default port: 7777.
+
 ## Controls
 
-| Player | Move | Jump | Grip (hold) | Push / grab |
-|--------|------|------|-------------|-------------|
-| P1 (red)  | A / D | W | Left Shift | S |
-| P2 (blue) | ← / → | ↑ | Right Shift | ↓ |
+| Player | Move | Jump | Grip (hold) | Push / grab | Use item |
+|--------|------|------|-------------|-------------|----------|
+| P1 (red)  | A / D | W | Left Shift | S | E |
+| P2 (blue) | ← / → | ↑ | Right Shift | ↓ | Enter |
 
 Gamepads work too: left stick / d-pad to move, A to jump, RB / RT / X to grip,
-B / LB to push or grab.
+B / LB to push or grab, Y to use an item.
+
+**Bow and whip** (`B` / `W` in the level): walk over one to pick it up. You
+carry one at a time; it runs out (5 arrows / 8 lashes) and comes back at its
+spot after 10 s.
+- *Bow:* hold use to aim (the longer you hold, the higher), release to shoot.
+  An arrow stuck in a wall sticks straight out: a little platform to land and
+  jump on (jump up through it from below). Shoot a staircase up a wall. An
+  arrow stuck in a ceiling has a rope hanging from it: grab it with grip and
+  swing on it (both players can). Arrows blow up Kaboomers.
+- *Whip:* press use and it hooks the nearest rock up ahead; swing on it while
+  you hold use. It also knocks Kaboomers away and yanks an airborne partner in
+  front of you to you.
+- Jump to let go of a rope or the whip with a boost.
+
+**Seagulls** fly past along `M` lanes now and then and drop fart bombs timed
+to land on you. A hit shoves you and makes you let go of a grip, rope or whip.
+Shoot them down with an arrow or the whip.
+
+**Wolves** (`w` in a level; a few together make a pack) rest at their den
+until one sees you. Then it howls and hunts you: almost as fast as you, it
+hops up steps and over gaps and pounces when close. A bite shoves you and
+makes you let go. Wolves can't climb, so high up on a wall you're safe. They
+give up after a few seconds without seeing you; an arrow or the whip scares
+them home.
+
+Debug mode (F1) has test keys: **Y** spawns a yeti and **U** a hunting wolf
+right next to you.
+
+**The Yeti** shows up now and then (first after ~25 s, then every 25-45 s, one
+at a time), just off screen on the ground near you, and plods slowly toward
+the nearest player. If it catches you, it lifts you over its head and then
+either yeets you sky high (your partner gets dragged up the chain too), or
+slams you down and stomps on you, squishing you to a third of your size for
+15 seconds. An arrow stuns it, the whip shoves it back. After a while it
+wanders off.
 
 Push / grab: hold it to hold your partner's hand (drag, carry, catch them as
 they fall). Tap it to shove them up and away; tap it while they stand on your
@@ -65,6 +119,7 @@ other file as a test level. `Esc` or `P` pauses, `M` goes to the level select.
 
 A level is a text file, e.g. `levels/level1.txt`. `#` rock, `.` air, `S` start,
 `C` checkpoint, `G` goal, `K` Kaboomer, `P` cabbage plant, `J` jump pad,
+`B` bow, `W` whip, `M` seagull lane,
 `^` spikes, `v` icicles, `%` crumbling rock, `~` ice (slippery, can't be gripped),
 `*` gem, decorations `T b o > m g`. A line `@theme day|dusk|night` sets the sky.
 Edit it and press `L` in the game. Outside the level there is only air: fall out of the
@@ -88,6 +143,13 @@ or the chain yanks whoever stayed behind.
 | `src/coop.*`   | Players vs each other: collision, push, grab | Bastian |
 | `src/plant.*`  | Cabbage plants: eat one for fart double jumps | Bastian |
 | `src/pad.*`    | Jump pads: land on one to get launched | Bastian |
+| `src/items.*`  | Bow (rope arrows) and whip (swing hook) | Bastian |
+| `src/gull.*`   | Seagulls that drop fart bombs | Bastian |
+| `src/wolf.*`   | Wolves that hunt you | Bastian |
+| `src/yeti.*`   | The Yeti: catches you and yeets you | Bastian |
+| `src/net.*`    | Tiny TCP socket wrapper (no raylib) | Bastian |
+| `src/snapshot.*` | The game packed into bytes for the network | Bastian |
+| `src/netplay.*` | Network co-op: host and join | Bastian |
 | `src/effects.*`| Visual effects: fart clouds | Bastian |
 | `src/physics.*`| Shared physics helpers | Bastian |
 | `src/level.*`  | Loads the mountain from text, tile collision | Josefine |

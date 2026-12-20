@@ -38,7 +38,7 @@ static bool CanSee(const Level& level, Vector2 from, Vector2 to) {
 }
 
 static bool Touching(const Kaboomer& k, const Player& p) {
-    float reachX = (cfg::KABOOMER_SIZE + cfg::PLAYER_SIZE) * 0.5f + 2.0f;
+    float reachX = (cfg::KABOOMER_SIZE + PlayerSize(p)) * 0.5f + 2.0f;
     float reachY = reachX;
     return fabsf(k.pos.x - p.body.pos.x) < reachX && fabsf(k.pos.y - p.body.pos.y) < reachY;
 }
@@ -54,6 +54,12 @@ static void Explode(Kaboomer& k, Player& p1, Player& p2) {
     k.blasted = true;
     LaunchPlayer(p1, k.pos);
     LaunchPlayer(p2, k.pos);
+}
+
+void IgniteKaboomer(Kaboomer& k) {
+    if (k.state == KaboomerState::Exploded || k.state == KaboomerState::Fuse) return;
+    k.state = KaboomerState::Fuse;
+    k.timer = cfg::KABOOMER_FUSE_TIME - 0.12f;  // almost no fuse left
 }
 
 static void SetState(Kaboomer& k, KaboomerState s) {

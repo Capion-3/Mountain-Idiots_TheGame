@@ -45,3 +45,13 @@ bool RectHitsIce(const Level& level, Rectangle r);
 // never gets shoved into the next rock tile). Writes the push direction to
 // *normal and how far it was pushed to *depth. Returns true on contact.
 bool ResolvePointVsRock(const Level& level, Vector2& p, float radius, Vector2* normal, float* depth);
+
+// --- Walking monsters at a ledge (wolves, the yeti) ---
+// Is there ground just in front of a box (half width halfW, feet at `feet`) going dir (+1/-1)?
+bool GroundAheadOf(const Level& level, Vector2 feet, float halfW, int dir);
+// Ground to land on within maxTiles ahead, from 1 row up to 6 rows down (not a
+// bottomless chasm)? landX gets the middle of that tile, landY its top.
+bool FindLanding(const Level& level, Vector2 feet, int dir, int maxTiles, float* landX, float* landY);
+// What to do at a ledge: leap across if there's a landing in reach (sets vel), else
+// stop (returns false: don't walk on).
+bool LeapOrStop(const Level& level, Vector2 pos, float halfH, float halfW, int dir, float jumpSpeed, int maxTiles, Vector2& vel);

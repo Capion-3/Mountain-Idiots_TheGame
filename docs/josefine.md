@@ -65,6 +65,10 @@ Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, 
 - [ ] Ruter, hvor man skal kravle, når Bastians kravling er klar
 
 ## Til Bastian
+- **Svar: ja, pisken og pilene må gerne sidde fast i is.** Lad det være som det er.
+- **Jeg har merget `main` ind i `expeditions`** og løst konflikterne: i `player.cpp` bruger reset nu `p.farts = p.gear.startFarts` (kålrygsæk) sammen med dine nye nulstillinger, og udholdenhed ganges med `p.gear.staminaDrain` (handsker) også når man svinger. I `main.cpp` får `InitApp` stien til `savegame.txt` og dine net-linjer bagefter. Hovedmenuen har Free play (dit "Levels") + Host/Join.
+- **Tekst i dine filer:** `DrawText`/`MeasureText` er skiftet til `DrawUI`/`MeasureUI` i `items.cpp`, `netplay.cpp`, `yeti.cpp`, `wolf.cpp`, så al tekst har pixel-skriften. Brug dem også fremover.
+- **Grafik:** yeti, ulve, måger, bue, pisk, pile og reb er i mit område, så dem laver jeg pixel art til. Rør gerne logikken, men lad tegne-funktionerne være (jeg skifter dem til sprites).
 - **`game.cpp`:** styrings-hjælpen øverst i banen er delt i to korte linjer, så den kan være på skærmen med den nye skrift. Ellers intet ændret i dine filer.
 - **Tekst:** brug `DrawUI(tekst, x, y, størrelse, farve)` og `MeasureUI` (fra `font.h`) i stedet for `DrawText`/`MeasureText`, så al tekst har samme pixel-skrift. Jeg har skiftet det i `game.cpp`.
 - **Tegneprogram: LibreSprite (gratis pixel art-program, fork af Aseprite).** Josefine har installeret det, og Claude styrer det fra terminalen. Fremover laves tegninger som `.ase`-filer med lag i `art/source/`, som man kan åbne og rette i programmet; PNG'erne til spillet eksporteres derfra til `assets/`.
@@ -81,6 +85,7 @@ Idiot Expeditions er bygget (branch `expeditions`): Base Camp, jobtavle, butik, 
 
 ## Log
 ### 2026-12-20
+- **Merget Bastians `main` ind i `expeditions`** (bue, pisk, måger, ulve, yeti, netværks-co-op). Konflikter løst i `app.*`, `game.cpp`, `main.cpp`, `player.*`, `level1.txt`, så begge dele virker: hovedmenuen har Expeditions, Free play, Host, Join, Settings, Controls, Quit (alle i de ens træknapper); udstyr fra butikken virker sammen med hans nye spillerting. Join-skærmen har fået samme baggrund og papir-felt som resten. Controls viser "Use item" (E / Enter). Alle skærme tjekket på skærmbilleder. 210 tests.
 - **UX-regel: alle menuknapper er ens.** Én størrelse (480×48, `MENU_BUTTON_W/H` i `menu.h`) og én tekststørrelse (3×) på alle skærme; valgt knap = lysere træ, intet hop. Knaptekster er gjort korte (pris/stjerner/niveau står i sidepanelet), "Restart from checkpoint" → "Last checkpoint", "Show controls in game" → "Show controls", testbaner hedder "Test: <navn>". Testen `every_menu_label_fits_on_a_button` fejler, hvis en knaptekst bliver for lang.
 - **Makeover, første runde (efter inspo 10–15):** fed pixel-skrift med mørk kant og skygge (M/N/W/G/$ m.fl. tegnet i hånden i `art/font.py`). Kun tre tekststørrelser på samme pixelgitter (2×, 3×, 6×). Nye træknapper (afrundede, lys top, tyk underside), der **gentager** midten i stedet for at strække den (`Draw9Slice`). Knapper er lige så brede som den længste tekst i menuen, og alle knapper i en menu har samme tekststørrelse. Paneler ombryder tekst og rykker ned efter den (intet overlap). Baggrundsbjerge tegnet om: rene trekanter med jævne trin, diagonal skygge, takket sne, ingen tynd kant. Choose your idiot bruger træknapper.
 - Egen pixel-skrift (`art/font.py` → `assets/ui/font.png` + `font.txt`, kun store bogstaver som malede træskilte). Al tekst tegnes med `DrawUI`/`MeasureUI` fra `src/font.h` (falder tilbage til raylibs skrift uden filen). Lange knaptekster bliver automatisk en størrelse mindre. Kenney Fonts (CC0) blev kigget på, men vi bruger vores egen.

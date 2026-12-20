@@ -37,7 +37,7 @@ static void UpdateOne(Player& me, Player& other, float dt) {
         me.interactHeldTime += dt;
         if (!me.grabbing && inReach) {
             me.grabbing = true;
-            me.grabDist = Clamp(dist, cfg::PLAYER_SIZE, cfg::INTERACT_REACH);
+            me.grabDist = Clamp(dist, (PlayerSize(me) + PlayerSize(other)) * 0.5f, cfg::INTERACT_REACH);
         }
     } else {  // released
         if (me.interactHeldTime < cfg::GRAB_HOLD_TIME && inReach) Push(me, other);
@@ -104,7 +104,7 @@ void SolveGrab(Player& a, Player& b) {
 }
 
 void CarryRider(Player& a, Player& b) {
-    const float size = cfg::PLAYER_SIZE;
+    const float size = (PlayerSize(a) + PlayerSize(b)) * 0.5f;  // center distance when touching
     Player& top    = (a.body.pos.y < b.body.pos.y) ? a : b;
     Player& bottom = (a.body.pos.y < b.body.pos.y) ? b : a;
     float dx = fabsf(top.body.pos.x - bottom.body.pos.x);
@@ -124,7 +124,7 @@ void CarryRider(Player& a, Player& b) {
 
 PlayerTouch CollidePlayers(Player& a, Player& b) {
     PlayerTouch touch;
-    const float size = cfg::PLAYER_SIZE;
+    const float size = (PlayerSize(a) + PlayerSize(b)) * 0.5f;  // center distance when touching
     Vector2 d = Vector2Subtract(b.body.pos, a.body.pos);
     float overlapX = size - fabsf(d.x);
     float overlapY = size - fabsf(d.y);

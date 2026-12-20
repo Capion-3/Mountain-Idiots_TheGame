@@ -12,9 +12,9 @@ static void SetupPlayers(Game& g) {
     g.p1.color = { 220, 70, 60, 255 };
     g.p1.skin = SKIN_RUDY;
     g.p2.skin = SKIN_BO;
-    g.p1.controls = { KEY_A, KEY_D, KEY_W, KEY_LEFT_SHIFT, KEY_S, 0 };
+    g.p1.controls = { KEY_A, KEY_D, KEY_W, KEY_LEFT_SHIFT, KEY_S, 0, KEY_E };
     g.p2.color = { 60, 120, 220, 255 };
-    g.p2.controls = { KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_RIGHT_SHIFT, KEY_DOWN, 1 };
+    g.p2.controls = { KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_RIGHT_SHIFT, KEY_DOWN, 1, KEY_ENTER };
 }
 
 void InitGame(Game& g, const char* levelPath) {
@@ -39,6 +39,10 @@ void ResetGame(Game& g) {
     for (Vector2 k : g.mountain.level.kaboomerSpawns) g.kaboomers.push_back(MakeKaboomer(k));
     g.plants = MakePlants(g.mountain.level.plantSpawns);
     g.pads = MakePads(g.mountain.level.padSpawns);
+    g.items = MakeItems(g.mountain.level);
+    g.gulls = MakeGulls(g.mountain.level);
+    g.yetis = Yetis{};
+    g.wolves = MakeWolves(g.mountain.level);
     g.accumulator = 0.0f;
 }
 
@@ -53,10 +57,14 @@ void StepGame(Game& g) {
     UpdatePlants(g.plants, g.p1, g.p2, dt);
     UpdateCoop(g.p1, g.p2, dt);  // push / grab decisions
     UpdateHaul(g.chain, g.p1, g.p2, dt);
+    UpdateItems(g.items, g.p1, g.p2, g.kaboomers, level, dt);
+    UpdateGulls(g.gulls, g.p1, g.p2, g.items, g.effects, g.mountain.cam, level, dt);
 
     bool taut = Vector2Distance(g.p1.body.pos, g.p2.body.pos) >= g.chain.length * 0.97f;
     PlayerPreStep(g.p1, level, taut, dt);
     PlayerPreStep(g.p2, level, taut, dt);
+    UpdateWolves(g.wolves, g.p1, g.p2, g.items, level, dt);
+    UpdateYetis(g.yetis, g.p1, g.p2, g.items, g.effects, g.mountain.cam, level, dt);  // after PreStep: pins a held player
 
     UpdatePads(g.pads, g.p1, g.p2, g.effects, dt);
 
@@ -78,6 +86,8 @@ void StepGame(Game& g) {
         IntegrateChain(g.chain, h);
 
         SolveChain(g.chain, g.p1.body, g.p2.body, h);
+        SolveSwing(g.p1);
+        SolveSwing(g.p2);
         CarryRider(g.p1, g.p2);
         Vector2 before1 = g.p1.body.pos, before2 = g.p2.body.pos;
         SolveGrab(g.p1, g.p2);
@@ -88,6 +98,8 @@ void StepGame(Game& g) {
         touch = CollidePlayers(g.p1, g.p2);
         CollidePlayer(g.p1, level);
         CollidePlayer(g.p2, level);
+        CollideArrowPlatforms(g.p1, g.items);
+        CollideArrowPlatforms(g.p2, g.items);
         CollideChain(g.chain, level);
 
         UpdateBodyVelocity(g.p1.body, h);
@@ -99,11 +111,25 @@ void StepGame(Game& g) {
     }
 }
 
+PlayerInput TakeRemoteInput(Game& g) {
+    PlayerInput in = g.remoteP2Input;
+    g.remoteP2Input.jumpPressed = false;
+    g.remoteP2Input.interactPressed = false;
+    g.remoteP2Input.usePressed = false;
+    return in;
+}
+
 void UpdateGame(Game& g, float frameTime) {
     if (IsKeyPressed(KEY_F1)) g.debug = !g.debug;
+    if (g.debug) {  // test helpers: Y = a yeti now, U = a wolf now, next to the players
+        Vector2 mid = Vector2Lerp(g.p1.body.pos, g.p2.body.pos, 0.5f);
+        int side = GetRandomValue(0, 1) ? 1 : -1;
+        if (IsKeyPressed(KEY_Y)) SpawnYetiNear(g.yetis, mid, side, g.mountain.level);
+        if (IsKeyPressed(KEY_U)) SpawnWolfNear(g.wolves, mid, side, g.mountain.level);
+    }
 
     SetPlayerInput(g.p1, ReadPlayerInput(g.p1.controls));
-    SetPlayerInput(g.p2, ReadPlayerInput(g.p2.controls));
+    SetPlayerInput(g.p2, g.remoteP2 ? TakeRemoteInput(g) : ReadPlayerInput(g.p2.controls));
 
     g.accumulator += fminf(frameTime, 0.1f);
     while (g.accumulator >= cfg::FIXED_DT) {
@@ -129,8 +155,12 @@ void DrawGame(const Game& g) {
     DrawMountainWorld(g.mountain);
     DrawPads(g.pads);
     DrawPlants(g.plants);
+    DrawItems(g.items, g.p1, g.p2);
     DrawEffects(g.effects);
     for (const Kaboomer& k : g.kaboomers) DrawKaboomer(k);
+    DrawGulls(g.gulls);
+    DrawWolves(g.wolves);
+    DrawYetis(g.yetis);
     DrawChain(g.chain, g.p1.body, g.p2.body);
     DrawCoop(g.p1, g.p2, g.chain);
     DrawPlayer(g.p1);
@@ -140,10 +170,12 @@ void DrawGame(const Game& g) {
     DrawMountainHud(g.mountain, cfg::SCREEN_W, cfg::SCREEN_H);
     if (g.showControls)
     {
-        // Two short lines so the help fits on screen with the chunky pixel font (Josefine).
+        // Short lines so the help fits on screen with the chunky pixel font (Josefine).
         Color c = g.mountain.level.theme == "night" ? LIGHTGRAY : DARKGRAY;
-        DrawUI("P1: A/D W  LShift grip  S push     P2: arrows  RShift grip  Down push", 20, 16, 18, c);
-        DrawUI("R checkpoint   L reload   Esc pause   M levels   F1 debug", 20, 16 + UILineHeight(18), 18, c);
+        const int lh = UILineHeight(18);
+        DrawUI("P1: A/D W   LShift grip/climb   S push/grab   E use", 20, 16, 18, c);
+        DrawUI("P2: arrows   RShift grip/climb   Down push/grab   Enter use", 20, 16 + lh, 18, c);
+        DrawUI("R checkpoint   L reload   Esc pause   M levels   F1 debug (then Y yeti, U wolf)", 20, 16 + 2 * lh, 18, c);
     }
     if (g.debug) {
         DrawUI(TextFormat("chain stretch: %3.0f%%", (ChainStretch(g.chain, g.p1.body, g.p2.body) - 1.0f) * 100.0f),

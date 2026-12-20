@@ -9,10 +9,14 @@
 #include "career.h"
 #include "game.h"
 #include "menu.h"
+#include "netplay.h"
 #include "sprites.h"
 
 enum class Screen { MainMenu, LevelSelect, CharacterSelect, Settings, Controls, Playing, Paused, Won,
-                    BaseCamp, Jobs, Shop, Crew, Payday };  // the last five: Idiot Expeditions
+                    BaseCamp, Jobs, Shop, Crew, Payday,   // Idiot Expeditions (Josefine)
+                    JoinSetup,   // typing the host's address (Bastian: network co-op)
+                    Joined };    // playing P2 on someone else's game
+
 
 // One job on the job board: a numbered level and what its file says about the job.
 struct JobInfo {
@@ -41,6 +45,9 @@ struct AppInput {
     // Character select: each player browses with their own keys.
     bool p1Left = false, p1Right = false, p1Ready = false;  // A, D, W
     bool p2Left = false, p2Right = false, p2Ready = false;  // Left, Right, Up
+    // Typing (the join address).
+    std::string typed;     // characters typed this frame
+    bool backspace = false;
 };
 
 struct App {
@@ -54,6 +61,9 @@ struct App {
     bool ready[2] = { false, false };
     std::string pendingLevel;                // chosen level, waiting for characters
     Game game;
+    NetPlay net;                             // network co-op: hosting, or joined to a host
+    Menu joinMenu;                           // Connect / Back under the address field
+    std::string joinAddress = "127.0.0.1";   // what's typed in the join screen
     bool quit = false;      // main.cpp closes the window when this is set
 
     // Idiot Expeditions (career mode)
@@ -78,6 +88,11 @@ float PaydayDuration();
 // Handles navigation and runs the game while Playing. No window needed for
 // the navigation itself, so tests can drive it with AppInput.
 void StepApp(App& app, const AppInput& in, float frameTime);
+
+// Network co-op from the command line or the main menu (Bastian).
+bool StartHosting(App& app);   // false if the port is taken
+void StopHosting(App& app);
+void StartJoining(App& app, const std::string& address);  // goes to the Joined screen
 
 AppInput ReadAppInput();
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "config.h"
 #include "gear.h"
 
 #include "level.h"
@@ -13,11 +14,16 @@ struct PlayerInput {
     bool  gripHeld    = false;
     bool  interactPressed = false;  // push/grab button pressed this frame
     bool  interactHeld    = false;
+    bool  usePressed  = false;  // use item (bow / whip)
+    bool  useHeld     = false;
 };
+
+enum class ItemKind { None = 0, Bow, Whip };
 
 struct PlayerControls {
     KeyboardKey left, right, jump, grip, interact;
     int gamepad;  // used if a gamepad with this index is connected
+    KeyboardKey use;
 };
 
 struct Player {
@@ -40,6 +46,18 @@ struct Player {
     float    interactHeldTime = 0.0f;
     bool     grabbing = false;
     float    grabDist = 0.0f;          // hand distance kept while grabbing
+    // Items (items.cpp)
+    ItemKind item = ItemKind::None;
+    int      itemUses = 0;
+    bool     usePending = false;   // use pressed since the last step
+    bool     aiming = false;       // holding use with the bow
+    float    aimTime = 0.0f;
+    bool     swinging = false;     // hanging from a rope arrow or the whip
+    bool     swingFromWhip = false;
+    Vector2  swingAnchor = {};
+    float    swingLength = 0.0f;
+    float    scale = 1.0f;         // 1 normal; 1/3 while squished by a yeti stomp
+    float    squishTime = 0.0f;    // > 0: squished, counting down
     PlayerInput    input;        // latest input
     PlayerControls controls;
     Color    color;
@@ -56,6 +74,9 @@ void ResetPlayer(Player& p, Vector2 pos);
 void SetPlayerInput(Player& p, const PlayerInput& in);
 
 // Once per gameplay step, before the physics substeps: grip, jump, walk/steer.
+// The player's box size right now (smaller while squished).
+inline float PlayerSize(const Player& p) { return cfg::PLAYER_SIZE * p.scale; }
+
 // chainTaut: the chain is pulled tight, so in the air we're swinging on it.
 void PlayerPreStep(Player& p, const Level& level, bool chainTaut, float dt);
 

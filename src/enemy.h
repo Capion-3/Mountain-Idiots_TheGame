@@ -39,4 +39,7 @@ void UpdateKaboomer(Kaboomer& k, Player& p1, Player& p2, const Level& level, flo
 // Push one player away from an explosion at blastCenter. (Written by Bastian.)
 void LaunchPlayer(Player& p, Vector2 blastCenter);
 
+// Light the fuse right away (hit by an arrow): it blows up a moment later.
+void IgniteKaboomer(Kaboomer& k);
+
 void DrawKaboomer(const Kaboomer& k);

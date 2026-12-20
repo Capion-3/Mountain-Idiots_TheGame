@@ -33,6 +33,20 @@ void SpawnFart(Effects& fx, Vector2 origin, Vector2 dir) {
     }
 }
 
+void SpawnFeathers(Effects& fx, Vector2 origin) {
+    for (int i = 0; i < 10; i++) {
+        Vector2 d = Vector2Rotate({ 0.0f, -1.0f }, RandRange(-2.5f, 2.5f));
+        Puff p;
+        p.pos = origin;
+        p.vel = Vector2Scale(d, RandRange(60.0f, 200.0f));
+        p.radius = RandRange(2.5f, 4.0f);
+        p.growth = 0.0f;
+        p.maxLife = p.life = RandRange(0.6f, 1.1f);
+        p.color = (i % 3 == 0) ? Color{ 200, 200, 205, 255 } : RAYWHITE;
+        fx.puffs.push_back(p);
+    }
+}
+
 void SpawnSparkles(Effects& fx, Vector2 origin) {
     static const Color shades[] = { { 255, 220, 80, 255 }, { 255, 245, 180, 255 }, { 255, 180, 60, 255 } };
     for (int i = 0; i < 14; i++) {

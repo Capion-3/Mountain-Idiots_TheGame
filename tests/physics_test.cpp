@@ -1,6 +1,7 @@
 // Player/chain/Kaboomer physics, run headless on small text levels (Bastian).
 
 #include <cmath>
+#include <cstdio>
 #include <string>
 
 #include "check.h"
@@ -761,4 +762,515 @@ TEST(random_mashing_never_rockets_anyone) {
         CHECK(Finite(g));
     }
     CHECK(worst < 1700.0f);
+}
+
+// ---------------------------------------------------------------------------
+// Bow and whip
+// ---------------------------------------------------------------------------
+// A hall: ceiling bottom at y = `ceilingRows` * 40, floor top at y = 600.
+static Game HallGame(int ceilingRows, const char* extraRow14 = nullptr) {
+    std::string t;
+    for (int r = 0; r < 15; r++) {
+        if (r < ceilingRows) { t += Row(30, '#'); continue; }
+        std::string row = Row(30, '.');
+        if (r == 14) {
+            row[2] = 'S';
+            if (extraRow14) for (int c = 0; extraRow14[c]; c++) if (extraRow14[c] != '.') row[c] = extraRow14[c];
+        }
+        t += row;
+    }
+    t += Row(30, '#') + Row(30, '#');
+    return GameFor(t);
+}
+
+static PlayerInput UseDown(float move = 0.0f) { return { move, false, false, false, false, true, true }; }
+static PlayerInput UseHeld(float move = 0.0f) { return { move, false, false, false, false, false, true }; }
+static void Give(Player& p, ItemKind kind) { p.item = kind; p.itemUses = kind == ItemKind::Bow ? cfg::BOW_ARROWS : cfg::WHIP_USES; }
+
+TEST(walk_over_a_bow_to_pick_it_up) {
+    Game g = HallGame(5, "..........B");  // bow at column 10 (x = 420)
+    CHECK(g.items.spawns.size() == 1);
+    Place(g, { 340, 580 }, { 300, 580 });
+    SetPlayerInput(g.p1, { 1.0f, false, false });
+    Run(g, 0.6f);
+    CHECK(g.p1.item == ItemKind::Bow);
+    CHECK(g.p1.itemUses == cfg::BOW_ARROWS);
+    CHECK(g.items.spawns[0].regrow > 0.0f);  // gone from the spot for now
+}
+
+TEST(arrow_sticks_in_the_ceiling_and_you_can_swing_on_its_rope) {
+    Game g = HallGame(5);  // ceiling at y = 200
+    Place(g, { 300, 580 }, { 260, 580 });
+    Give(g.p1, ItemKind::Bow);
+    SetPlayerInput(g.p1, UseDown(1.0f));   // face right, start aiming
+    StepGame(g);
+    SetPlayerInput(g.p1, UseHeld());
+    Run(g, 0.5f);                          // aim up
+    SetPlayerInput(g.p1, {});              // release: shoot
+    Run(g, 0.6f);
+    CHECK(g.items.arrows.size() == 1);
+    CHECK(g.items.arrows[0].stuck);
+    CHECK(g.items.arrows[0].pos.y < 210.0f);  // in the ceiling
+    CHECK(g.items.arrows[0].where == ArrowStuck::Ceiling);  // so it has a rope
+    CHECK(g.p1.itemUses == cfg::BOW_ARROWS - 1);
+
+    // Put P1 next to the rope, grab it with the grip button, and pump.
+    Vector2 anchor = g.items.arrows[0].pos;
+    Place(g, { anchor.x + 10.0f, anchor.y + 120.0f }, { anchor.x, 580.0f });
+    SetPlayerInput(g.p1, { 0.0f, false, true });
+    StepGame(g);
+    CHECK(g.p1.swinging);
+    float minX = 1e9f, maxX = -1e9f, worstOver = 0.0f;
+    for (int i = 0; i < 240; i++) {
+        float move = (i / 40) % 2 == 0 ? 1.0f : -1.0f;  // pump back and forth
+        SetPlayerInput(g.p1, { move, false, true });
+        StepGame(g);
+        minX = fminf(minX, g.p1.body.pos.x);
+        maxX = fmaxf(maxX, g.p1.body.pos.x);
+        worstOver = fmaxf(worstOver, Vector2Distance(g.p1.body.pos, anchor) - g.p1.swingLength);
+    }
+    CHECK(Finite(g));
+    CHECK(g.p1.swinging);
+    CHECK(maxX - minX > 80.0f);  // really swinging
+    CHECK(worstOver < 2.0f);     // the rope holds
+
+    SetPlayerInput(g.p1, { 0.0f, true, true });  // jump off
+    StepGame(g);
+    CHECK(!g.p1.swinging);
+    CHECK(g.p1.body.vel.y < -300.0f);
+}
+
+TEST(arrow_blows_up_a_kaboomer) {
+    Game g = FlatGame(true);  // Kaboomer at x = 100
+    Place(g, { 500, 460 }, { 560, 460 });
+    g.kaboomers.assign(1, MakeKaboomer({ 200, 460 }));
+    Give(g.p1, ItemKind::Bow);
+    SetPlayerInput(g.p1, UseDown(-1.0f));  // face left, quick tap: nearly flat shot
+    StepGame(g);
+    SetPlayerInput(g.p1, {});
+    bool exploded = false;
+    for (int i = 0; i < 120 && !exploded; i++) {
+        StepGame(g);
+        exploded = g.kaboomers[0].state == KaboomerState::Exploded;
+    }
+    CHECK(exploded);
+    CHECK(g.items.arrows.empty());  // the arrow is used up
+}
+
+TEST(whip_hooks_the_ceiling_and_holds_you) {
+    Game g = HallGame(9);  // ceiling at y = 360
+    Place(g, { 300, 500 }, { 260, 580 });  // P1 in the air
+    Give(g.p1, ItemKind::Whip);
+    SetPlayerInput(g.p1, UseDown(1.0f));
+    StepGame(g);
+    CHECK(g.p1.swinging);
+    CHECK(g.p1.swingFromWhip);
+    CHECK(g.p1.swingAnchor.y < 365.0f);  // hooked into the ceiling
+    SetPlayerInput(g.p1, UseHeld());
+    Run(g, 1.0f);
+    CHECK(Finite(g));
+    CHECK(g.p1.swinging);
+    CHECK(!g.p1.contacts.ground);  // still hanging, not on the floor
+    CHECK(Vector2Distance(g.p1.body.pos, g.p1.swingAnchor) < g.p1.swingLength + 2.0f);
+
+    SetPlayerInput(g.p1, {});  // let go of the button: drop
+    Run(g, 1.0f);
+    CHECK(!g.p1.swinging);
+    CHECK(g.p1.contacts.ground);
+    CHECK(g.p1.itemUses == cfg::WHIP_USES - 1);
+}
+
+TEST(whip_pulls_a_falling_partner_to_you) {
+    Game g = FlatGame();
+    Place(g, { 300, 460 }, { 460, 300 });  // P2 up in the air, to the right
+    Give(g.p1, ItemKind::Whip);
+    SetPlayerInput(g.p1, UseDown(1.0f));
+    StepGame(g);
+    CHECK(!g.p1.swinging);
+    CHECK(g.p2.body.vel.x < -300.0f);  // yanked toward P1
+}
+
+TEST(items_run_out_and_come_back) {
+    Game g = HallGame(5, "...B");  // bow at column 3 (x = 140)
+    Place(g, { 140, 580 }, { 200, 580 });
+    StepGame(g);
+    CHECK(g.p1.item == ItemKind::Bow);
+    Place(g, { 300, 580 }, { 340, 580 });  // walk away from the spot
+    Give(g.p1, ItemKind::Bow);
+    for (int shot = 0; shot < cfg::BOW_ARROWS; shot++) {
+        SetPlayerInput(g.p1, UseDown(1.0f));
+        StepGame(g);
+        SetPlayerInput(g.p1, {});
+        Run(g, 0.1f);
+    }
+    CHECK(g.p1.item == ItemKind::None);  // out of arrows
+    CHECK(g.items.spawns[0].regrow > 0.0f);
+    Run(g, cfg::ITEM_RESPAWN_TIME);
+    CHECK(g.items.spawns[0].regrow <= 0.0f);  // back on its spot
+}
+
+// ---------------------------------------------------------------------------
+// Seagulls and their fart bombs
+// ---------------------------------------------------------------------------
+TEST(gull_flies_past_and_bombs_a_player) {
+    Game g = FlatGame();
+    Place(g, { 600, 460 }, { 640, 460 });
+    g.gulls.lanes.clear();
+    g.gulls.gulls.push_back(MakeGull({ 100, 160 }, 1));  // flies right, high above
+    bool dropped = false;
+    float vxBefore = 0.0f, vxAfter = 0.0f;
+    for (int i = 0; i < 120 * 4 && g.gulls.hits == 0; i++) {
+        vxBefore = g.p1.body.vel.x;
+        StepGame(g);
+        vxAfter = g.p1.body.vel.x;
+        dropped = dropped || !g.gulls.bombs.empty();
+    }
+    CHECK(dropped);
+    CHECK(g.gulls.hits >= 1);
+    CHECK(fabsf(vxAfter - vxBefore) > 100.0f || fabsf(g.p2.body.vel.x) > 100.0f);  // shoved
+}
+
+TEST(fart_bomb_knocks_you_off_a_wall) {
+    Game g = ClimbGame();
+    Place(g, { 459, 450 }, { 300, 300 });
+    GripWall(g.p1, 0.0f);
+    Run(g, 0.3f);
+    CHECK(g.p1.gripping);
+    g.gulls.bombs.push_back({ { 459, 350 }, { 0, 0 } });  // dropped right above P1
+    Run(g, 0.5f);
+    CHECK(g.gulls.hits == 1);
+    CHECK(!g.p1.gripping);
+}
+
+TEST(arrow_shoots_down_a_gull) {
+    Game g = FlatGame();
+    Place(g, { 300, 460 }, { 340, 460 });
+    g.gulls.lanes.clear();
+    g.gulls.gulls.push_back(MakeGull({ 300, 250 }, 1));
+    g.gulls.gulls[0].vel = { 0, 0 };  // hovering, easy target
+    g.gulls.gulls[0].dropCooldown = 100.0f;
+    Arrow a;
+    a.pos = { 300, 420 };
+    a.vel = { 0, -900 };  // straight up at it
+    g.items.arrows.push_back(a);
+    Run(g, 0.4f);
+    CHECK(g.gulls.gulls.empty() || g.gulls.gulls[0].shot);
+    CHECK(g.items.arrows.empty());
+}
+
+TEST(level_lane_sends_gulls_past) {
+    std::string t;
+    for (int r = 0; r < 4; r++) t += Row(40, '.');
+    std::string lane = Row(40, '.');
+    lane[20] = 'M';
+    t += lane;
+    for (int r = 5; r < 11; r++) t += Row(40, '.');
+    std::string last = Row(40, '.');
+    last[10] = 'S';
+    t += last + Row(40, '#') + Row(40, '#');
+    Game g = GameFor(t);
+    CHECK(g.gulls.lanes.size() == 1);
+    // The camera normally follows the players (UpdateMountain); here it's
+    // left where InitGame put it, around the start, which shows the lane.
+    Run(g, cfg::GULL_MAX_INTERVAL * 2.0f);
+    CHECK(g.gulls.spawned >= 1);
+}
+
+static Arrow WallArrow(Vector2 pos, int wallSide) {
+    Arrow a;
+    a.pos = pos;
+    a.stuck = true;
+    a.where = ArrowStuck::Wall;
+    a.wallSide = wallSide;
+    return a;
+}
+
+TEST(arrow_shot_into_a_wall_is_a_platform_to_stand_and_jump_on) {
+    Game g = ClimbGame();  // wall face at x = 480, floor top at y = 720
+    Place(g, { 300, 700 }, { 260, 700 });
+    Give(g.p1, ItemKind::Bow);
+    SetPlayerInput(g.p1, UseDown(1.0f));
+    StepGame(g);
+    SetPlayerInput(g.p1, UseHeld());
+    Run(g, 0.25f);  // aim a bit up
+    SetPlayerInput(g.p1, {});
+    Run(g, 0.5f);
+    CHECK(g.items.arrows.size() == 1);
+    const Arrow a = g.items.arrows[0];
+    CHECK(a.where == ArrowStuck::Wall);
+    CHECK(a.wallSide == 1);
+    CHECK(a.pos.y < 680.0f && a.pos.x > 470.0f);
+
+    // Drop onto it: you stand on it.
+    Place(g, { 459, a.pos.y - 80.0f }, { 400, 700 });  // just clear of the wall
+    Run(g, 0.8f);
+    CHECK(Finite(g));
+    CHECK(fabsf(g.p1.body.pos.y - (a.pos.y - cfg::PLAYER_SIZE * 0.5f)) < 1.0f);
+    CHECK(g.p1.contacts.ground);
+
+    SetPlayerInput(g.p1, { 0.0f, true, false });  // and jump off it
+    StepGame(g);
+    CHECK(g.p1.body.vel.y < -500.0f);
+}
+
+TEST(jump_up_through_an_arrow_platform_and_land_on_it) {
+    Game g = ClimbGame();
+    g.items.arrows.push_back(WallArrow({ 479, 650 }, 1));  // 70 px above the floor
+    Place(g, { 462, 700 }, { 400, 700 });
+    Run(g, 0.3f);
+    SetPlayerInput(g.p1, { 0.0f, true, false });
+    StepGame(g);
+    SetPlayerInput(g.p1, {});
+    float highest = 1e9f;
+    for (int i = 0; i < 120; i++) { StepGame(g); highest = fminf(highest, g.p1.body.pos.y); }
+    CHECK(highest < 650.0f - 20.0f);  // went up through it...
+    CHECK(fabsf(g.p1.body.pos.y - 630.0f) < 1.0f);  // ...and landed on top
+    CHECK(g.p1.contacts.ground);
+}
+
+// ---------------------------------------------------------------------------
+// The Yeti
+// ---------------------------------------------------------------------------
+static const float YETI_GROUND_Y = 480.0f - cfg::YETI_H * 0.5f;  // standing on FlatGame's floor
+
+TEST(yeti_plods_slowly_toward_the_nearest_player) {
+    Game g = FlatGame();
+    Place(g, { 900, 460 }, { 940, 460 });
+    g.yetis.timer = 1000.0f;  // no random ones
+    g.yetis.yetis.push_back(MakeYeti({ 300, YETI_GROUND_Y }));
+    Run(g, 2.0f);
+    float moved = g.yetis.yetis[0].pos.x - 300.0f;
+    CHECK(moved > 80.0f && moved < 160.0f);  // toward the players, slowly (~70 px/s)
+    CHECK(g.yetis.yetis[0].grounded);
+}
+
+TEST(yeti_catches_you_and_yeets_you_sky_high) {
+    Game g = FlatGame();
+    Place(g, { 600, 460 }, { 640, 460 });
+    g.yetis.timer = 1000.0f;
+    g.yetis.yetis.push_back(MakeYeti({ 540, YETI_GROUND_Y }));
+    g.yetis.yetis[0].attack = YetiAttack::Throw;
+    bool held = false;
+    float fastest = 0.0f;
+    for (int i = 0; i < 120 * 3 && g.yetis.yeets == 0; i++) {
+        StepGame(g);
+        const Yeti& y = g.yetis.yetis[0];
+        if (y.state == YetiState::Hold) {
+            held = true;
+            Player& h = y.held == 0 ? g.p1 : g.p2;
+            CHECK(h.body.pos.y < y.pos.y - cfg::YETI_H * 0.5f);  // up over its head
+        }
+    }
+    CHECK(held);
+    CHECK(g.yetis.yeets == 1);
+    for (int i = 0; i < 3; i++) {
+        StepGame(g);
+        fastest = fmaxf(fastest, fmaxf(Vector2Length(g.p1.body.vel), Vector2Length(g.p2.body.vel)));
+    }
+    CHECK(fastest > 1500.0f);  // YEET
+    CHECK(g.yetis.yetis[0].state == YetiState::Roar);
+    float highest = 1e9f;
+    for (int i = 0; i < 240; i++) { StepGame(g); highest = fminf(highest, fminf(g.p1.body.pos.y, g.p2.body.pos.y)); }
+    // Way up: ~400 px, the partner gets dragged up the chain too (a normal jump is ~128 px).
+    CHECK(460.0f - highest > 350.0f);
+    CHECK(Finite(g));
+}
+
+TEST(yeti_stomp_squishes_you_to_a_third_for_15_seconds) {
+    Game g = FlatGame();
+    Place(g, { 600, 460 }, { 680, 460 });
+    g.yetis.timer = 1000.0f;
+    g.yetis.yetis.push_back(MakeYeti({ 540, YETI_GROUND_Y }));
+    g.yetis.yetis[0].attack = YetiAttack::Stomp;
+    for (int i = 0; i < 120 * 5 && g.yetis.stomps == 0; i++) StepGame(g);
+    CHECK(g.yetis.stomps == 1);
+    CHECK(g.yetis.yeets == 0);
+    Player& v = g.p1.squishTime > 0.0f ? g.p1 : g.p2;
+    CHECK(v.squishTime > 14.0f);
+    g.yetis.yetis.clear();  // the yeti leaves; watch the squished player
+    Run(g, 1.0f);
+    CHECK_NEAR(v.scale, cfg::SQUISH_SCALE);
+    CHECK(v.contacts.ground);
+    CHECK(fabsf(v.body.pos.y + PlayerSize(v) * 0.5f - 480.0f) < 1.5f);  // small, feet on the floor
+    Run(g, 15.0f);
+    CHECK_NEAR(v.scale, 1.0f);  // back to normal
+    CHECK(fabsf(v.body.pos.y - 460.0f) < 1.5f);
+    CHECK(Finite(g));
+}
+
+TEST(arrow_stuns_the_yeti) {
+    Game g = FlatGame();
+    Place(g, { 900, 460 }, { 940, 460 });
+    g.yetis.timer = 1000.0f;
+    g.yetis.yetis.push_back(MakeYeti({ 600, YETI_GROUND_Y }));
+    Arrow a;
+    a.pos = { 800, 450 };
+    a.vel = { -1000, 0 };
+    g.items.arrows.push_back(a);
+    Run(g, 0.4f);
+    CHECK(g.yetis.yetis[0].state == YetiState::Stunned);
+    float x = g.yetis.yetis[0].pos.x;
+    Run(g, 1.0f);
+    CHECK(fabsf(g.yetis.yetis[0].pos.x - x) < 10.0f);  // sits there dizzy
+}
+
+TEST(yetis_show_up_by_themselves_on_the_ground) {
+    Game g = FlatGame();
+    Place(g, { 2000, 460 }, { 2040, 460 });
+    CHECK(g.yetis.yetis.empty());
+    g.yetis.timer = 0.05f;
+    Run(g, 1.0f);
+    CHECK(g.yetis.yetis.size() == 1);
+    CHECK(g.yetis.yetis[0].grounded);
+    CHECK(fabsf(g.yetis.yetis[0].pos.y - YETI_GROUND_Y) < 2.0f);
+}
+
+// ---------------------------------------------------------------------------
+// Wolves
+// ---------------------------------------------------------------------------
+static const float WOLF_GROUND_Y = 480.0f - cfg::WOLF_H * 0.5f - 1.0f;  // on FlatGame's floor
+
+static Game WolfGame(Vector2 a, Vector2 b, float wolfX) {
+    Game g = FlatGame();
+    Place(g, a, b);
+    g.yetis.timer = 1000.0f;
+    g.wolves.wolves.clear();
+    g.wolves.wolves.push_back(MakeWolf({ wolfX, WOLF_GROUND_Y }));
+    return g;
+}
+
+TEST(wolf_rests_until_it_sees_you_then_hunts) {
+    Game g = WolfGame({ 1000, 460 }, { 1040, 460 }, 300);  // 700 px away: too far to see
+    Run(g, 1.0f);
+    CHECK(g.wolves.wolves[0].state == WolfState::Rest);
+    CHECK(fabsf(g.wolves.wolves[0].pos.x - 300.0f) < 2.0f);
+    Place(g, { 600, 460 }, { 640, 460 });  // now in sight
+    Run(g, 0.1f);
+    CHECK(g.wolves.wolves[0].state == WolfState::Howl);
+    Run(g, 1.0f);
+    CHECK(g.wolves.wolves[0].pos.x > 350.0f);  // on its way
+}
+
+TEST(wolf_catches_and_bites_you) {
+    Game g = WolfGame({ 600, 460 }, { 640, 460 }, 300);
+    for (int i = 0; i < 120 * 4 && g.wolves.bites == 0; i++) StepGame(g);
+    CHECK(g.wolves.bites == 1);
+    CHECK(fabsf(g.p1.body.vel.x) > 150.0f || fabsf(g.p2.body.vel.x) > 150.0f);  // shoved
+    CHECK(g.wolves.wolves[0].state == WolfState::BackOff);
+    CHECK(Finite(g));
+}
+
+TEST(you_can_barely_outrun_a_wolf) {
+    Game g = WolfGame({ 520, 460 }, { 480, 460 }, 250);
+    SetPlayerInput(g.p1, { 1.0f });
+    SetPlayerInput(g.p2, { 1.0f });
+    Run(g, 2.5f);
+    CHECK(g.wolves.bites == 0);
+    CHECK(g.p2.body.pos.x - g.wolves.wolves[0].pos.x > 230.0f);  // the gap grew
+    CHECK(g.wolves.wolves[0].state == WolfState::Chase);  // but it's still coming
+}
+
+TEST(wolves_cant_climb_so_up_a_wall_is_safe) {
+    Game g = ClimbGame();
+    Place(g, { 459, 420 }, { 360, 300 });  // P1 hangs on the wall, P2 on the ledge
+    g.yetis.timer = 1000.0f;
+    g.wolves.wolves.clear();
+    g.wolves.wolves.push_back(MakeWolf({ 220, 720.0f - cfg::WOLF_H * 0.5f - 1.0f }));
+    GripWall(g.p1, 0.0f);
+    Run(g, 4.0f);
+    CHECK(g.wolves.bites == 0);
+    CHECK(g.p1.gripping);
+    CHECK(g.wolves.wolves[0].state == WolfState::Chase);
+    CHECK(g.wolves.wolves[0].pos.x > 380.0f);  // it came over and waits below
+}
+
+TEST(arrow_scares_a_wolf_home) {
+    Game g = WolfGame({ 700, 460 }, { 740, 460 }, 400);
+    Run(g, 1.0f);  // howls, starts the chase
+    CHECK(g.wolves.wolves[0].state == WolfState::Chase);
+    Arrow a;
+    a.pos = { g.wolves.wolves[0].pos.x + 60.0f, g.wolves.wolves[0].pos.y };
+    a.vel = { -1000, 0 };
+    g.items.arrows.push_back(a);
+    Run(g, 0.2f);
+    CHECK(g.wolves.wolves[0].state == WolfState::Scared);
+    Run(g, 2.0f);
+    CHECK(fabsf(g.wolves.wolves[0].pos.x - 400.0f) < 20.0f);  // ran back to its den
+    CHECK(g.wolves.bites == 0);
+}
+
+TEST(w_in_the_level_is_a_wolf_on_the_ground) {
+    std::string t;
+    for (int r = 0; r < 11; r++) t += Row(30, '.');
+    t += std::string("..S.........w.................") + "\n" + Row(30, '#') + Row(30, '#');
+    Game g = GameFor(t);
+    CHECK(g.wolves.wolves.size() == 1);
+    Run(g, 0.5f);
+    CHECK(g.wolves.wolves[0].grounded);
+    CHECK(fabsf(g.wolves.wolves[0].pos.y - WOLF_GROUND_Y) < 2.0f);
+}
+
+TEST(yeti_finds_ground_even_past_a_chasm_at_the_screen_edge) {
+    // At the start of level 1 there's a chasm right past the right screen edge.
+    Game g;
+    InitGame(g, "levels/level1.txt");
+    g.yetis.timer = 0.05f;
+    Run(g, 0.5f);
+    CHECK(g.yetis.yetis.size() == 1);
+}
+
+TEST(debug_spawns_put_a_yeti_and_a_hunting_wolf_next_to_you) {
+    Game g = WolfGame({ 600, 460 }, { 640, 460 }, 2000);
+    g.wolves.wolves.clear();
+    SpawnYetiNear(g.yetis, g.p1.body.pos, 1, g.mountain.level);
+    SpawnWolfNear(g.wolves, g.p1.body.pos, -1, g.mountain.level);
+    CHECK(g.yetis.yetis.size() == 1);
+    CHECK(g.wolves.wolves.size() == 1);
+    CHECK(g.yetis.yetis[0].pos.x > 600.0f);
+    CHECK(g.wolves.wolves[0].pos.x < 600.0f);
+    Run(g, 0.5f);
+    CHECK(g.yetis.yetis[0].grounded && g.wolves.wolves[0].grounded);
+}
+
+// 30 tiles wide, floor top at y = 480, with a bottomless gap at columns [gapFrom, gapTo].
+static Game GapGame(int gapFrom, int gapTo) {
+    std::string t;
+    for (int r = 0; r < 11; r++) t += Row(30, '.');
+    t += std::string("..S...........................") + "\n";
+    std::string floor(30, '#');
+    for (int c = gapFrom; c <= gapTo; c++) floor[c] = '.';
+    t += floor + "\n" + floor + "\n";
+    Game g = GameFor(t);
+    g.yetis.timer = 1000.0f;
+    g.wolves.wolves.clear();
+    return g;
+}
+
+TEST(wolf_leaps_a_gap_to_get_you) {
+    Game g = GapGame(12, 14);  // 3 tiles
+    Place(g, { 720, 460 }, { 760, 460 });
+    g.wolves.wolves.push_back(MakeWolf({ 340, WOLF_GROUND_Y }));
+    Run(g, 3.0f);
+    CHECK(g.wolves.wolves[0].pos.x > 600.0f);
+    CHECK(g.wolves.wolves[0].pos.y < 480.0f);  // landed on the far side, didn't fall
+}
+
+TEST(wolf_waits_at_a_chasm_too_wide_to_jump) {
+    Game g = GapGame(10, 17);  // 8 tiles, bottomless
+    Place(g, { 780, 460 }, { 820, 460 });
+    g.wolves.wolves.push_back(MakeWolf({ 380, WOLF_GROUND_Y }));
+    Run(g, 3.0f);
+    CHECK(g.wolves.wolves[0].state == WolfState::Chase);
+    CHECK(g.wolves.wolves[0].pos.x < 400.0f);  // at the edge...
+    CHECK(fabsf(g.wolves.wolves[0].pos.y - WOLF_GROUND_Y) < 2.0f);  // ...not down the hole
+}
+
+TEST(yeti_leaps_a_gap_instead_of_falling_in) {
+    Game g = GapGame(12, 15);  // 4 tiles
+    Place(g, { 860, 460 }, { 900, 460 });
+    g.yetis.yetis.push_back(MakeYeti({ 380, YETI_GROUND_Y }));
+    Run(g, 6.0f);
+    CHECK(g.yetis.yetis.size() == 1);
+    CHECK(g.yetis.yetis[0].pos.x > 640.0f);
+    CHECK(g.yetis.yetis[0].pos.y < 480.0f);
 }

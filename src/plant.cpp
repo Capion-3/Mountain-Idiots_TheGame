@@ -19,7 +19,7 @@ std::vector<Plant> MakePlants(const std::vector<Vector2>& spawns) {
 }
 
 static bool Touches(const Plant& plant, const Player& p) {
-    float reach = cfg::PLAYER_SIZE * 0.5f + 12.0f;
+    float reach = PlayerSize(p) * 0.5f + 12.0f;
     return fabsf(plant.pos.x - p.body.pos.x) < reach && fabsf(plant.pos.y - p.body.pos.y) < reach;
 }
 

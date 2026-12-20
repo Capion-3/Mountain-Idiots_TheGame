@@ -6,6 +6,8 @@
 #include <filesystem>
 #include <sstream>
 
+#include <cmath>
+
 #include "config.h"
 #include "cursor.h"
 
@@ -33,6 +35,10 @@ static const char* CAMP       = "camp";
 static std::string fs_filename(const std::string& path) { return std::filesystem::path(path).filename().string(); }
 
 static void DrawMenuBackdrop();  // defined with the expedition screens
+static const char* HOST       = "host";
+static const char* STOPHOST   = "stophost";
+static const char* JOIN       = "join";
+static const char* CONNECT    = "connect";
 
 static bool IsNumberedLevel(const MenuItem& it) { return it.label.rfind("Level ", 0) == 0; }
 
@@ -44,9 +50,13 @@ static void ShowMenu(App& app, Menu& m, Screen screen, std::vector<MenuItem> ite
 }
 
 static void ShowMainMenu(App& app) {
+    bool hosting = app.net.role == NetRole::Host;
     ShowMenu(app, app.mainMenu, Screen::MainMenu,
-             { { EXPED, "Expeditions" }, { LEVELS, "Free play" }, { SETTINGS, "Settings" },
-               { CONTROLS, "Controls" }, { QUIT, "Quit game" } });
+             { { EXPED, "Expeditions" }, { LEVELS, "Free play" },
+               hosting ? MenuItem{ STOPHOST, "Stop hosting" } : MenuItem{ HOST, "Host game (online)" },
+               { JOIN, "Join game (online)" },
+               { SETTINGS, "Settings" }, { CONTROLS, "Controls" }, { QUIT, "Quit game" } });
+    app.mainMenu.top = 196;  // seven buttons: start under the subtitle
 }
 
 // ------------------------------------------------------------ Idiot Expeditions
@@ -142,6 +152,54 @@ static void ShowCrew(App& app) { ShowMenu(app, app.crewMenu, Screen::Crew, CrewI
 
 static int IndexAfter(const std::string& value, const char* prefix) {
     return value.rfind(prefix, 0) == 0 ? std::atoi(value.c_str() + std::strlen(prefix)) : -1;
+}
+
+// Network co-op (Bastian) ------------------------------------------------------
+
+static void ShowJoinSetup(App& app) {
+    ShowMenu(app, app.joinMenu, Screen::JoinSetup, { { CONNECT, "Connect" }, { BACK, "Back" } });
+    app.joinMenu.top = 380;  // under the address field
+}
+
+// Network co-op (Bastian) ------------------------------------------------------
+
+bool StartHosting(App& app) {
+    if (app.net.role == NetRole::Client) NetShutdown(app.net);
+    if (app.net.role == NetRole::Host && app.net.listener.Open()) return true;
+    int port = app.net.port;
+    app.net = NetPlay{};
+    app.net.port = port;
+    bool ok = NetHostStart(app.net);
+    if (!ok) app.net.role = NetRole::Off;
+    return ok;
+}
+
+void StopHosting(App& app) {
+    NetShutdown(app.net);
+    int port = app.net.port;
+    app.net = NetPlay{};
+    app.net.port = port;
+    app.game.remoteP2 = false;
+}
+
+void StartJoining(App& app, const std::string& address) {
+    if (app.net.role == NetRole::Host) StopHosting(app);
+    int port = app.net.port > 0 ? app.net.port : NET_DEFAULT_PORT;
+    app.net = NetPlay{};
+    app.net.role = NetRole::Client;
+    app.net.port = port;
+    NetSplitAddress(address, app.net.host, app.net.port);
+    app.net.status = "Connecting...";
+    PrepareJoinedGame(app.game);
+    app.screen = Screen::Joined;
+}
+
+static void LeaveJoined(App& app) {
+    NetShutdown(app.net);
+    int port = app.net.port;
+    app.net = NetPlay{};
+    app.net.port = port;
+    ShowMainMenu(app);
 }
 
 static const char* OnOff(bool on) { return on ? "On" : "Off"; }
@@ -313,11 +371,13 @@ Menu* CurrentMenu(App& app) {
         case Screen::Crew:        return &app.crewMenu;
         case Screen::Payday:      return &app.paydayMenu;
         case Screen::Playing:     return nullptr;
+        case Screen::JoinSetup:   return &app.joinMenu;
+        case Screen::Joined:      return nullptr;
     }
     return nullptr;
 }
 
-bool CursorVisible(const App& app) { return app.screen != Screen::Playing; }
+bool CursorVisible(const App& app) { return app.screen != Screen::Playing && app.screen != Screen::Joined; }
 
 // Keyboard first, then mouse. Returns the chosen item's value, or "".
 static std::string PickFromMenu(Menu& m, const AppInput& in) {
@@ -326,12 +386,28 @@ static std::string PickFromMenu(Menu& m, const AppInput& in) {
     return pick >= 0 ? m.items[pick].value : "";
 }
 
+static void StepScreens(App& app, const AppInput& in, float frameTime);
+
 void StepApp(App& app, const AppInput& in, float frameTime) {
+    bool hosting = app.net.role == NetRole::Host;
+    if (hosting) NetHostPoll(app.net, app.game);  // the joined player's input, before the game step
+    StepScreens(app, in, frameTime);
+    if (hosting && app.net.role == NetRole::Host) {
+        bool inLevel = app.screen == Screen::Playing || app.screen == Screen::Paused || app.screen == Screen::Won ||
+                       (app.screen == Screen::Controls && app.controlsReturn == Screen::Paused);
+        NetHostSend(app.net, app.game, inLevel ? app.levelPath : std::string(), frameTime);
+    }
+}
+
+static void StepScreens(App& app, const AppInput& in, float frameTime) {
     switch (app.screen) {
         case Screen::MainMenu: {
             std::string v = PickFromMenu(app.mainMenu, in);
             if (v == EXPED) ShowBaseCamp(app);
             else if (v == LEVELS) { app.expedition = false; ShowLevelSelect(app); }
+            else if (v == HOST) { app.expedition = false; if (StartHosting(app)) ShowLevelSelect(app); else ShowMainMenu(app); }
+            else if (v == STOPHOST) { StopHosting(app); ShowMainMenu(app); }
+            else if (v == JOIN) ShowJoinSetup(app);
             else if (v == SETTINGS) ShowSettings(app);
             else if (v == CONTROLS) ShowControls(app, Screen::MainMenu);
             else if (v == QUIT) app.quit = true;
@@ -360,9 +436,31 @@ void StepApp(App& app, const AppInput& in, float frameTime) {
                 if (!app.ready[p] && right[p]) CycleSkin(app, p, +1);
                 if (readyKey[p]) app.ready[p] = !app.ready[p];
             }
+            // Hosting with someone joined: they're player 2, so only the host has to get ready.
+            if (app.net.role == NetRole::Host && app.net.connected) app.ready[1] = true;
             if (app.ready[0] && app.ready[1]) StartLevel(app, app.pendingLevel);
             break;
         }
+        case Screen::JoinSetup: {
+            if (in.back) { ShowMainMenu(app); break; }
+            for (char c : in.typed) {  // an address: letters, digits, dots, colon, dash
+                bool ok = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                          c == '.' || c == ':' || c == '-';
+                if (ok && app.joinAddress.size() < 40) app.joinAddress += c;
+            }
+            if (in.backspace && !app.joinAddress.empty()) app.joinAddress.pop_back();
+            // Enter connects; the mouse can click Connect or Back (W/S are letters here, not menu keys).
+            int pick = StepMenuMouse(app.joinMenu, in.mouse, in.mouseMoved, in.clicked, in.wheel, cfg::SCREEN_W);
+            std::string v = pick >= 0 ? app.joinMenu.items[pick].value : "";
+            if (in.confirm && in.typed.empty()) v = CONNECT;
+            if (v == BACK) ShowMainMenu(app);
+            else if (v == CONNECT && !app.joinAddress.empty()) StartJoining(app, app.joinAddress);
+            break;
+        }
+        case Screen::Joined:
+            if (in.back) { LeaveJoined(app); break; }
+            NetClientUpdate(app.net, app.game, ReadJoinedInput(app.game), frameTime);
+            break;
         case Screen::Settings: {
             if (in.back) { ShowMainMenu(app); break; }
             std::string v = PickFromMenu(app.settingsMenu, in);
@@ -482,6 +580,9 @@ AppInput ReadAppInput() {
     in.p2Left  = IsKeyPressed(KEY_LEFT);
     in.p2Right = IsKeyPressed(KEY_RIGHT);
     in.p2Ready = IsKeyPressed(KEY_UP);
+    for (int c = GetCharPressed(); c > 0; c = GetCharPressed())
+        if (c < 128) in.typed += (char)c;
+    in.backspace = IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE);
     return in;
 }
 
@@ -812,6 +913,7 @@ static void DrawControlsTable() {
         { "Jump",                     "W",           "Up" },
         { "Grip (+ into wall: climb)", "Left Shift",  "Right Shift" },
         { "Push / grab / haul up",    "S",           "Down" },
+        { "Use item (bow, whip)",     "E",           "Enter" },
     };
     int y = top + rowH + 6;
     for (auto& r : rows) {
@@ -842,8 +944,8 @@ void DrawApp(const App& app) {
     switch (app.screen) {
         case Screen::MainMenu:
             DrawMenuBackdrop();
-            DrawCentered("MOUNTAIN IDIOTS", 90, 72, ink);
-            DrawCentered("a co-op climbing game for two idiots on a chain", 175, 24, DARKGRAY);
+            DrawCentered("MOUNTAIN IDIOTS", 56, 72, ink);
+            DrawCentered("a co-op climbing game for two idiots on a chain", 140, 24, DARKGRAY);
             DrawMenuItems(app.mainMenu, W);
             DrawHelp("Click or Enter: choose     Up/down, W/S or scroll: move");
             break;
@@ -896,6 +998,35 @@ void DrawApp(const App& app) {
         case Screen::Shop:     DrawShop(app); break;
         case Screen::Crew:     DrawCrew(app); break;
         case Screen::Payday:   DrawPayday(app); break;
+        case Screen::JoinSetup: {
+            DrawMenuBackdrop();  // same scenery and style as every other menu (Josefine)
+            DrawCentered("JOIN A GAME", 70, 64, ink);
+            DrawCentered("The other player picks \"Host game\". Type their address:", 165, 20, DARKGRAY);
+            DrawCentered("Same computer: 127.0.0.1   Other computer: its IP", 195, 20, DARKGRAY);
+            Rectangle box = { W * 0.5f - 240.0f, 240.0f, 480.0f, 84.0f };
+            if (Sprites().loaded) DrawPaperPanel(box);
+            else {
+                DrawRectangleRounded(box, 0.2f, 6, Fade(WHITE, 0.85f));
+                DrawRectangleRoundedLinesEx(box, 0.2f, 6, 3.0f, ink);
+            }
+            bool caret = fmodf((float)GetTime(), 1.0f) < 0.5f;
+            std::string shown = app.joinAddress + (caret ? "_" : " ");
+            DrawCentered(shown.c_str(), 264, 36, ink);
+            DrawMenuItems(app.joinMenu, W);
+            DrawHelp("Type the address   Enter: connect   Esc: back   You are player 2");
+            break;
+        }
+        case Screen::Joined:
+            if (NetClientCanDraw(app.net)) {
+                DrawGame(app.game);
+            } else {
+                DrawMenuBackdrop();
+                DrawCentered("JOINING", 220, 64, ink);
+                DrawCentered(app.net.status.c_str(), 310, 26, DARKGRAY);
+                DrawHelp("You are player 2: WASD or the arrows (or a gamepad)     Esc: leave");
+            }
+            break;
     }
+    DrawNetStatus(app.net);
     if (CursorVisible(app)) DrawPixelCursor();
 }

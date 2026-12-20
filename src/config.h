@@ -51,6 +51,66 @@ constexpr float STAMINA_TO_REGRIP   = 0.2f;   // after running out, need this mu
 constexpr float MANTLE_HOP_UP       = 480.0f; // reaching the top of a wall: swing up over the edge
 constexpr float MANTLE_HOP_SIDE     = 160.0f;
 
+// Bow and whip (items.cpp): pick up by walking over, one item at a time.
+constexpr int   BOW_ARROWS        = 5;
+constexpr int   WHIP_USES         = 8;
+constexpr float ITEM_RESPAWN_TIME = 10.0f;  // the pickup comes back this long after being taken
+constexpr float ARROW_SPEED       = 1000.0f;
+constexpr float ARROW_GRAVITY     = 700.0f;
+constexpr float BOW_MIN_ANGLE     = 5.0f;   // degrees above horizontal for a quick tap...
+constexpr float BOW_MAX_ANGLE     = 80.0f;  // ...rising to this while you hold the button
+constexpr float BOW_AIM_TIME      = 0.7f;   // seconds from min to max angle
+constexpr float ROPE_LENGTH       = 160.0f; // rope hanging from a stuck arrow
+constexpr float ROPE_GRAB_REACH   = 26.0f;  // how close to the rope you must be to grab it
+constexpr int   MAX_ARROWS        = 6;      // stuck arrows in the world (the oldest disappears)
+constexpr float WHIP_RANGE        = 260.0f;
+constexpr float WHIP_PULL         = 550.0f; // pulls an airborne partner toward you
+constexpr float WHIP_KNOCKBACK    = 450.0f; // knocks a Kaboomer away
+constexpr float SWING_JUMP_BOOST  = 400.0f; // jumping off a rope/whip
+
+// Seagulls (gull.cpp): fly past along 'M' lanes and drop fart bombs
+constexpr float GULL_SPEED          = 220.0f;
+constexpr float GULL_MIN_INTERVAL   = 6.0f;    // seconds between gulls on a lane...
+constexpr float GULL_MAX_INTERVAL   = 11.0f;   // ...picked at random in this range
+constexpr float GULL_DROP_COOLDOWN  = 1.2f;
+constexpr float GULL_AIM_SLACK      = 8.0f;    // drops when the bomb would land this close to a player's middle
+constexpr float GULL_HIT_RADIUS     = 22.0f;   // arrows / whip hit it this close
+constexpr float BOMB_GRAVITY        = 900.0f;
+constexpr float BOMB_KNOCKBACK      = 320.0f;  // getting hit: shoved sideways and down, and you let go
+
+// Yeti (yeti.cpp): shows up now and then, plods after you, yeets you
+constexpr float YETI_FIRST_SPAWN  = 15.0f;   // seconds into a level before the first one
+constexpr float YETI_MIN_INTERVAL = 25.0f;   // then a new one every...
+constexpr float YETI_MAX_INTERVAL = 45.0f;   // ...this many seconds (random), one at a time
+constexpr float YETI_W            = 52.0f;
+constexpr float YETI_H            = 64.0f;
+constexpr float YETI_SPEED        = 70.0f;   // slow: you can outrun it
+constexpr float YETI_ACCEL        = 400.0f;
+constexpr float YETI_JUMP         = 560.0f;  // hops up a step when a wall is in the way
+constexpr float YETI_HOLD_TIME    = 0.6f;    // holds you over its head this long, then either...
+constexpr float YETI_YEET_SPEED   = 2600.0f; // ...THROWS you sky high (about straight up, a bit to a random side)...
+constexpr float YETI_YEET_SPREAD  = 25.0f;   //    degrees off straight up, at most
+constexpr float SQUISH_TIME       = 15.0f;   // ...or slams you down and STOMPS you: a third of your size this long
+constexpr float SQUISH_SCALE      = 1.0f / 3.0f;
+constexpr float YETI_ROAR_TIME    = 2.0f;    // pause after a throw
+constexpr float YETI_STUN_TIME    = 2.5f;    // hit by an arrow
+constexpr float YETI_LIFETIME     = 45.0f;   // then it wanders off (disappears when off screen)
+
+// Wolves (wolf.cpp): 'w' in the level, they hunt you when they see you
+constexpr float WOLF_W           = 44.0f;
+constexpr float WOLF_H           = 28.0f;
+constexpr float WOLF_SIGHT       = 420.0f;
+constexpr float WOLF_HOWL_TIME   = 0.5f;    // howls before the chase
+constexpr float WOLF_SPEED       = 290.0f;  // just under your 320: you can barely outrun them
+constexpr float WOLF_ACCEL       = 900.0f;
+constexpr float WOLF_JUMP        = 520.0f;  // hops up steps (~2 tiles) and over gaps
+constexpr float WOLF_POUNCE_RANGE = 130.0f;
+constexpr float WOLF_POUNCE_SPEED = 380.0f;
+constexpr float WOLF_BITE_KNOCK  = 420.0f;  // a bite shoves you (and you let go)
+constexpr float WOLF_BACK_OFF    = 1.0f;    // backs off this long after a bite
+constexpr float WOLF_GIVE_UP     = 3.0f;    // stops hunting after not seeing anyone this long
+constexpr float WOLF_SCARED_TIME = 5.0f;    // runs home after an arrow / the whip
+
 // Cabbage plants and fart double jumps (plant.cpp, player.cpp)
 constexpr int   CABBAGE_FARTS      = 3;      // farts you get from eating one plant
 constexpr int   MAX_FARTS          = 6;
